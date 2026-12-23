@@ -48,6 +48,12 @@ class Session {
 		this.#end();
 	}
 
+	/** What an action of the log is called, for a person to read. */
+	actionLabel(action: string): string {
+		const known = this.options?.logActions.find((one) => one.action === action);
+		return known?.label ?? action;
+	}
+
 	async #load(): Promise<void> {
 		this.boot = await api.get<Boot>("api/boot");
 	}

@@ -129,10 +129,6 @@
 		{ key: "week", label: "7 d" },
 		{ key: "month", label: "30 d" },
 	] as const;
-
-	const labelOf = (action: string) =>
-		session.options?.logActions.find((known) => known.action === action)?.label ??
-		action;
 </script>
 
 {#snippet text(value: string | null)}
@@ -350,7 +346,7 @@
 			<li>
 				<p class="wrap-anywhere">{summary}</p>
 				<p class="text-sm text-muted-foreground wrap-anywhere">
-					{labelOf(action)} · {actor} · <Time iso={at} />
+					{session.actionLabel(action)} · {actor} · <Time iso={at} />
 				</p>
 			</li>
 		{/each}

@@ -120,6 +120,17 @@ describe("queryLog", () => {
 		assert.deepEqual(await find({ action: "freeze_" }), []);
 	});
 
+	test("actions match as whole ones, any of them", async () => {
+		await add("set", { action: "check.set" });
+		await add("run", { action: "check.run" });
+		await add("changed", { action: "health.changed" });
+		await add("look-alike", { action: "check.run.twice" });
+		const actions = ["health.changed", "check.run"];
+		assert.deepEqual(await find({ actions }), ["changed", "run"]);
+		assert.deepEqual(await find({ actions, action: "check." }), ["run"]);
+		assert.deepEqual(await find({ actions: [] }), []);
+	});
+
 	test("endpoint matches the whole id", async () => {
 		await add("api", { endpointId: "shop-api" });
 		await add("shop", { endpointId: "shop" });

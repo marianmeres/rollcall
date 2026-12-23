@@ -15,6 +15,7 @@ import {
 	decodeRow,
 	EMPTY,
 	ident,
+	inList,
 	insert,
 	join,
 	json,
@@ -57,6 +58,8 @@ export interface LogFilter {
 	actor?: string;
 	/** The start of the action: `freeze.` finds every freeze action. */
 	action?: string;
+	/** Any of these actions, each as a whole. Here an empty list finds nothing. */
+	actions?: readonly string[];
 	/** The exact endpoint id. */
 	endpoint?: string;
 	/** Text to find in the summary, the actor, the action or the endpoint id. */
@@ -130,6 +133,7 @@ export async function queryLog(db: Driver, filter: LogFilter = {}): Promise<LogP
 	const where = and(
 		filter.actor ? sql`actor = ${filter.actor}` : EMPTY,
 		filter.action ? startsWith("action", filter.action) : EMPTY,
+		filter.actions ? isOneOf("action", filter.actions) : EMPTY,
 		filter.endpoint ? sql`endpoint_id = ${filter.endpoint}` : EMPTY,
 		filter.q
 			? contains(["summary", "actor", "action", "endpoint_id"], filter.q)
@@ -188,6 +192,11 @@ function clampLimit(limit: number | undefined): number {
 function startsWith(column: string, prefix: string): Sql {
 	const col = ident(column);
 	return sql`${col} >= ${prefix} and ${col} < ${`${prefix}\u{10FFFF}`}`;
+}
+
+function isOneOf(column: string, values: readonly string[]): Sql {
+	if (values.length === 0) return sql`1 = 0`;
+	return sql`${ident(column)} in ${inList([...values])}`;
 }
 
 /** The text anywhere in one of the columns, ignoring the case of ASCII letters. */

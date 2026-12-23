@@ -6,6 +6,7 @@
  */
 
 import type { Actor } from "../../../src/actor.ts";
+import type { Agent } from "../../../src/db/agents.ts";
 import type { AppliedCheck } from "../../../src/db/checks.ts";
 import type { Freeze } from "../../../src/db/freezes.ts";
 import type { LogEntry } from "../../../src/db/log.ts";
@@ -23,6 +24,8 @@ export type { NewCheck } from "../../../src/db/checks.ts";
 export type { EndpointLink, EndpointPatch } from "../../../src/db/endpoints.ts";
 /** The bodies of `POST /api/freezes` and of `PATCH /api/freezes/<id>`. */
 export type { FreezePatch, NewFreeze } from "../../../src/db/freezes.ts";
+/** `GET /api/log`. */
+export type { LogPage } from "../../../src/db/log.ts";
 export type { MetaValue } from "../../../src/db/metadata.ts";
 export type { Frozen } from "../../../src/freeze-state.ts";
 export type { Health } from "../../../src/graph.ts";
@@ -35,11 +38,13 @@ export type { ResponseTime } from "../../../src/stats.ts";
 export type {
 	AdapterDescription,
 	AddedItem,
+	Agent,
 	AppliedCheck,
 	CatalogCounts,
 	CatalogItem,
 	CoveringFreeze,
 	Freeze,
+	LogEntry,
 };
 
 /** `GET /api/endpoints`. */
@@ -62,6 +67,19 @@ export interface FreezesAnswer {
 	upcoming: CoveringFreeze[];
 	/** Only the last ones, the one that ended last first. */
 	past: Freeze[];
+}
+
+/** `GET /api/agents`. */
+export interface AgentsAnswer {
+	/** By name, also the revoked ones. */
+	items: Agent[];
+}
+
+/** `POST /api/agents`. */
+export interface NewAgentAnswer {
+	agent: Agent;
+	/** No other answer has it. */
+	token: string;
 }
 
 /** `GET /api/tags`. */

@@ -95,6 +95,21 @@ describe("GET /api/log", () => {
 			assert.deepEqual(await find({ action: "endpoint.created" }), ["one"]);
 		});
 
+		test("group is the name of one", async () => {
+			await add("five", BOT, { action: "script.deploy", endpointId: "shop" });
+			await add("six", JANA, { action: "check.set", endpointId: "shop" });
+			await add("seven", HEALTH_CHECK, { action: "check.run" });
+			assert.deepEqual(await find({ group: "Scripts" }), ["five"]);
+			assert.deepEqual(await find({ group: "Catalog", endpoint: "shop" }), [
+				"six",
+				"two",
+				"one",
+			]);
+			// two groups have actions about a check
+			assert.deepEqual(await find({ group: "Health" }), ["seven"]);
+			assert.deepEqual(await find({ group: "Nothing" }), []);
+		});
+
 		test("endpoint is the whole id", async () => {
 			assert.deepEqual(await find({ endpoint: "shop" }), ["two", "one"]);
 		});
@@ -112,7 +127,15 @@ describe("GET /api/log", () => {
 		});
 
 		test("one that is empty does not filter", async () => {
-			const names = ["actor", "action", "endpoint", "q", "before", "limit"];
+			const names = [
+				"actor",
+				"action",
+				"group",
+				"endpoint",
+				"q",
+				"before",
+				"limit",
+			];
 			const empty = Object.fromEntries(names.map((name) => [name, ""]));
 			assert.deepEqual(await page(empty), await page());
 			assert.equal((await page(empty)).items.length, 5);
