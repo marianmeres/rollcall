@@ -1,0 +1,23 @@
+/**
+ * Starts the page.
+ *
+ * @module
+ */
+
+import "./app.css";
+import { ColorScheme } from "@marianmeres/stuic";
+import { mount } from "svelte";
+import App from "./App.svelte";
+import { session } from "./lib/session.svelte.ts";
+
+// In this order. `scheme.js` has set the class already, and only the second line tells the
+// library: without it a stored choice counts as applied while it is not.
+ColorScheme.configure({ key: "rollcall:color-scheme" });
+ColorScheme.syncFromDom();
+ColorScheme.configure({ followSystem: true });
+
+const target = document.getElementById("app");
+if (!target) throw new Error("the page has no #app");
+
+mount(App, { target });
+void session.start();

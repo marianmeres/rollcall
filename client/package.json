@@ -1,0 +1,33 @@
+{
+  "name": "rollcall-client",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The web UI of rollcall: a Svelte 5 single-page app, built by Vite into ../dist/client and shipped inside the package.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && prettier --check \"**/*.svelte\"",
+    "format": "prettier --write \"**/*.svelte\""
+  },
+  "devDependencies": {
+    "@marianmeres/condition-parser": "^1.10.0",
+    "@marianmeres/http-utils": "^3.0.0",
+    "@marianmeres/simple-router": "^3.5.0",
+    "@marianmeres/stuic": "^3.223.0",
+    "@marianmeres/trend-chart": "^0.6.0",
+    "@playwright/test": "^1.66.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.5",
+    "marked": "^18.4.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
+  }
+}

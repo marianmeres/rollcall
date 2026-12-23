@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/* The UI library's stylesheet. By its path, because the package does not export it. It
+   brings a theme of its own, which counts only until the page has the server's: index.html. */
+@import "../node_modules/@marianmeres/stuic/dist/index.css";
+
+/* `dark:` follows the class on the root element, and not the system. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* The theme's colours as utility classes: `bg-background`, `text-muted-foreground`. The
+   library ships no such mapping, although its components use it. A colour that is not here
+   has no class, and a class without a colour does nothing and says nothing. */
+@theme {
+	--color-primary: var(--stuic-color-primary);
+	--color-primary-foreground: var(--stuic-color-primary-foreground);
+	--color-accent: var(--stuic-color-accent);
+	--color-accent-foreground: var(--stuic-color-accent-foreground);
+	--color-destructive: var(--stuic-color-destructive);
+	--color-destructive-foreground: var(--stuic-color-destructive-foreground);
+	--color-warning: var(--stuic-color-warning);
+	--color-warning-foreground: var(--stuic-color-warning-foreground);
+	--color-success: var(--stuic-color-success);
+	--color-success-foreground: var(--stuic-color-success-foreground);
+	--color-info: var(--stuic-color-info);
+	--color-info-foreground: var(--stuic-color-info-foreground);
+	--color-surface-primary: var(--stuic-color-surface-primary);
+	--color-surface-primary-foreground: var(--stuic-color-surface-primary-foreground);
+	--color-surface-primary-border: var(--stuic-color-surface-primary-border);
+	--color-surface-accent: var(--stuic-color-surface-accent);
+	--color-surface-accent-foreground: var(--stuic-color-surface-accent-foreground);
+	--color-surface-accent-border: var(--stuic-color-surface-accent-border);
+	--color-surface-destructive: var(--stuic-color-surface-destructive);
+	--color-surface-destructive-foreground: var(
+		--stuic-color-surface-destructive-foreground
+	);
+	--color-surface-destructive-border: var(--stuic-color-surface-destructive-border);
+	--color-surface-warning: var(--stuic-color-surface-warning);
+	--color-surface-warning-foreground: var(--stuic-color-surface-warning-foreground);
+	--color-surface-warning-border: var(--stuic-color-surface-warning-border);
+	--color-surface-success: var(--stuic-color-surface-success);
+	--color-surface-success-foreground: var(--stuic-color-surface-success-foreground);
+	--color-surface-success-border: var(--stuic-color-surface-success-border);
+	--color-surface-info: var(--stuic-color-surface-info);
+	--color-surface-info-foreground: var(--stuic-color-surface-info-foreground);
+	--color-surface-info-border: var(--stuic-color-surface-info-border);
+	--color-background: var(--stuic-color-background);
+	--color-foreground: var(--stuic-color-foreground);
+	--color-surface: var(--stuic-color-surface);
+	--color-surface-foreground: var(--stuic-color-surface-foreground);
+	--color-surface-1: var(--stuic-color-surface-1);
+	--color-surface-1-foreground: var(--stuic-color-surface-1-foreground);
+	--color-muted: var(--stuic-color-muted);
+	--color-muted-foreground: var(--stuic-color-muted-foreground);
+	--color-border: var(--stuic-color-border);
+	--color-input: var(--stuic-color-input);
+	--color-ring: var(--stuic-color-ring);
+}
+
+body {
+	background-color: var(--stuic-color-background);
+	color: var(--stuic-color-foreground);
+}
+
+/* No text below 14 px. The library's own values here are 12 px. They are set on `:root`
+   outside any layer, so these have to come after them and be outside of layers too. */
+:root {
+	--stuic-command-menu-group-header-font-size: var(--text-sm);
+	--stuic-dropdown-menu-header-font-size: var(--text-sm);
+	--stuic-nav-section-title-font-size: var(--text-sm);
+	--stuic-pill-font-size-sm: var(--text-sm);
+}
+
+/* What the browser draws by itself, such as scrollbars. The library says it for dark only,
+   and the page's meta tag leaves the rest to the system, which may be dark when the person
+   chose light. */
+:root:not(.dark) {
+	color-scheme: light;
+}

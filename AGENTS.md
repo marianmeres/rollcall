@@ -3,6 +3,7 @@
 ## Quick Reference
 
 - **Stack**: TypeScript (erasable-only), Node LTS (`.node-version`), pnpm, `node:test`, Biome.
+  The web UI: Svelte 5, Vite, Tailwind 4, `@marianmeres/stuic`.
 - **Install**: `pnpm install` | **Test**: `pnpm test` | **Check all**: `pnpm run ci` |
   **Build**: `pnpm run build`
 
@@ -57,8 +58,22 @@ src/log-actions.ts
 src/quick-add.ts many endpoints at once, from pasted URLs and names
 src/cli/         commands a person runs, such as `pnpm run hash-password`
 src/             library source, run by Node straight from `.ts`
+client/          the web UI, a private workspace member; its dependencies are bundled, so they
+                 are never the published package's
+client/index.html, client/public/scheme.js
+                 the order of the page: light or dark is decided before the first paint, and
+                 the server's theme is linked in the body, because it has to come after the
+                 bundled stylesheet
+client/src/App.svelte
+                 the frame of every screen, and which screen is in it
+client/src/lib/  what the screens share: the API, the session, the address, the polled catalog,
+                 notices and questions, times. The logic that needs no browser is in plain
+                 modules (`routes.ts`, `poll.ts`, `format.ts`), which `tests/client-*` runs
+client/src/components/, client/src/screens/
+                 what screens are made of, and one file per screen
 tests/           `node:test` suites (`*.test.ts`), import from `../src/*.ts`, never from dist
-dist/            `tsc -p tsconfig.build.json` output; gitignored; the only thing published
+dist/            `tsc -p tsconfig.build.json` output, and the client's build in `dist/client/`;
+                 gitignored; the only thing published
 docs/            longer-form docs, per domain when they appear
 tmp/             scratch, gitignored
 ```
@@ -76,6 +91,8 @@ tmp/             scratch, gitignored
    committing; `pnpm run lint` is the read-only check CI runs. Markdown is formatted too
    (tables aligned, front matter as YAML); Markdown that is data (prompts, LLM context,
    fixtures, golden files) must first be excluded in `files.includes` (`"!prompts"`).
+   `.svelte` files are Prettier's instead (`client/.prettierrc`), checked by
+   `pnpm run check:client`.
 4. **Tests** — `node:test` + `node:assert/strict`; one `*.test.ts` per module under `tests/`.
    `.env` is loaded if present (`--env-file-if-exists`), see `.env.example`.
 5. **Publishing** — `dist` only (`files`), `exports` with `types` first. Releasing is a
@@ -88,6 +105,15 @@ tmp/             scratch, gitignored
    builds and then publishes with `--ignore-scripts`, skipping `prepublishOnly`. That
    script has no gate of its own, so only a release calls it. A bare `pnpm publish` still
    runs `ci` then `build` via `prepublishOnly`.
+
+6. **Web UI** — no text below 14 px and no colour of its own: colours are the theme's classes
+   (`bg-surface-1`, `text-muted-foreground`), mapped in `client/src/app.css`;
+   `tests/client-rules.test.ts` checks both. A state is a mark and a word, never a colour
+   alone. Every screen works at 390 px without scrolling sideways. The server's types are
+   imported as types only (`client/src/lib/types.ts`). Several components of the UI library
+   take a text for HTML: give them `forceAsHtml={false}`, and ask questions only through
+   `confirm` (`client/src/lib/notices.ts`), which escapes. In development the server needs
+   `PUBLIC_URL=http://localhost:21481`, see `README.md`.
 
 ## Before Making Changes
 

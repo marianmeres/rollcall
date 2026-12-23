@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="color-scheme" content="light dark" />
+		<title>rollcall</title>
+		<link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+		<!-- Before the first paint: light or dark. A file, because the page may run no inline script. -->
+		<script vite-ignore src="./scheme.js"></script>
+	</head>
+	<body>
+		<!--
+			The instance's colours, from the server. It sets the same tokens on :root as the bundled
+			stylesheet, and the later one wins. The build puts its own at the end of the head, so
+			this one has to stay in the body, and first in it.
+		-->
+		<link vite-ignore rel="stylesheet" href="./theme.css" />
+		<div id="app"></div>
+		<script type="module" src="./src/main.ts"></script>
+	</body>
+</html>

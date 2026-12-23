@@ -37,6 +37,19 @@ const PUBLIC = new Set([
 	"simple-router",
 	"sqlkit",
 	"uid",
+	// the client's, direct and transitive (client/package.json and pnpm-lock.yaml)
+	"calendar-utils",
+	"condition-builder",
+	"condition-parser",
+	"countries",
+	"cron-parser",
+	"icons-fns",
+	"paging-store",
+	"store",
+	"stuic",
+	"ticker",
+	"tree",
+	"trend-chart",
 	// tooling named in package.json scripts
 	"release",
 ]);
