@@ -6,12 +6,18 @@
  */
 
 import type { Actor } from "../../../src/actor.ts";
+import type { LogEntry } from "../../../src/db/log.ts";
 import type { LogAction } from "../../../src/log-actions.ts";
 import type { ResolvedLifecycleState } from "../../../src/options.ts";
+import type { EndpointStats } from "../../../src/routes/endpoints.ts";
 import type { CatalogCounts, CatalogItem } from "../../../src/view.ts";
 
+export type { MetaValue } from "../../../src/db/metadata.ts";
 export type { Frozen } from "../../../src/freeze-state.ts";
 export type { Health } from "../../../src/graph.ts";
+/** `POST /api/endpoints/<id>/check-now`. */
+export type { RunOutcome } from "../../../src/probe/scheduler.ts";
+export type { ResponseTime } from "../../../src/stats.ts";
 export type { CatalogCounts, CatalogItem };
 
 /** `GET /api/endpoints`. */
@@ -19,6 +25,15 @@ export interface CatalogAnswer {
 	items: CatalogItem[];
 	counts: CatalogCounts;
 	generatedAt: string;
+}
+
+/** `GET /api/endpoints/<id>`. */
+export interface EndpointAnswer extends CatalogItem {
+	/** The ids of all that requires it, directly or through others. */
+	breaks: string[];
+	stats: EndpointStats;
+	/** Newest first. */
+	recentLog: LogEntry[];
 }
 
 /** `GET /api/boot`. All but the first two is only for somebody who is signed in. */

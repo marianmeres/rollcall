@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { absoluteTime, relativeTime } from "../client/src/lib/format.ts";
+import { absoluteTime, percentage, relativeTime } from "../client/src/lib/format.ts";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -54,5 +54,19 @@ describe("absoluteTime", () => {
 
 	test("has the year when it is not this one", () => {
 		assert.equal(absoluteTime(iso(2027, 0, 1, 8, 30), NOW), "Fri 1 Jan 2027 08:30");
+	});
+});
+
+describe("percentage", () => {
+	test("has one decimal place, when it is not zero", () => {
+		assert.equal(percentage(0.992), "99.2 %");
+		assert.equal(percentage(0.57), "57 %");
+		assert.equal(percentage(1 / 3), "33.3 %");
+		assert.equal(percentage(0), "0 %");
+	});
+
+	test("is 100 only for the whole", () => {
+		assert.equal(percentage(1), "100 %");
+		assert.equal(percentage(0.99999), "99.9 %");
 	});
 });

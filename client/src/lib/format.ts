@@ -1,5 +1,5 @@
 /**
- * Moments as a person reads them, in the browser's time zone.
+ * Moments and shares as a person reads them. Moments are in the browser's time zone.
  *
  * @module
  */
@@ -50,6 +50,15 @@ export function absoluteTime(iso: string, now: number): string {
 	const thisYear = partsOf(now).year;
 	const date = [weekday, day, month, ...(year === thisYear ? [] : [year])].join(" ");
 	return `${date} ${hour}:${minute}`;
+}
+
+/**
+ * A share from 0 to 1 in percent: `99.9 %`. It is cut and not rounded, so that only what was
+ * up all the time is `100 %`.
+ */
+export function percentage(share: number): string {
+	// the small addition undoes what multiplying takes away: 0.57 * 1000 is below 570
+	return `${Math.floor(share * 1000 + 1e-6) / 10} %`;
 }
 
 function partsOf(time: number): Record<string, string> {

@@ -66,10 +66,10 @@ client/index.html, client/public/scheme.js
                  bundled stylesheet
 client/src/App.svelte
                  the frame of every screen, and which screen is in it
-client/src/lib/  what the screens share: the API, the session, the address, the polled catalog,
-                 notices and questions, times. The logic that needs no browser is in plain
-                 modules (`routes.ts`, `poll.ts`, `format.ts`, `filter.ts`), which `tests/client-*`
-                 runs
+client/src/lib/  what the screens share: the API, the session, the address, the polled catalog
+                 and endpoint, notices and questions, times, markdown. The logic that needs no
+                 browser is in plain modules (`routes.ts`, `poll.ts`, `format.ts`, `filter.ts`,
+                 `markdown.ts`), which the suites in `tests/` run
 client/src/components/, client/src/screens/
                  what screens are made of, and one file per screen
 client/e2e/      the browser tests (`*.spec.ts`): the built client on the real server. `server.ts`
@@ -122,7 +122,9 @@ tmp/             scratch, gitignored
    alone. Every screen works at 390 px without scrolling sideways. The server's types are
    imported as types only (`client/src/lib/types.ts`). Several components of the UI library
    take a text for HTML: give them `forceAsHtml={false}`, and ask questions only through
-   `confirm` (`client/src/lib/notices.ts`), which escapes. In development the server needs
+   `confirm` (`client/src/lib/notices.ts`), which escapes. `{@html}` is only for the library's
+   icons and for `renderMarkdown` (`client/src/lib/markdown.ts`), which keeps HTML in the source
+   as text; `tests/markdown.test.ts` holds what it must stop. In development the server needs
    `PUBLIC_URL=http://localhost:21481`, see `README.md`.
 
 ## Before Making Changes

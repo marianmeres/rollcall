@@ -171,7 +171,7 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 	);
 }
 
-interface EndpointStats {
+export interface EndpointStats {
 	/** The share of the last 24 hours, 7 days and 30 days it was up, or `null`. */
 	uptime: Record<"day" | "week" | "month", number | null>;
 	/** Of the last 24 hours, oldest first. */
