@@ -256,9 +256,10 @@ export async function listEndpoints(db: Driver): Promise<Endpoint[]> {
 }
 
 /**
- * Removes the endpoint, its metadata at both levels and the dependencies it has. The ones
- * other endpoints have on it stay, and resolve again when the id comes back. The log keeps
- * its rows, and the whole endpoint as it was.
+ * Removes the endpoint, its metadata at both levels and the dependencies it has, and takes
+ * it out of every freeze. A freeze stays, even with no endpoint left. The dependencies other
+ * endpoints have on it stay too, and resolve again when the id comes back. The log keeps its
+ * rows, and the whole endpoint as it was.
  *
  * @returns whether there was one.
  */
@@ -273,6 +274,7 @@ export async function deleteEndpoint(
 		if (!endpoint) return false;
 		await tx.query(deleteFrom("metadata", { endpoint_id: id }));
 		await tx.query(deleteFrom("dependency", { from_id: id }));
+		await tx.query(deleteFrom("freeze_endpoint", { endpoint_id: id }));
 		await tx.query(deleteFrom("endpoint", { id }));
 		await appendLog(tx, ctx.now, actor, {
 			action: "endpoint.deleted",

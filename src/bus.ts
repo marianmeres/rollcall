@@ -9,9 +9,17 @@
 
 import type { Logger } from "@marianmeres/clog";
 import { createPubSub, type PubSub } from "@marianmeres/pubsub";
+import type { Freeze } from "./db/freezes.ts";
 
-/** Every event by its name, with what it carries. None yet. */
-export type BusEvents = Record<never, never>;
+/** Every event by its name, with what it carries. */
+export type BusEvents = {
+	"freeze.changed": {
+		/** `ended` is also a freeze that was cancelled before it started. */
+		change: "created" | "updated" | "ended";
+		/** As it is after the change. */
+		freeze: Freeze;
+	};
+};
 
 export type Bus = PubSub<BusEvents>;
 

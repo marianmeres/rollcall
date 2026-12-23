@@ -440,6 +440,7 @@ describe("GET /api/endpoints", () => {
 			dependsOn: [],
 			neededBy: [edge],
 			inCycle: false,
+			frozen: null,
 			flags: { notTriaged: true, noOwner: true },
 		});
 		assert.equal(shop.id, "shop");

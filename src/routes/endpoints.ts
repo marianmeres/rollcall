@@ -36,7 +36,9 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 			method: "GET",
 			path: "/api/endpoints",
 			needs: "read",
-			summary: "Every endpoint with its fields, metadata, dependencies and flags",
+			summary:
+				"Every endpoint with its fields, metadata, dependencies, flags and " +
+				"whether it is frozen",
 		},
 		async () => ({
 			items: (await buildView(ctx)).items,
@@ -129,7 +131,9 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 			method: "DELETE",
 			path: "/api/endpoints/[id]",
 			needs: "person",
-			summary: "Deletes an endpoint with its metadata and its own dependencies",
+			summary:
+				"Deletes an endpoint with its metadata and its own dependencies, and " +
+				"takes it out of every freeze",
 			sample: { params: { id: "acme-demo-api" } },
 		},
 		async (_req, _info, c) => {

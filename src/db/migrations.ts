@@ -112,5 +112,30 @@ export async function migrateDatabase(db: Driver): Promise<number> {
 		`),
 	);
 
+	// The times are ISO strings in UTC, so they compare as text. `start_notified` is set once
+	// the start of the freeze has been looked at for a notice.
+	migrate.addVersion("1.4.0", ({ db }) =>
+		db.exec(`
+			create table freeze (
+				id text primary key,
+				starts_at text not null,
+				ends_at text not null,
+				for_whom text,
+				reason text,
+				created_at text not null,
+				created_by_kind text not null,
+				created_by text not null,
+				ended_at text,
+				ended_by text,
+				start_notified integer not null default 0
+			);
+			create table freeze_endpoint (
+				freeze_id text not null,
+				endpoint_id text not null,
+				primary key (freeze_id, endpoint_id)
+			);
+		`),
+	);
+
 	return await migrate.up();
 }

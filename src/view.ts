@@ -9,7 +9,9 @@
 import type { AppContext } from "./context.ts";
 import { listEdges } from "./db/dependencies.ts";
 import { type Endpoint, listEndpoints } from "./db/endpoints.ts";
+import { listFreezes } from "./db/freezes.ts";
 import { type EndpointMetadata, listMetadata } from "./db/metadata.ts";
+import { type Frozen, frozenNow, frozenState } from "./freeze-state.ts";
 import { buildGraph, type Graph, type ResolvedEdge } from "./graph.ts";
 import type { ResolvedUser } from "./options.ts";
 
@@ -23,6 +25,8 @@ export interface CatalogItem extends Endpoint, EndpointMetadata {
 	neededBy: ResolvedEdge[];
 	/** Whether its dependencies, required or optional, lead back to it. */
 	inCycle: boolean;
+	/** Until when it is frozen and by which freezes, or `null` when it is not. */
+	frozen: Frozen | null;
 	flags: {
 		/** No lifecycle is set. */
 		notTriaged: boolean;
@@ -41,10 +45,13 @@ export interface CatalogView {
 export async function buildView({
 	db,
 	options,
-}: Pick<AppContext, "db" | "options">): Promise<CatalogView> {
+	now,
+}: Pick<AppContext, "db" | "options" | "now">): Promise<CatalogView> {
 	const endpoints = await listEndpoints(db);
 	const metadata = await listMetadata(db);
 	const graph = buildGraph({ endpoints, edges: await listEdges(db) });
+	const at = new Date(now()).toISOString();
+	const frozen = frozenNow(await listFreezes(db), graph, at);
 
 	const items = endpoints.map((endpoint): CatalogItem => {
 		const { id, lifecycle, appOwners, deployOwners } = endpoint;
@@ -58,6 +65,7 @@ export async function buildView({
 			dependsOn: graph.dependsOn(id),
 			neededBy: graph.neededBy(id),
 			inCycle: graph.inCycle(id),
+			frozen: frozenState(frozen.get(id)),
 			flags: { notTriaged: lifecycle === null, noOwner: owners.length === 0 },
 		};
 	});
