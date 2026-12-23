@@ -159,5 +159,22 @@ export async function migrateDatabase(db: Driver): Promise<number> {
 		`),
 	);
 
+	// A timing that is null follows the instance default. `settings` is a JSON object, whose
+	// keys the adapter knows.
+	migrate.addVersion("1.6.0", ({ db }) =>
+		db.exec(`
+			create table check_config (
+				endpoint_id text primary key,
+				adapter text not null,
+				settings text not null,
+				interval_sec integer,
+				timeout_sec integer,
+				down_after integer,
+				updated_at text not null,
+				updated_by text not null
+			);
+		`),
+	);
+
 	return await migrate.up();
 }

@@ -30,9 +30,9 @@ beforeEach(async () => {
 	person = { cookie: await signIn(t), origin: ORIGIN };
 	agent = { token: (await addAgent(t, "write")).token };
 	const jana = { kind: "user", name: "jana", source: "ui", access: "write" } as const;
-	const { db, options } = t.ctx;
+	const { db } = t.ctx;
 	for (const id of ["api", "db", "deck", "mail"]) {
-		await upsertEndpoint(db, options, jana, id, {});
+		await upsertEndpoint(db, t.ctx, jana, id, {});
 	}
 	await putDependency(db, t.ctx, jana, "deck", "api");
 	await putDependency(db, t.ctx, jana, "api", "db");

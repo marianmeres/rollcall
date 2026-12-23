@@ -74,6 +74,12 @@ export interface TestApp {
 	logs: LogLine[];
 }
 
+/** Stands for the network, which no test reaches. */
+const offline = async (): Promise<never> => {
+	throw new Error("a test has no network");
+};
+
+/** A check in it finds nothing to reach, unless the test brings a `fetch` and a `lookup`. */
 export async function makeApp(overrides: RollcallOptions = {}): Promise<TestApp> {
 	let time = START;
 	const clock = Object.assign(() => time, {
@@ -94,7 +100,13 @@ export async function makeApp(overrides: RollcallOptions = {}): Promise<TestApp>
 		error: record("error"),
 	};
 
-	const { rollcall, ctx } = await buildRollcall({ now: clock, logger, ...overrides });
+	const { rollcall, ctx } = await buildRollcall({
+		now: clock,
+		logger,
+		fetch: offline,
+		lookup: offline,
+		...overrides,
+	});
 
 	const call: TestApp["call"] = async (method, path, init = {}) => {
 		const headers = new Headers();

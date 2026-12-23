@@ -144,6 +144,7 @@ describe("POST /api/endpoints", () => {
 			(await logged()).map(({ action, actor }) => [action, actor]),
 			[
 				["endpoint.created", "write-bot"],
+				["check.set", "write-bot"],
 				["endpoint.created", "write-bot"],
 			],
 		);
@@ -168,6 +169,7 @@ describe("POST /api/endpoints", () => {
 
 	test("reports what exists, a URL that exists and a bad line, and changes none", async () => {
 		await put("shop", { name: "Shop", url: "https://acme.example" });
+		const before = await logged();
 		const { status, json } = await post({
 			items: [
 				{ id: "shop", name: "Other" },
@@ -210,7 +212,7 @@ describe("POST /api/endpoints", () => {
 			},
 		]);
 		assert.equal((await read("shop")).name, "Shop");
-		assert.equal((await logged()).length, 1);
+		assert.deepEqual(await logged(), before);
 	});
 
 	test("a request without a list is refused", async () => {
@@ -440,6 +442,7 @@ describe("GET /api/endpoints", () => {
 			dependsOn: [],
 			neededBy: [edge],
 			inCycle: false,
+			check: null,
 			frozen: null,
 			flags: { notTriaged: true, noOwner: true },
 		});

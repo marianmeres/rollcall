@@ -42,9 +42,9 @@ beforeEach(async () => {
 	t = await makeApp({ ...PEOPLE, freeze: { graceSec: GRACE_SEC } });
 	person = { cookie: await signIn(t), origin: ORIGIN };
 	agent = { token: (await addAgent(t, "write")).token };
-	const { db, options, bus } = t.ctx;
+	const { db, bus } = t.ctx;
 	for (const id of ["api", "db", "deck"]) {
-		await upsertEndpoint(db, options, JANA, id, {});
+		await upsertEndpoint(db, t.ctx, JANA, id, {});
 	}
 	await putDependency(db, t.ctx, JANA, "deck", "api");
 	await putDependency(db, t.ctx, JANA, "api", "db");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createNoopClog } from "@marianmeres/clog";
-import { createBus } from "../src/bus.ts";
+import { createBus, holdBack } from "../src/bus.ts";
 
 // typed as plain text, so the bus takes it without an entry in its event map
 const EVENT: string = "test.event";
@@ -32,4 +32,19 @@ test("a subscriber that fails is logged and stops nobody", async () => {
 			["a subscriber of the event test.event failed", "later"],
 		],
 	);
+});
+
+test("what is held back is passed on at the release, in order and once", () => {
+	const bus = createBus(createNoopClog());
+	const got: unknown[] = [];
+	bus.subscribe(EVENT, (data) => got.push(data));
+
+	const held = holdBack(bus);
+	held.bus.publish(EVENT, 1);
+	held.bus.publish(EVENT, 2);
+	assert.deepEqual(got, []);
+	held.release();
+	assert.deepEqual(got, [1, 2]);
+	held.release();
+	assert.deepEqual(got, [1, 2]);
 });

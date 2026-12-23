@@ -7,6 +7,7 @@
 
 import type { Driver } from "@marianmeres/sqlkit";
 import type { Actor } from "./actor.ts";
+import { holdBack } from "./bus.ts";
 import {
 	type CatalogContext,
 	checkFieldNames,
@@ -75,16 +76,19 @@ export async function addEndpoints(
 	const { items, defaults, dryRun } = checkRequest(request);
 	const report: AddedItem[] = [];
 	const undo = new Error("the end of a dry run");
+	const { bus, release } = holdBack(ctx.bus);
+	const inside = { ...ctx, bus };
 	try {
 		await db.savepoint(async (tx) => {
 			const ids = new Set((await listEndpoints(tx)).map(({ id }) => id));
 			for (const item of items) {
-				const added = await addOne(tx, ctx, actor, item, defaults, ids);
+				const added = await addOne(tx, inside, actor, item, defaults, ids);
 				if (added.endpoint) ids.add(added.endpoint.id);
 				report.push(added);
 			}
 			if (dryRun) throw undo;
 		});
+		release();
 	} catch (e) {
 		if (e !== undo) throw e;
 	}

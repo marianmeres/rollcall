@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
+import { createNoopClog } from "@marianmeres/clog";
 import type { Driver } from "@marianmeres/sqlkit";
 import { type Actor, ROLLCALL } from "../src/actor.ts";
+import { createBus } from "../src/bus.ts";
 import {
 	type DeclaredDependency,
 	declareDependencies,
@@ -26,7 +28,11 @@ const AT = "2026-01-02T03:04:05.000Z";
 let opened: OpenedDatabase;
 let db: Driver;
 let time = START;
-const ctx = { now: () => time, lifecycleStates: resolveOptions().lifecycleStates };
+const ctx = {
+	now: () => time,
+	options: resolveOptions(),
+	bus: createBus(createNoopClog()),
+};
 
 beforeEach(async () => {
 	time = START;

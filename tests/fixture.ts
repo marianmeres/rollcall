@@ -17,11 +17,12 @@ const FREEZE_ID = "019b5a3c-7d10-7f3a-8b62-5e4d9c7a1b20";
 
 /**
  * Fills the catalog with two endpoints, a dependency between them, metadata at both levels,
- * an upcoming freeze and an agent. The ids are those of the samples and the values are not,
- * so that a sample which sets a value changes it.
+ * an upcoming freeze and an agent. The first endpoint has a URL and so the plain check. The
+ * ids are those of the samples and the values are not, so that a sample which sets a value
+ * changes it.
  */
 export async function seed(t: TestApp): Promise<void> {
-	const { db, options } = t.ctx;
+	const { db } = t.ctx;
 	const jana = person(JANA.login, "ui");
 
 	const { agent } = await addAgent(t, "write", "ci-bot");
@@ -34,12 +35,12 @@ export async function seed(t: TestApp): Promise<void> {
 	};
 
 	const api = "acme-demo-api";
-	await upsertEndpoint(db, options, jana, api, {
+	await upsertEndpoint(db, t.ctx, jana, api, {
 		name: "Demo",
 		url: "https://api.acme.example",
 		lifecycle: "retiring",
 	});
-	await upsertEndpoint(db, options, jana, "acme-db", { kind: "database" });
+	await upsertEndpoint(db, t.ctx, jana, "acme-db", { kind: "database" });
 	await putDependency(db, t.ctx, jana, api, "acme-db");
 	await setMetadata(db, t.ctx, jana, api, "people", { region: "us-1" });
 	await setMetadata(db, t.ctx, bot, api, "agents", { runtime: "node 24" });

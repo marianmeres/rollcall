@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
+import { createNoopClog } from "@marianmeres/clog";
 import type { Driver } from "@marianmeres/sqlkit";
 import type { Actor } from "../src/actor.ts";
+import { createBus } from "../src/bus.ts";
 import {
 	type CatalogContext,
 	deleteEndpoint,
@@ -29,7 +31,8 @@ let db: Driver;
 let time = START;
 const ctx: CatalogContext = {
 	now: () => time,
-	lifecycleStates: resolveOptions().lifecycleStates,
+	options: resolveOptions(),
+	bus: createBus(createNoopClog()),
 };
 
 beforeEach(async () => {
@@ -126,7 +129,10 @@ describe("creating", () => {
 		});
 		assert.deepEqual(await getEndpoint(db, "shop-api"), endpoint);
 
-		const [row] = await logRows();
+		// a new endpoint with a URL gets a check, which has a row of its own
+		const [check, row] = await logRows();
+		assert.equal(check?.action, "check.set");
+		assert.equal(row?.action, "endpoint.created");
 		assert.equal(row?.actor, "deploy-bot");
 		assert.equal(row?.actorKind, "agent");
 		assert.equal(row?.at, CREATED_AT);
@@ -334,7 +340,7 @@ describe("the URL", () => {
 
 describe("the lifecycle", () => {
 	test("is a configured state", async () => {
-		for (const { name } of ctx.lifecycleStates) {
+		for (const { name } of ctx.options.lifecycleStates) {
 			assert.equal(
 				(await put("shop", { lifecycle: name })).endpoint.lifecycle,
 				name,
@@ -352,7 +358,7 @@ describe("the lifecycle", () => {
 	});
 
 	test("the states come from the configuration", async () => {
-		const own = { ...ctx, lifecycleStates: [{ name: "evaluating" }] };
+		const own = { ...ctx, options: { lifecycleStates: [{ name: "evaluating" }] } };
 		const { endpoint } = await upsertEndpoint(db, own, ANNA, "shop", {
 			lifecycle: "evaluating",
 		});
@@ -587,6 +593,13 @@ describe("the transaction", () => {
 			(await listEndpoints(db)).map((e) => e.id),
 			["other", "shop"],
 		);
-		assert.equal((await logRows()).length, 2);
+		assert.deepEqual(
+			(await logRows()).map(({ action, endpointId }) => [action, endpointId]),
+			[
+				["endpoint.created", "other"],
+				["check.set", "shop"],
+				["endpoint.created", "shop"],
+			],
+		);
 	});
 });

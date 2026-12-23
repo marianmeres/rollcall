@@ -27,7 +27,7 @@ const ENDPOINT_BODY_LIMIT = 256 * 1024;
 const RECENT_LOG_ROWS = 20;
 
 export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
-	const { db, options, now } = ctx;
+	const { db, now } = ctx;
 
 	register(
 		app,
@@ -37,7 +37,7 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 			path: "/api/endpoints",
 			needs: "read",
 			summary:
-				"Every endpoint with its fields, metadata, dependencies, flags and " +
+				"Every endpoint with its fields, metadata, dependencies, check, flags and " +
 				"whether it is frozen",
 		},
 		async () => ({
@@ -74,7 +74,8 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 			path: "/api/endpoints/[id]",
 			needs: "write",
 			summary:
-				"Creates an endpoint or changes it: only the fields sent change, null clears one",
+				"Creates an endpoint or changes it: only the fields sent change, null clears " +
+				"one. A new one with a URL gets a plain http check",
 			body: ENDPOINT_BODY_LIMIT,
 			sample: {
 				params: { id: "acme-demo-api" },
@@ -91,7 +92,7 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 		async (_req, _info, c) => {
 			const patch = c.locals.body as EndpointPatch;
 			const id = c.params.id ?? "";
-			const written = await upsertEndpoint(db, options, actorOf(c), id, patch);
+			const written = await upsertEndpoint(db, ctx, actorOf(c), id, patch);
 			if (written.created) c.status = 201;
 			return written;
 		},
@@ -120,7 +121,7 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 		},
 		async (_req, _info, c) => {
 			const request = c.locals.body as AddRequest;
-			return { items: await addEndpoints(db, options, actorOf(c), request) };
+			return { items: await addEndpoints(db, ctx, actorOf(c), request) };
 		},
 	);
 
@@ -132,13 +133,13 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 			path: "/api/endpoints/[id]",
 			needs: "person",
 			summary:
-				"Deletes an endpoint with its metadata and its own dependencies, and " +
-				"takes it out of every freeze",
+				"Deletes an endpoint with its check, its metadata and its own " +
+				"dependencies, and takes it out of every freeze",
 			sample: { params: { id: "acme-demo-api" } },
 		},
 		async (_req, _info, c) => {
 			const id = c.params.id ?? "";
-			const deleted = await deleteEndpoint(db, options, actorOf(c), id);
+			const deleted = await deleteEndpoint(db, ctx, actorOf(c), id);
 			if (!deleted) throw unknownEndpoint(id);
 			return { deleted };
 		},

@@ -7,6 +7,7 @@
  */
 
 import type { AppContext } from "./context.ts";
+import { type AppliedCheck, applyDefaults, listChecks } from "./db/checks.ts";
 import { listEdges } from "./db/dependencies.ts";
 import { type Endpoint, listEndpoints } from "./db/endpoints.ts";
 import { listFreezes } from "./db/freezes.ts";
@@ -25,6 +26,8 @@ export interface CatalogItem extends Endpoint, EndpointMetadata {
 	neededBy: ResolvedEdge[];
 	/** Whether its dependencies, required or optional, lead back to it. */
 	inCycle: boolean;
+	/** How it is checked, or `null` when it is not monitored. */
+	check: AppliedCheck | null;
 	/** Until when it is frozen and by which freezes, or `null` when it is not. */
 	frozen: Frozen | null;
 	flags: {
@@ -49,6 +52,7 @@ export async function buildView({
 }: Pick<AppContext, "db" | "options" | "now">): Promise<CatalogView> {
 	const endpoints = await listEndpoints(db);
 	const metadata = await listMetadata(db);
+	const checks = await listChecks(db);
 	const graph = buildGraph({ endpoints, edges: await listEdges(db) });
 	const at = new Date(now()).toISOString();
 	const frozen = frozenNow(await listFreezes(db), graph, at);
@@ -57,6 +61,7 @@ export async function buildView({
 		const { id, lifecycle, appOwners, deployOwners } = endpoint;
 		const { meta, agentMeta } = metadata.get(id) ?? { meta: {}, agentMeta: {} };
 		const owners = [...appOwners, ...deployOwners];
+		const check = checks.get(id);
 		return {
 			...endpoint,
 			meta,
@@ -65,6 +70,7 @@ export async function buildView({
 			dependsOn: graph.dependsOn(id),
 			neededBy: graph.neededBy(id),
 			inCycle: graph.inCycle(id),
+			check: check ? applyDefaults(check, options.probe) : null,
 			frozen: frozenState(frozen.get(id)),
 			flags: { notTriaged: lifecycle === null, noOwner: owners.length === 0 },
 		};

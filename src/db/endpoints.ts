@@ -17,8 +17,10 @@ import {
 	update,
 } from "@marianmeres/sqlkit";
 import type { Actor } from "../actor.ts";
+import type { Bus } from "../bus.ts";
 import { type ApiError, conflict, invalid, notFound } from "../errors.ts";
 import { parseUrl, urlKey } from "../url.ts";
+import type { Check } from "./checks.ts";
 import { diffFields } from "./diff.ts";
 import { appendLog } from "./log.ts";
 
@@ -71,10 +73,15 @@ type Fields = Pick<Endpoint, Field>;
 /** Only the fields that are there change. `null` clears one; a cleared list is empty. */
 export type EndpointPatch = { [K in Field]?: Endpoint[K] | null };
 
-/** What a write needs besides the database. The resolved options are one. */
+/** What a write needs besides the database. The app's context is one. */
 export interface CatalogContext {
 	now: () => number;
-	lifecycleStates: readonly { readonly name: string }[];
+	options: { lifecycleStates: readonly { readonly name: string }[] };
+	/**
+	 * Gets `check.changed` once a write that brings or takes a check is done. A caller with
+	 * a transaction of its own passes a bus that holds the events back: see `holdBack`.
+	 */
+	bus: Pick<Bus, "publish">;
 }
 
 /** What a caller may take for a field, and the route that sets it. */
@@ -152,7 +159,8 @@ export function normalizeTags(tags: string[]): string[] {
 }
 
 /**
- * Creates the endpoint, or changes the fields the patch has.
+ * Creates the endpoint, or changes the fields the patch has. A new endpoint with a URL gets
+ * a plain `http` check. A later write never adds one, so a check that was removed stays so.
  *
  * A write that changes nothing writes nothing, neither the endpoint nor the log.
  *
@@ -172,7 +180,7 @@ export async function upsertEndpoint(
 
 	// A savepoint is a transaction when none is open. Inside a caller's, it undoes this
 	// write alone when it fails, so a bulk write may report the failure and go on.
-	return await db.savepoint(async (tx) => {
+	const written = await db.savepoint(async (tx) => {
 		const time = ctx.now();
 		const before = await getEndpoint(tx, id);
 		const base = before ?? newEndpoint(id, time, actor);
@@ -200,10 +208,14 @@ export async function upsertEndpoint(
 					changed.map((field) => [field, endpoint[field]]),
 				),
 			});
-			return { endpoint, created: true, changed };
+			const check = endpoint.url === null ? null : plainCheck();
+			if (check) await insertPlainCheck(tx, time, actor, id, check);
+			return { endpoint, created: true, changed, check };
 		}
 
-		if (changed.length === 0) return { endpoint: before, created: false, changed };
+		if (changed.length === 0) {
+			return { endpoint: before, created: false, changed, check: null };
+		}
 
 		endpoint.updatedAt = new Date(time).toISOString();
 		endpoint.updatedBy = actor.name;
@@ -224,8 +236,12 @@ export async function upsertEndpoint(
 			summary: `Changed ${id}: ${changed.join(", ")}`,
 			data: changes,
 		});
-		return { endpoint, created: false, changed };
+		return { endpoint, created: false, changed, check: null };
 	});
+
+	const { check, ...result } = written;
+	if (check) ctx.bus.publish("check.changed", { endpointId: id, check });
+	return result;
 }
 
 export async function getEndpoint(db: Driver, id: string): Promise<Endpoint | null> {
@@ -256,10 +272,10 @@ export async function listEndpoints(db: Driver): Promise<Endpoint[]> {
 }
 
 /**
- * Removes the endpoint, its metadata at both levels and the dependencies it has, and takes
- * it out of every freeze. A freeze stays, even with no endpoint left. The dependencies other
- * endpoints have on it stay too, and resolve again when the id comes back. The log keeps its
- * rows, and the whole endpoint as it was.
+ * Removes the endpoint, its check, its metadata at both levels and the dependencies it has,
+ * and takes it out of every freeze. A freeze stays, even with no endpoint left. The
+ * dependencies other endpoints have on it stay too, and resolve again when the id comes
+ * back. The log keeps its rows, and the whole endpoint as it was.
  *
  * @returns whether there was one.
  */
@@ -269,9 +285,10 @@ export async function deleteEndpoint(
 	actor: Readonly<Actor>,
 	id: string,
 ): Promise<boolean> {
-	return await db.savepoint(async (tx) => {
+	const { deleted, hadCheck } = await db.savepoint(async (tx) => {
 		const endpoint = await getEndpoint(tx, id);
-		if (!endpoint) return false;
+		if (!endpoint) return { deleted: false, hadCheck: false };
+		const checks = await tx.query(deleteFrom("check_config", { endpoint_id: id }));
 		await tx.query(deleteFrom("metadata", { endpoint_id: id }));
 		await tx.query(deleteFrom("dependency", { from_id: id }));
 		await tx.query(deleteFrom("freeze_endpoint", { endpoint_id: id }));
@@ -282,8 +299,10 @@ export async function deleteEndpoint(
 			summary: `Deleted ${id}`,
 			data: endpoint,
 		});
-		return true;
+		return { deleted: true, hadCheck: checks.rowCount > 0 };
 	});
+	if (hadCheck) ctx.bus.publish("check.changed", { endpointId: id, check: null });
+	return deleted;
 }
 
 /** Every tag in use with the number of endpoints that have it, the most used first. */
@@ -316,6 +335,39 @@ function newEndpoint(id: string, time: number, actor: Readonly<Actor>): Endpoint
 		updatedAt: at,
 		updatedBy: actor.name,
 	};
+}
+
+/** Asks the endpoint's URL, wherever that points later, at the instance's timings. */
+const plainCheck = (): Check => ({
+	adapter: "http",
+	settings: {},
+	intervalSec: null,
+	timeoutSec: null,
+	downAfter: null,
+});
+
+async function insertPlainCheck(
+	db: Driver,
+	time: number,
+	actor: Readonly<Actor>,
+	id: string,
+	check: Check,
+): Promise<void> {
+	await db.query(
+		insert("check_config", {
+			endpoint_id: id,
+			adapter: check.adapter,
+			settings: json(check.settings),
+			updated_at: new Date(time).toISOString(),
+			updated_by: actor.name,
+		}),
+	);
+	await appendLog(db, () => time, actor, {
+		action: "check.set",
+		endpointId: id,
+		summary: `Set the check of ${id}: ${check.adapter}, by default`,
+		data: { before: null, after: check, auto: true },
+	});
 }
 
 /** One deployment is not to be in the catalog twice. Only a create asks. */
@@ -420,7 +472,7 @@ function checkUrl(value: unknown): string | null {
 
 function checkLifecycle(ctx: CatalogContext, value: unknown): string | null {
 	if (value === null) return null;
-	const names = ctx.lifecycleStates.map((state) => state.name);
+	const names = ctx.options.lifecycleStates.map((state) => state.name);
 	const name = text(value, "lifecycle");
 	if (!names.includes(name)) {
 		throw invalid(

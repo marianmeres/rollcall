@@ -36,6 +36,9 @@ let published: BusEvents["freeze.changed"][];
 
 const ctx = {
 	now: () => time,
+	get options() {
+		return options;
+	},
 	get bus() {
 		return bus;
 	},
@@ -46,9 +49,8 @@ beforeEach(async () => {
 	options = resolveOptions({ now: () => time });
 	opened = await openDatabase(options);
 	db = opened.db;
-	for (const id of ["api", "db", "deck"])
-		await upsertEndpoint(db, options, ANNA, id, {});
 	bus = createBus(createNoopClog());
+	for (const id of ["api", "db", "deck"]) await upsertEndpoint(db, ctx, ANNA, id, {});
 	published = [];
 	bus.subscribe("freeze.changed", (event) => published.push(event));
 });
@@ -425,13 +427,13 @@ describe("ending a freeze", () => {
 describe("deleting an endpoint", () => {
 	test("takes it out of its freezes, which stay", async () => {
 		const { id } = await create({ endpoints: ["api", "deck"] });
-		await deleteEndpoint(db, options, ANNA, "api");
+		await deleteEndpoint(db, ctx, ANNA, "api");
 		assert.deepEqual((await stored()).endpoints, ["deck"]);
-		await deleteEndpoint(db, options, ANNA, "deck");
+		await deleteEndpoint(db, ctx, ANNA, "deck");
 		assert.deepEqual((await stored()).endpoints, []);
 
 		// it can still be changed, and an endpoint that comes back is not in it
-		await upsertEndpoint(db, options, ANNA, "deck", {});
+		await upsertEndpoint(db, ctx, ANNA, "deck", {});
 		assert.deepEqual((await change(id, { reason: "demo" }, BOT)).endpoints, []);
 		assert.deepEqual((await change(id, { endpoints: ["db"] }, BOT)).endpoints, [
 			"db",

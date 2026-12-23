@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
+import { createNoopClog } from "@marianmeres/clog";
 import type { Driver } from "@marianmeres/sqlkit";
 import type { Actor } from "../src/actor.ts";
+import { type BusEvents, createBus } from "../src/bus.ts";
 import { type CatalogContext, isId, listEndpoints } from "../src/db/endpoints.ts";
 import { queryLog } from "../src/db/log.ts";
 import { type OpenedDatabase, openDatabase } from "../src/db/open.ts";
@@ -112,16 +114,21 @@ describe("a derived id", () => {
 
 describe("addEndpoints", () => {
 	const ANNA: Actor = { kind: "user", name: "anna", source: "ui", access: "write" };
+	const bus = createBus(createNoopClog());
 	const ctx: CatalogContext = {
 		now: () => Date.UTC(2026, 0, 2, 3, 4, 5),
-		lifecycleStates: resolveOptions().lifecycleStates,
+		options: resolveOptions(),
+		bus,
 	};
 	let opened: OpenedDatabase;
 	let db: Driver;
+	let published: BusEvents["check.changed"][];
+	bus.subscribe("check.changed", (event) => published.push(event));
 
 	beforeEach(async () => {
 		opened = await openDatabase(resolveOptions());
 		db = opened.db;
+		published = [];
 	});
 	afterEach(() => opened.close());
 
@@ -253,11 +260,26 @@ describe("addEndpoints", () => {
 		assert.deepEqual(await add({ items: [] }), []);
 	});
 
+	test("a check that comes with a URL is published once all is written", async () => {
+		const items = [{ line: "a.example" }, { line: "Shop" }, { line: "b.example" }];
+		await add({ items, dryRun: true });
+		assert.equal(published.length, 0);
+		await add({ items });
+		assert.deepEqual(
+			published.map(({ endpointId, check }) => [endpointId, check?.adapter]),
+			[
+				["a-example", "http"],
+				["b-example", "http"],
+			],
+		);
+	});
+
 	test("an error that is no refusal undoes everything", async () => {
 		await db.exec("create unique index one_name on endpoint (name)");
-		const items = [{ line: "Shop" }, { id: "other", name: "Shop" }];
+		const items = [{ line: "a.example", name: "Shop" }, { line: "Shop" }];
 		await assert.rejects(add({ items }), /unique/i);
 		assert.deepEqual(await listEndpoints(db), []);
 		assert.deepEqual((await queryLog(db)).items, []);
+		assert.deepEqual(published, []);
 	});
 });

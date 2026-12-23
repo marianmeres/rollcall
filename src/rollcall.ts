@@ -18,6 +18,7 @@ import { openDatabase } from "./db/open.ts";
 import { type ResolvedOptions, type RollcallOptions, resolveOptions } from "./options.ts";
 import { registerAgentRoutes } from "./routes/agents.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
+import { registerCheckRoutes } from "./routes/checks.ts";
 import { registerDependencyRoutes } from "./routes/dependencies.ts";
 import { registerEndpointRoutes } from "./routes/endpoints.ts";
 import { errorHandler } from "./routes/errors.ts";
@@ -87,6 +88,7 @@ export async function buildRollcall(
 	registerEndpointRoutes(app, ctx);
 	registerMetadataRoutes(app, ctx);
 	registerDependencyRoutes(app, ctx);
+	registerCheckRoutes(app, ctx);
 	registerFreezeRoutes(app, ctx);
 	registerEventRoutes(app, ctx);
 	registerLogRoute(app, ctx);

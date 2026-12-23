@@ -10,12 +10,19 @@
 import type { Logger } from "@marianmeres/clog";
 import { createPubSub, type PubSub } from "@marianmeres/pubsub";
 import type { Actor } from "./actor.ts";
+import type { Check } from "./db/checks.ts";
 import type { Endpoint } from "./db/endpoints.ts";
 import type { Freeze } from "./db/freezes.ts";
 import type { Frozen } from "./freeze-state.ts";
 
 /** Every event by its name, with what it carries. */
 export type BusEvents = {
+	/** The check of an endpoint was set, changed or removed, also along with the endpoint. */
+	"check.changed": {
+		endpointId: string;
+		/** As it is after the change. `null` when there is none any more. */
+		check: Check | null;
+	};
 	"freeze.changed": {
 		/** `ended` is also a freeze that was cancelled before it started. */
 		change: "created" | "updated" | "ended";
@@ -43,4 +50,25 @@ export function createBus(logger: Logger): Bus {
 		onError: (error, event) =>
 			logger.error(`a subscriber of the event ${event} failed`, error),
 	});
+}
+
+/**
+ * A bus for writes inside a transaction. It keeps what they publish until `release` passes
+ * it on, in order. After a rollback `release` is not called, and nobody is told.
+ */
+export function holdBack(bus: Pick<Bus, "publish">): {
+	bus: Pick<Bus, "publish">;
+	release(): void;
+} {
+	const held: (() => void)[] = [];
+	const publish = (event: string, data?: unknown) => {
+		held.push(() => bus.publish(event, data));
+		return false;
+	};
+	return {
+		bus: { publish },
+		release() {
+			for (const pass of held.splice(0)) pass();
+		},
+	};
 }
