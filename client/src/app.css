@@ -61,6 +61,12 @@ body {
 	color: var(--stuic-color-foreground);
 }
 
+/* The header stays at the top and covers what is there. So what is scrolled to, such as the
+   field that Shift+Tab leads to, stops below it. */
+:root {
+	scroll-padding-top: 5rem;
+}
+
 /* No text below 14 px. The library's own values here are 12 px. They are set on `:root`
    outside any layer, so these have to come after them and be outside of layers too. */
 :root {

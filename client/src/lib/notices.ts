@@ -28,11 +28,13 @@ const ask = createConfirm(dialogs);
  * Asks, and resolves to whether the answer was yes: `await confirm("Delete it?")`.
  *
  * The library's dialog takes a text for HTML, whatever its `forceAsHtml` is set to, and a
- * name in the text can be anybody's. So both texts are escaped here, and nothing else puts
+ * name in the text can be anybody's. So every text is escaped here, and nothing else puts
  * one into `dialogs`.
+ *
+ * @param yes what the button says that agrees.
  */
-export function confirm(text: string, title = "Confirm"): Promise<boolean> {
-	return ask(escapeHtml(text), { title: escapeHtml(title) });
+export function confirm(text: string, title = "Confirm", yes = "OK"): Promise<boolean> {
+	return ask(escapeHtml(text), { title: escapeHtml(title), labelOk: escapeHtml(yes) });
 }
 
 function escapeHtml(text: string): string {

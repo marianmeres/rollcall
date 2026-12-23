@@ -10,13 +10,14 @@
 		Pill,
 		Spinner,
 	} from "@marianmeres/stuic";
+	import DependencyEditor from "../components/DependencyEditor.svelte";
 	import EndpointForm from "../components/EndpointForm.svelte";
 	import EndpointLink from "../components/EndpointLink.svelte";
 	import FreezeBanner from "../components/FreezeBanner.svelte";
 	import HealthBadge from "../components/HealthBadge.svelte";
 	import LifecycleBadge from "../components/LifecycleBadge.svelte";
-	import Markdown from "../components/Markdown.svelte";
-	import Metadata from "../components/Metadata.svelte";
+	import MetadataEditor from "../components/MetadataEditor.svelte";
+	import NotesEditor from "../components/NotesEditor.svelte";
 	import OwnerList from "../components/OwnerList.svelte";
 	import ResponseTimes from "../components/ResponseTimes.svelte";
 	import Section from "../components/Section.svelte";
@@ -275,26 +276,6 @@
 {/snippet}
 
 <!-- A list of endpoints, or what stands for an empty one. -->
-{#snippet dependsOn(item: EndpointAnswer)}
-	<ul class="flex flex-col gap-2">
-		{#each item.dependsOn as { ref, to, required } (ref)}
-			<li class="flex flex-wrap items-center gap-x-2">
-				{#if to !== null}
-					<EndpointLink id={to} />
-				{:else}
-					<span class="wrap-anywhere">{ref}</span>
-					<Pill variant="outline" class="border-dashed">
-						not in the catalog
-					</Pill>
-				{/if}
-				{@render necessity(required)}
-			</li>
-		{:else}
-			<li class="text-muted-foreground">—</li>
-		{/each}
-	</ul>
-{/snippet}
-
 {#snippet neededBy(item: EndpointAnswer)}
 	<ul class="flex flex-col gap-2">
 		<!-- One endpoint can have two of them, to the id and to the URL. -->
@@ -367,13 +348,11 @@
 	{@render head(item)}
 	<Section title="Catalog">{@render catalogFields(item)}</Section>
 	<Section title="Owners">{@render owners(item)}</Section>
-	<Section title="Metadata"><Metadata values={item.meta} /></Section>
-	<Section title="Agent metadata"><Metadata values={item.agentMeta} /></Section>
-	<Section title="Notes">
-		{#if item.notes}<Markdown source={item.notes} />{:else}{@render text(null)}{/if}
-	</Section>
+	<Section title="Metadata"><MetadataEditor {item} whose="people" /></Section>
+	<Section title="Agent metadata"><MetadataEditor {item} whose="agents" /></Section>
+	<Section title="Notes"><NotesEditor {item} /></Section>
 	<Section title="Check">{@render check(item)}</Section>
-	<Section title="Depends on">{@render dependsOn(item)}</Section>
+	<Section title="Depends on"><DependencyEditor {item} /></Section>
 	<Section title="Needed by">{@render neededBy(item)}</Section>
 	<Section title="Breaks without it">{@render breaks(item)}</Section>
 	<Section title="Uptime">{@render uptime(item)}</Section>

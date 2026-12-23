@@ -69,12 +69,13 @@ client/src/App.svelte
 client/src/lib/  what the screens share: the API, the session, the address, the polled catalog
                  and endpoint, notices and questions, times, markdown. The logic that needs no
                  browser is in plain modules (`routes.ts`, `poll.ts`, `format.ts`, `filter.ts`,
-                 `markdown.ts`, `entries.ts`, `endpoint-fields.ts`), which the suites in `tests/`
-                 run
+                 `markdown.ts`, `entries.ts`, `endpoint-fields.ts`, `metadata-rows.ts`), which the
+                 suites in `tests/` run
 client/src/components/, client/src/screens/
                  what screens are made of, and one file per screen. A form over a page is a
-                 `FormDialog`, which is not closed by mistake while something is changed; a list
-                 of texts is typed into a `TagsInput`
+                 `FormDialog`, which is not closed by mistake while something is changed; one in the
+                 place of what it changes is an `EditInPlace`, which moves the focus; a list of texts
+                 is typed into a `TagsInput`
 client/e2e/      the browser tests (`*.spec.ts`): the built client on the real server. `server.ts`
                  is that instance, `seed.ts` what it holds, `helpers.ts` what every spec uses,
                  and `instance.ts` what they and `client/playwright.config.ts` agree on

@@ -193,7 +193,8 @@ test("the list has room at every width", async ({ page }) => {
 	await expectListed(page, ALL);
 	for (const width of [1024, 800]) {
 		await page.setViewportSize({ width, height: 800 });
-		await expectNoSidewaysScroll(page);
+		// the links of the header go into a menu only after it was measured
+		await expect(() => expectNoSidewaysScroll(page)).toPass({ timeout: 5000 });
 		await expectReadable(page);
 	}
 });
