@@ -18,5 +18,9 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
+      # Every dependency is public, so this needs no token, also in a fork's pull request.
       - run: pnpm install --frozen-lockfile
+      # The browser of `test:e2e`, with the system libraries it needs. It is asked for through
+      # the client, whose version of Playwright decides which build of the browser it is.
+      - run: pnpm --filter ./client exec playwright install --with-deps chromium
       - run: pnpm run ci

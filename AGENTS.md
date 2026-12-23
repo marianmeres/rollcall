@@ -100,6 +100,10 @@ Dockerfile, docker-compose.yaml, .env.example
                  the image, made from a `dist/` that is built before, and one deployment of it.
                  The database is a file in `./data`, so there is no database service. A new
                  environment variable needs its line in `.env.example`
+.github/workflows/
+                 `ci.yml` runs `pnpm run ci` for every push, and `build-image.yml` pushes the image
+                 of a version when its tag is pushed. Neither needs a secret to be set up.
+                 `tests/workflows.test.ts` holds their steps, in order
 examples/        a config module as a deployment has one; the image's smoke test runs with it
 dist/            `tsc -p tsconfig.build.json` output, and the client's build in `dist/client/`;
                  gitignored; published
