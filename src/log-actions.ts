@@ -38,6 +38,8 @@ export const LOG_ACTIONS: readonly LogAction[] = [
 	{ action: "check.set", group: "Catalog", label: "Check set" },
 	{ action: "check.removed", group: "Catalog", label: "Check removed" },
 	{ action: "health.changed", group: "Health", label: "Health changed" },
+	{ action: "incident.opened", group: "Health", label: "Alert opened" },
+	{ action: "incident.closed", group: "Health", label: "Alert closed" },
 	{ action: "check.run", group: "Health", label: "Check run by hand" },
 	{ action: "check.tested", group: "Health", label: "Check tested" },
 	{ action: "script.deploy", group: "Scripts", label: "Deploy" },

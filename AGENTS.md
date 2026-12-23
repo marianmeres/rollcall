@@ -22,6 +22,9 @@ src/probe/       health checks: a request goes out only through `createProbe` (f
                  scheduler.ts runs what is due, and never holds a transaction open for a request
 src/health.ts    what the checks found: each endpoint's own state, every result and every change
 src/stats.ts     uptime and response times; pure, over the stored changes and results
+src/alerts/      what people are told: engine.ts turns the present state into incidents, one per
+                 root cause, and messages.ts holds all that a message may say; a message goes
+                 out only through `ctx.dispatch`
 src/view.ts      the catalog as it is read, with effective health, flags and counts; every
                  route that shows endpoints builds on it
 src/freeze-state.ts

@@ -11,6 +11,7 @@ import {
 	demino,
 } from "@marianmeres/demino";
 import type { Driver } from "@marianmeres/sqlkit";
+import { createAlertEngine } from "./alerts/engine.ts";
 import { agentByToken, identify, ownOrigin } from "./auth/guard.ts";
 import { createBus } from "./bus.ts";
 import type { AppContext } from "./context.ts";
@@ -66,6 +67,8 @@ export async function buildRollcall(
 		now,
 		logger,
 		bus: createBus(logger),
+		// there is no channel yet that a message could go out through
+		dispatch: ({ title, text }) => logger.log(`message: ${title}`, text),
 		routes: [],
 		onStart: (fn) => void onStart.push(fn),
 		onClose: (fn) => void onClose.push(fn),
@@ -73,6 +76,11 @@ export async function buildRollcall(
 	const ctx: AppContext = { ...base, scheduler: createScheduler(base) };
 	ctx.onStart(ctx.scheduler.start);
 	ctx.onClose(ctx.scheduler.stop);
+	const alerts = createAlertEngine(ctx);
+	ctx.onStart(alerts.start);
+	// It stops before the checks do. What the last of them find is told after the restart,
+	// and not by a process that is about to end.
+	ctx.onClose(alerts.stop);
 
 	const beforeEveryRoute = [
 		cookies(),

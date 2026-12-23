@@ -214,5 +214,23 @@ export async function migrateDatabase(db: Driver): Promise<number> {
 		`),
 	);
 
+	// `root_id` is the endpoint that is down, and `affected` a JSON array of ids. The two
+	// flags say which of its messages went out. An endpoint has one open incident at most.
+	migrate.addVersion("1.8.0", ({ db }) =>
+		db.exec(`
+			create table incident (
+				id text primary key,
+				root_id text not null,
+				opened_at text not null,
+				closed_at text,
+				affected text not null,
+				frozen integer not null,
+				open_notified integer not null default 0,
+				close_notified integer not null default 0
+			);
+			create unique index incident_open on incident (root_id) where closed_at is null;
+		`),
+	);
+
 	return await migrate.up();
 }

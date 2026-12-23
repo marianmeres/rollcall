@@ -7,6 +7,7 @@
 
 import type { Logger } from "@marianmeres/clog";
 import type { Driver } from "@marianmeres/sqlkit";
+import type { Dispatch } from "./alerts/messages.ts";
 import type { Bus } from "./bus.ts";
 import type { ResolvedOptions } from "./options.ts";
 import type { Scheduler } from "./probe/scheduler.ts";
@@ -19,6 +20,8 @@ export interface AppContext {
 	now: () => number;
 	logger: Logger;
 	bus: Bus;
+	/** Sends a message to people. */
+	dispatch: Dispatch;
 	/** Runs the health checks. */
 	scheduler: Scheduler;
 	/** The route manifest. `register()` fills it. */
