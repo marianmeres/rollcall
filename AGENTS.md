@@ -70,10 +70,11 @@ client/src/lib/  what the screens share: the API, the session, the address, the 
                  endpoint, freezes and agents, notices and questions, times, markdown. The logic that
                  needs no browser is in plain modules (`routes.ts`, `poll.ts`, `format.ts`, `filter.ts`,
                  `markdown.ts`, `entries.ts`, `endpoint-fields.ts`, `metadata-rows.ts`,
-                 `check-fields.ts`, `freeze-fields.ts`, `log-details.ts`, `graph.ts`), which the
-                 suites in `tests/` run. `graph.ts` is the server's `src/graph.ts`, so both say the
-                 same of what a freeze protects. `log-details.ts` finds the values before and after
-                 in the data of a log row: an action that keeps them in a new way needs a case there
+                 `check-fields.ts`, `freeze-fields.ts`, `log-details.ts`, `search-options.ts`,
+                 `graph.ts`), which the suites in `tests/` run. `graph.ts` is the server's
+                 `src/graph.ts`, so both say the same of what a freeze protects. `log-details.ts`
+                 finds the values before and after in the data of a log row: an action that keeps
+                 them in a new way needs a case there
 client/src/components/, client/src/screens/
                  what screens are made of, and one file per screen. What is over a page is a
                  `Dialog`, which is not closed by mistake while something would be lost with it, and
@@ -83,6 +84,9 @@ client/src/components/, client/src/screens/
                  form of their own: `SettingField` draws each from what `GET /api/adapters` says of
                  it, so a new adapter needs nothing in the client.
                  A freeze is made and changed in a `FreezeForm`, on its screen or in a `FreezeDialog`
+                 `SearchBox` is in the header of every screen. Its shortcut is the only key that the
+                 app adds, and does nothing while a dialog is open. What else goes into the header
+                 needs room there: `collapseThreshold` in `App.svelte`
 client/e2e/      the browser tests (`*.spec.ts`): the built client on the real server. `server.ts`
                  is that instance, `seed.ts` what it holds, `helpers.ts` what every spec uses,
                  and `instance.ts` what they and `client/playwright.config.ts` agree on

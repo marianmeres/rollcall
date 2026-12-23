@@ -34,6 +34,8 @@ export type { RunOutcome } from "../../../src/probe/scheduler.ts";
 export type { AdapterField } from "../../../src/probe/types.ts";
 /** The body of `POST /api/endpoints`. */
 export type { AddRequest } from "../../../src/quick-add.ts";
+/** `GET /api/search`, and an endpoint in it. */
+export type { EndpointHit, SearchResult } from "../../../src/search.ts";
 export type { ResponseTime } from "../../../src/stats.ts";
 export type {
 	AdapterDescription,

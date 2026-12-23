@@ -11,6 +11,7 @@
 		type HeaderNavItem,
 		Notifications,
 	} from "@marianmeres/stuic";
+	import SearchBox from "./components/SearchBox.svelte";
 	import UserMenu from "./components/UserMenu.svelte";
 	import { catalog } from "./lib/catalog.svelte.ts";
 	import { dialogs, notices } from "./lib/notices.ts";
@@ -85,14 +86,15 @@
 
 {#snippet header()}
 	<!-- Below the threshold the links are in a menu. -->
-	<Header {items} collapseThreshold={1120} class="border-border border-b">
+	<Header {items} collapseThreshold={1240} class="border-border border-b">
 		{#snippet logo()}
 			<a href="#/" class="truncate text-lg font-semibold">
 				{session.boot?.instanceName}
 			</a>
 		{/snippet}
 		{#snippet avatar()}
-			<div class="flex items-center gap-2">
+			<div class="flex items-center gap-1 sm:gap-2">
+				<SearchBox />
 				<ColorSchemeSwitcher size="sm" />
 				<UserMenu />
 			</div>
