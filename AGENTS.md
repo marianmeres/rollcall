@@ -71,8 +71,9 @@ client/src/lib/  what the screens share: the API, the session, the address, the 
                  needs no browser is in plain modules (`routes.ts`, `poll.ts`, `format.ts`, `filter.ts`,
                  `markdown.ts`, `entries.ts`, `endpoint-fields.ts`, `metadata-rows.ts`,
                  `check-fields.ts`, `freeze-fields.ts`, `log-details.ts`, `search-options.ts`,
-                 `graph.ts`), which the suites in `tests/` run. `graph.ts` is the server's
-                 `src/graph.ts`, so both say the same of what a freeze protects. `log-details.ts`
+                 `graph.ts`, `dependency-tree.ts`), which the suites in `tests/` run. `graph.ts` is
+                 the server's `src/graph.ts`, so both say the same of what a freeze protects, and
+                 `dependency-tree.ts` makes the rows of the tree from it. `log-details.ts`
                  finds the values before and after in the data of a log row: an action that keeps
                  them in a new way needs a case there
 client/src/components/, client/src/screens/
