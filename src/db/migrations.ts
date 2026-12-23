@@ -94,5 +94,23 @@ export async function migrateDatabase(db: Driver): Promise<number> {
 		`),
 	);
 
+	// The name of a revoked agent stays taken. The token itself is stored nowhere.
+	migrate.addVersion("1.3.0", ({ db }) =>
+		db.exec(`
+			create table agent (
+				id text primary key,
+				name text not null unique,
+				access text not null,
+				token_hash text not null unique,
+				token_hint text not null,
+				created_at text not null,
+				created_by text not null,
+				revoked_at text,
+				revoked_by text,
+				last_seen_at text
+			);
+		`),
+	);
+
 	return await migrate.up();
 }

@@ -4,13 +4,9 @@
  * @module
  */
 
-import {
-	type Demino,
-	type DeminoContext,
-	type DeminoHandler,
-	rateLimit,
-} from "@marianmeres/demino";
+import type { Demino, DeminoContext } from "@marianmeres/demino";
 import { type Actor, ROLLCALL } from "../actor.ts";
+import { attempts } from "../auth/attempts.ts";
 import { findActor, hasSession, person } from "../auth/guard.ts";
 import { DUMMY_HASH, verifyPassword } from "../auth/password.ts";
 import { clearSessionCookie, setSessionCookie } from "../auth/session.ts";
@@ -73,7 +69,6 @@ export function registerAuthRoutes(app: Demino, ctx: AppContext): void {
 		},
 	);
 
-	// The framework turns the limit off for an empty key, so no key is ever empty.
 	const limitByAddress = attempts(10, (_req, _info, c) => `address ${c.ip}`);
 	const limitByLogin = attempts(5, (_req, _info, c) => `login ${credentials(c).login}`);
 
@@ -159,14 +154,4 @@ function credentials(c: DeminoContext): { login: string; password: string } {
 		});
 	}
 	return { login: login.trim().toLowerCase(), password };
-}
-
-/** So many attempts at once for each key, and as many again over the next five minutes. */
-function attempts(max: number, key: Parameters<typeof rateLimit>[0]): DeminoHandler {
-	return rateLimit(key, {
-		maxSize: max,
-		refillSizePerSecond: max / (5 * 60),
-		// anyone can add keys, and sign-ins are rare, so forget the old ones often
-		cleanupProbability: 0.05,
-	});
 }

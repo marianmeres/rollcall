@@ -1,10 +1,13 @@
 // An app to test against: in memory, called in process, with its clock and logger in hand.
 import assert from "node:assert/strict";
 import type { Logger } from "@marianmeres/clog";
+import type { Actor } from "../src/actor.ts";
 import { hashPassword } from "../src/auth/password.ts";
 import type { AppContext } from "../src/context.ts";
+import { type Agent, createAgent } from "../src/db/agents.ts";
 import type { RollcallOptions } from "../src/options.ts";
 import { buildRollcall, type Rollcall } from "../src/rollcall.ts";
+import type { RouteDef } from "../src/routes/registry.ts";
 
 /** Where the clock stands when an app is made. */
 export const START = Date.UTC(2026, 0, 2, 3, 4, 5);
@@ -141,4 +144,30 @@ export function cookieFrom(headers: Headers): string {
 	const cookies = headers.getSetCookie();
 	assert.equal(cookies.length, 1);
 	return (cookies[0] ?? "").split(";")[0] ?? "";
+}
+
+/** Adds an agent, as jana would, and returns it with its token. */
+export function addAgent(
+	t: TestApp,
+	access: Agent["access"],
+	name = `${access}-bot`,
+): Promise<{ agent: Agent; token: string }> {
+	const jana: Actor = { kind: "user", name: "jana", source: "ui", access: "write" };
+	return createAgent(t.ctx.db, t.ctx, jana, { name, access });
+}
+
+/** The sample request of a route. It fails when the path has a parameter without a value. */
+export function sampleOf({ method, path, sample }: RouteDef): {
+	path: string;
+	body: unknown;
+} {
+	const filled = path.replace(/\[([^\]]+)\]/g, (_, name: string) => {
+		const value = sample?.params?.[name];
+		assert.ok(value, `${method} ${path} has no sample value for ${name}`);
+		return encodeURIComponent(value);
+	});
+	return {
+		path: sample?.query ? `${filled}?${sample.query}` : filled,
+		body: sample?.body,
+	};
 }

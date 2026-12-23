@@ -8,9 +8,11 @@
 import type { DeminoContext, DeminoHandler } from "@marianmeres/demino";
 import type { Actor } from "../actor.ts";
 import type { AppContext } from "../context.ts";
+import { findAgentByToken, touchAgent } from "../db/agents.ts";
 import { forbidden, unauthorized } from "../errors.ts";
 import type { ResolvedOptions } from "../options.ts";
 import type { Needs } from "../routes/registry.ts";
+import { attempts } from "./attempts.ts";
 import { readSession } from "./session.ts";
 
 /** Finds the actor a bearer token belongs to, or `null` when it is nobody's. */
@@ -28,6 +30,17 @@ export function findActor(c: DeminoContext): Actor | null {
 	return callerOf(c).actor ?? null;
 }
 
+/**
+ * Who sent the request, in a route that needs someone.
+ *
+ * @throws {ApiError} `unauthorized` when it is not known.
+ */
+export function actorOf(c: DeminoContext): Actor {
+	const actor = findActor(c);
+	if (!actor) throw unauthorized("unauthorized", "Sign in first");
+	return actor;
+}
+
 /** Whether a person signed in with a password sent the request. */
 export function hasSession(c: DeminoContext): boolean {
 	return callerOf(c).signedInBy === "cookie";
@@ -40,18 +53,23 @@ export function hasSession(c: DeminoContext): boolean {
  * shows one is never taken for the person whose cookie came with it. Without a token it is
  * the person whose session the cookie holds. When no people are configured, everyone is
  * the person `local`.
+ *
+ * An address that keeps sending tokens nobody has is answered 429 instead. A token that
+ * is known works from there all the same.
  */
 export function identify(
 	{ options, now }: AppContext,
-	resolveBearer: BearerResolver = () => null,
+	resolveBearer: BearerResolver,
 ): DeminoHandler {
 	const isOpen = options.users.length === 0;
-	return async (req, _info, c) => {
+	const limitUnknown = attempts(10, (_req, _info, c) => `address ${c.ip}`);
+	return async (req, info, c) => {
 		const caller = callerOf(c);
 		const token = bearerToken(req);
 		if (token !== null) {
 			const actor = await resolveBearer(token);
 			if (!actor) {
+				await limitUnknown(req, info, c);
 				throw unauthorized("unknown_token", "The access token is not valid");
 			}
 			caller.actor = actor;
@@ -65,6 +83,19 @@ export function identify(
 			caller.actor = person(session.l, "ui");
 			caller.signedInBy = "cookie";
 		}
+	};
+}
+
+/** Finds the agent whose token it is, and marks it as seen. */
+export function agentByToken({
+	db,
+	now,
+}: Pick<AppContext, "db" | "now">): BearerResolver {
+	return async (token) => {
+		const agent = await findAgentByToken(db, token);
+		if (!agent) return null;
+		await touchAgent(db, { now }, agent);
+		return { kind: "agent", name: agent.name, source: "api", access: agent.access };
 	};
 }
 
@@ -97,8 +128,7 @@ export function ownOrigin(options: Pick<ResolvedOptions, "publicUrl">): DeminoHa
 export function requires(needs: Needs): DeminoHandler {
 	return (_req, _info, c) => {
 		if (needs === "none") return;
-		const actor = findActor(c);
-		if (!actor) throw unauthorized("unauthorized", "Sign in first");
+		const actor = actorOf(c);
 		if (needs === "read") return;
 		if (needs === "person" && actor.kind !== "user") {
 			throw forbidden("person_only", "Only a person may do this");
