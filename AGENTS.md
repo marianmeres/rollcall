@@ -13,6 +13,9 @@ src/index.ts     the only entry point (package.json "exports"); re-exports the m
 src/main.ts      the program: environment + config module → a running server; with
                  src/healthcheck.ts the only reader of `process.env`
 src/routes/      the HTTP routes; one is added only through `register` (registry.ts)
+src/auth/        password hashes, the session cookie, and the guards that run before a
+                 route: who calls, from which site, and whether they may
+src/cli/         commands a person runs, such as `pnpm run hash-password`
 src/             library source, run by Node straight from `.ts`
 tests/           `node:test` suites (`*.test.ts`), import from `../src/*.ts`, never from dist
 dist/            `tsc -p tsconfig.build.json` output; gitignored; the only thing published

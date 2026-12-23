@@ -7,11 +7,13 @@ import {
 	invalid,
 	locked,
 	notFound,
+	unauthorized,
 } from "../src/errors.ts";
 
 test("each helper makes an ApiError with its status", () => {
 	const helpers = {
 		400: invalid,
+		401: unauthorized,
 		403: forbidden,
 		404: notFound,
 		409: conflict,

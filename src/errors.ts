@@ -35,6 +35,9 @@ const withStatus =
 /** 400: what was sent cannot be used. */
 export const invalid = withStatus(400);
 
+/** 401: it is not known who asks, or what they show does not prove it. */
+export const unauthorized = withStatus(401);
+
 /** 403: this actor may not do it. */
 export const forbidden = withStatus(403);
 

@@ -11,10 +11,12 @@ import {
 	demino,
 } from "@marianmeres/demino";
 import type { Driver } from "@marianmeres/sqlkit";
+import { identify, ownOrigin } from "./auth/guard.ts";
 import { createBus } from "./bus.ts";
 import type { AppContext } from "./context.ts";
 import { openDatabase } from "./db/open.ts";
 import { type ResolvedOptions, type RollcallOptions, resolveOptions } from "./options.ts";
+import { registerAuthRoutes } from "./routes/auth.ts";
 import { errorHandler } from "./routes/errors.ts";
 import { registerHealthRoute } from "./routes/health.ts";
 
@@ -60,7 +62,8 @@ export async function buildRollcall(
 		onClose: (fn) => void onClose.push(fn),
 	};
 
-	const app = demino(options.mountPath, [cookies()], {
+	const beforeEveryRoute = [cookies(), identify(ctx), ownOrigin(options)];
+	const app = demino(options.mountPath, beforeEveryRoute, {
 		logger,
 		errorHandler,
 		onResponse: noStoreJson,
@@ -68,6 +71,7 @@ export async function buildRollcall(
 		trustProxy,
 	});
 	registerHealthRoute(app, ctx);
+	registerAuthRoutes(app, ctx);
 
 	const stop = async (): Promise<void> => {
 		for (const fn of onClose.reverse()) {

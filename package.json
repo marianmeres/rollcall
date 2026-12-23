@@ -37,6 +37,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
+    "hash-password": "node src/cli/hash-password.ts",
     "test": "node --test --env-file-if-exists=.env \"tests/**/*.test.ts\"",
     "test:watch": "node --test --watch --env-file-if-exists=.env \"tests/**/*.test.ts\"",
     "ci": "pnpm run typecheck && pnpm run lint && pnpm test",

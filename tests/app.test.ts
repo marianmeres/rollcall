@@ -290,8 +290,8 @@ describe("the route manifest", () => {
 			.filter((r) => r.method !== "HEAD")
 			.map((r) => `${r.method} ${r.route}`);
 		assert.deepEqual(
-			t.ctx.routes.map((r) => `${r.method} ${r.path}`),
-			inApp,
+			t.ctx.routes.map((r) => `${r.method} ${r.path}`).sort(),
+			inApp.sort(),
 		);
 	});
 

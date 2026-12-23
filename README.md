@@ -18,6 +18,7 @@ TypeScript that Node runs directly; `dist/` is built only for publishing.
 | `pnpm run typecheck`                | `tsc --noEmit` over `src` and `tests`                                |
 | `pnpm run lint`                     | `biome check .` — format, lint and import order, read-only           |
 | `pnpm run format`                   | `biome check --write .` — fixes all of the above                     |
+| `pnpm run hash-password`            | reads a password from standard input and prints its hash             |
 | `pnpm run ci`                       | typecheck + lint + test, what CI runs                                |
 | `pnpm run build`                    | `tsc -p tsconfig.build.json` → `dist/`                               |
 | `pnpm run release`                  | `ci`, then bump, commit, tag, push (`@marianmeres/release` via npx)  |

@@ -1,5 +1,7 @@
 // An app to test against: in memory, called in process, with its clock and logger in hand.
+import assert from "node:assert/strict";
 import type { Logger } from "@marianmeres/clog";
+import { hashPassword } from "../src/auth/password.ts";
 import type { AppContext } from "../src/context.ts";
 import type { RollcallOptions } from "../src/options.ts";
 import { buildRollcall, type Rollcall } from "../src/rollcall.ts";
@@ -9,6 +11,26 @@ export const START = Date.UTC(2026, 0, 2, 3, 4, 5);
 
 /** The origin of every request `call` sends. */
 export const ORIGIN = "http://localhost";
+
+/** What signs in to an app made with `PEOPLE`. The sample of the sign-in route is the same. */
+export const JANA = { login: "jana", password: "correct horse" };
+
+/** The options of an app with people: `jana`, and `petr@example.com` without a name. */
+export const PEOPLE: RollcallOptions = {
+	sessionSecret: "a secret for the tests, long enough",
+	users: [
+		{
+			login: JANA.login,
+			// a low cost, so that signing in takes no time
+			passwordHash: await hashPassword(JANA.password, { N: 1024 }),
+			name: "Jana Nová",
+		},
+		{
+			login: "petr@example.com",
+			passwordHash: await hashPassword("battery staple", { N: 1024 }),
+		},
+	],
+};
 
 export interface LogLine {
 	level: keyof Logger;
@@ -24,6 +46,8 @@ export interface CallInit {
 	token?: string;
 	/** The `Origin` header. Not sent unless given. */
 	origin?: string;
+	/** The address the request comes from. */
+	ip?: string;
 	/** Replace the headers above. */
 	headers?: Record<string, string>;
 }
@@ -91,7 +115,7 @@ export async function makeApp(overrides: RollcallOptions = {}): Promise<TestApp>
 				headers,
 				body,
 			}),
-			{ remoteAddr: { hostname: "127.0.0.1", port: 40000 } },
+			{ remoteAddr: { hostname: init.ip ?? "127.0.0.1", port: 40000 } },
 		);
 		const text = await response.text();
 		const isJson = response.headers.get("content-type")?.includes("application/json");
@@ -103,4 +127,18 @@ export async function makeApp(overrides: RollcallOptions = {}): Promise<TestApp>
 	};
 
 	return { rollcall, ctx, call, clock, logs };
+}
+
+/** Signs in and returns the cookie to send from then on. */
+export async function signIn(t: TestApp, who = JANA): Promise<string> {
+	const { status, headers } = await t.call("POST", "/api/login", { body: who });
+	assert.equal(status, 200);
+	return cookieFrom(headers);
+}
+
+/** The `name=value` of the one cookie a response sets. */
+export function cookieFrom(headers: Headers): string {
+	const cookies = headers.getSetCookie();
+	assert.equal(cookies.length, 1);
+	return (cookies[0] ?? "").split(";")[0] ?? "";
 }

@@ -7,6 +7,7 @@
  */
 
 import type { Demino, DeminoHandler } from "@marianmeres/demino";
+import { requires } from "../auth/guard.ts";
 import type { AppContext } from "../context.ts";
 import { jsonBody } from "./body.ts";
 
@@ -35,7 +36,7 @@ export function register(
 	def: RouteDef,
 	handler: DeminoHandler,
 ): void {
-	const before = [guard(def.needs)];
+	const before = [requires(def.needs)];
 	if (def.body !== undefined) before.push(jsonBody(def.body));
 
 	const add = {
@@ -47,9 +48,4 @@ export function register(
 	}[def.method];
 	add(def.path, before, handler);
 	ctx.routes.push(def);
-}
-
-/** Lets everyone through: there are no actors to tell apart yet. */
-function guard(_needs: Needs): DeminoHandler {
-	return () => {};
 }
