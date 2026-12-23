@@ -6,8 +6,8 @@
 A catalog of everything your team has deployed: APIs, web sites, apps, hosts, jobs. It knows where each
 one runs, who owns it, how to deploy it, what it depends on and whether it is up, and tells people when
 something is down and what the cause is. What must not be touched, for a demo for example, somebody can
-freeze: every deploy script and AI agent that asks is then told to stop. It has a web UI, a JSON API, and
-a log of who changed what.
+freeze: every deploy script and AI agent that asks is then told to stop. It has a web UI, which shows what
+depends on what as a tree and as a drawing, a JSON API, and a log of who changed what.
 
 ## Quick start
 

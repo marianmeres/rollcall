@@ -1,6 +1,6 @@
 /**
  * What the dependencies screen shows as a tree: which endpoints it starts from, and the rows
- * below them.
+ * below them. The drawing has the same endpoints, each of them once.
  *
  * @module
  */
@@ -66,6 +66,23 @@ export function startsOf(
 		// what is above it can only be on a cycle with it
 		return [...above].every((other) => below.has(other));
 	});
+}
+
+/**
+ * What the tree from these endpoints has in it, each once: the ids, and in their place the
+ * references to what is not in the catalog.
+ */
+export function shownFrom(
+	graph: Graph,
+	starts: readonly string[],
+	direction: Direction,
+): string[] {
+	const ids = new Set(starts.flatMap((id) => [...reachedFrom(graph, id, direction)]));
+	if (direction === "neededBy") return [...ids];
+	const missing = [...ids]
+		.flatMap((id) => graph.dependsOn(id))
+		.filter(({ to }) => to === null);
+	return [...ids, ...new Set(missing.map(({ ref }) => ref))];
 }
 
 /** The endpoint and all that is below it, through required and optional edges. */

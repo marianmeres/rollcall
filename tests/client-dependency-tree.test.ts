@@ -4,6 +4,7 @@ import {
 	type DependencyRow,
 	type Direction,
 	rowsOf,
+	shownFrom,
 	startsOf,
 } from "../client/src/lib/dependency-tree.ts";
 import { graphOf } from "../client/src/lib/graph.ts";
@@ -108,5 +109,36 @@ describe("rowsOf", () => {
 			["cache/api/cache", true, "cycle"],
 			["cache/shop", true, "ok"],
 		]);
+	});
+});
+
+describe("shownFrom", () => {
+	const endpoints = {
+		api: "cache? gone",
+		cache: "api",
+		deck: "gone lost?",
+		shop: "cache",
+	};
+	const { graph, ids } = catalog(endpoints);
+
+	test("has what the tree has, once", () => {
+		assert.deepEqual(shownFrom(graph, ["shop"], "dependsOn"), [
+			"shop",
+			"cache",
+			"api",
+			"gone",
+		]);
+		assert.deepEqual(shownFrom(graph, ["api"], "neededBy"), ["api", "cache", "shop"]);
+		for (const direction of ["dependsOn", "neededBy"] as const) {
+			for (const starts of [
+				startsOf(graph, ids, direction),
+				...ids.map((id) => [id]),
+			]) {
+				const rows = flat(rowsOf(graph, starts, direction));
+				const inTree = new Set(rows.map(({ value }) => value.id ?? value.ref));
+				const shown = shownFrom(graph, starts, direction);
+				assert.deepEqual(shown.toSorted(), [...inTree].sort(), `${starts}`);
+			}
+		}
 	});
 });

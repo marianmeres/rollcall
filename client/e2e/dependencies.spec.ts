@@ -24,6 +24,29 @@ async function expectRows(page: Page, paths: string[]): Promise<void> {
 	await expect.poll(shown).toEqual(paths);
 }
 
+const drawingOf = (page: Page) =>
+	page.getByRole("group", { name: "Drawing of the dependencies" });
+
+/** A box by its endpoint. */
+const boxOf = (page: Page, id: string) => drawingOf(page).locator(`[data-box="${id}"]`);
+
+/** What is in the drawing, in any order, once it is this. A line is `<from> <to>`. */
+async function expectDrawn(page: Page, boxes: string[], lines: string[]): Promise<void> {
+	for (const [name, wanted] of [
+		["data-box", boxes],
+		["data-line", lines],
+	] as const) {
+		const drawn = () =>
+			drawingOf(page)
+				.locator(`[${name}]`)
+				.evaluateAll(
+					(all, name) => all.map((one) => one.getAttribute(name)),
+					name,
+				);
+		await expect.poll(async () => (await drawn()).sort()).toEqual(wanted.toSorted());
+	}
+}
+
 const startOf = (page: Page) => page.getByRole("combobox", { name: "Start from" });
 
 const direction = (page: Page, name: "depends on" | "needed by") =>
@@ -231,6 +254,7 @@ test("the arrow of a row closes and opens it without leaving", async ({ page }) 
 test("the tab is in the address", async ({ page }) => {
 	await signIn(page, "#/dependencies/acme-shop");
 	await page.getByRole("tab", { name: "Drawing" }).click();
+	await expect(drawingOf(page)).toBeVisible();
 	await expect(treeOf(page)).toHaveCount(0);
 	await expect(page).toHaveURL(/#\/dependencies\/acme-shop\?view=drawing$/);
 	await page.reload();
@@ -241,8 +265,120 @@ test("the tab is in the address", async ({ page }) => {
 	await expectReadable(page);
 	await expectNoSidewaysScroll(page);
 	await page.getByRole("tab", { name: "Tree" }).click();
+	await expect(drawingOf(page)).toHaveCount(0);
 	await expectRows(page, ["acme-shop", "acme-shop/acme-cache"]);
 	await expect(page).toHaveURL(/#\/dependencies\/acme-shop$/);
+});
+
+test("the drawing has a box for each endpoint and a line for each dependency", async ({
+	page,
+}) => {
+	await signIn(page, "#/dependencies?view=drawing");
+	await expectDrawn(
+		page,
+		[
+			"acme-cache",
+			"acme-db",
+			"acme-demo-api",
+			"acme-sales-deck",
+			"acme-shop",
+			"billing-api",
+			"billing-worker",
+			"horizon-portal",
+			"old-landing",
+		],
+		[
+			"acme-demo-api acme-cache",
+			"acme-demo-api acme-db",
+			"acme-sales-deck acme-demo-api",
+			"acme-shop acme-cache",
+			"billing-api billing-worker",
+			"billing-worker billing-api",
+		],
+	);
+	for (const name of ["Acme shop", "acme-cache", "Billing worker", "FROZEN"]) {
+		const text = drawingOf(page).locator("div").getByText(name, { exact: true });
+		await expect(text.first()).toBeVisible();
+	}
+	await expect(boxOf(page, "acme-shop")).toContainText(/▲\s*impaired\s*Acme shop/);
+	await expect(boxOf(page, "acme-cache")).toContainText(/✕\s*down\s*acme-cache/);
+	await expect(boxOf(page, "acme-cache").locator("[data-frozen]")).toHaveCount(0);
+	await expect(boxOf(page, "acme-db").locator("[data-frozen]")).toHaveCount(1);
+	await expect(boxOf(page, "acme-db")).toContainText("FROZEN");
+
+	const dashes = (line: string) =>
+		drawingOf(page)
+			.locator(`[data-line="${line}"]`)
+			.evaluate((path) => getComputedStyle(path).strokeDasharray);
+	expect(await dashes("acme-demo-api acme-db")).toBe("none");
+	expect(await dashes("acme-demo-api acme-cache")).not.toBe("none");
+	await expectWellShown(page, "dependency-drawing-all");
+});
+
+test("a box opens its endpoint", async ({ page }) => {
+	await signIn(page, "#/dependencies/acme-shop?view=drawing");
+	await expectDrawn(page, ["acme-shop", "acme-cache"], ["acme-shop acme-cache"]);
+	await boxOf(page, "acme-cache").click();
+	await expect(page).toHaveURL(/#\/endpoints\/acme-cache$/);
+	await page.goBack();
+
+	await page.getByRole("tab", { name: "Drawing" }).focus();
+	await page.keyboard.press("Tab");
+	const link = drawingOf(page).getByRole("link", { name: "Acme shop" });
+	await expect(link).toBeFocused();
+	await shot(page, "dependency-drawing-focus");
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/#\/endpoints\/acme-shop$/);
+});
+
+test("the drawing has what the tree has, with its start in sight", async ({ page }) => {
+	await signIn(page, "#/dependencies/acme-sales-deck?view=drawing");
+	await expectDrawn(
+		page,
+		["acme-cache", "acme-db", "acme-demo-api", "acme-sales-deck"],
+		[
+			"acme-demo-api acme-cache",
+			"acme-demo-api acme-db",
+			"acme-sales-deck acme-demo-api",
+		],
+	);
+	await expect(boxOf(page, "acme-sales-deck")).toBeInViewport({ ratio: 1 });
+	await expectWellShown(page, "dependency-drawing");
+
+	await direction(page, "needed by").click();
+	await expectDrawn(page, ["acme-sales-deck"], []);
+	await startOf(page).selectOption("acme-cache");
+	await expectDrawn(
+		page,
+		["acme-cache", "acme-demo-api", "acme-sales-deck", "acme-shop"],
+		[
+			"acme-demo-api acme-cache",
+			"acme-sales-deck acme-demo-api",
+			"acme-shop acme-cache",
+		],
+	);
+	await expect(page).toHaveURL(/#\/dependencies\/acme-cache\?/);
+	await expectWellShown(page, "dependency-drawing-needed-by");
+});
+
+test("what is not in the catalog has a box that leads nowhere", async ({ page }) => {
+	const ref = `https://${"x".repeat(200)}.example`;
+	await page.route("**/api/endpoints", async (route) => {
+		const response = await route.fetch();
+		const answer: CatalogAnswer = await response.json();
+		for (const { id, dependsOn } of answer.items) {
+			if (id !== "acme-sales-deck") continue;
+			dependsOn.push({ from: id, ref, to: null, required: true });
+			// a line that crosses the layer of acme-demo-api
+			dependsOn.push({ from: id, ref: "acme-db", to: "acme-db", required: false });
+		}
+		await route.fulfill({ response, json: answer });
+	});
+	await signIn(page, "#/dependencies/acme-sales-deck?view=drawing");
+	await expect(boxOf(page, ref)).toContainText("not in the catalog");
+	await expect(boxOf(page, ref).getByRole("link")).toHaveCount(0);
+	await expect(boxOf(page, "acme-db").getByRole("link")).toHaveCount(1);
+	await expectWellShown(page, "dependency-drawing-unresolved");
 });
 
 test("a start that is not in the catalog says so", async ({ page }) => {

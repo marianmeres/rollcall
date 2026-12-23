@@ -1,6 +1,6 @@
 <!--
-	What depends on what, as a tree. It starts from one endpoint or shows all of them, and goes
-	in either direction, which is in the address like the tab.
+	What depends on what, as a tree or as a drawing. It starts from one endpoint or shows all of
+	them, and goes in either direction, which is in the address like the tab.
 -->
 <script lang="ts">
 	import {
@@ -14,10 +14,16 @@
 		TabbedMenu,
 		Tree,
 	} from "@marianmeres/stuic";
+	import DependencyDrawing from "../components/DependencyDrawing.svelte";
 	import FrozenBadge from "../components/FrozenBadge.svelte";
 	import HealthBadge from "../components/HealthBadge.svelte";
 	import { catalog } from "../lib/catalog.svelte.ts";
-	import { type DependencyRow, rowsOf, startsOf } from "../lib/dependency-tree.ts";
+	import {
+		type DependencyRow,
+		rowsOf,
+		shownFrom,
+		startsOf,
+	} from "../lib/dependency-tree.ts";
 	import { graphOf } from "../lib/graph.ts";
 	import { route } from "../lib/route.svelte.ts";
 	import { withQuery } from "../lib/routes.ts";
@@ -49,10 +55,11 @@
 
 	const items = $derived(new Map(catalog.items.map((item) => [item.id, item])));
 	const graph = $derived(graphOf(catalog.items));
-	const rows = $derived.by(() => {
-		const starts = id === null ? startsOf(graph, [...items.keys()], direction) : [id];
-		return rowsOf(graph, starts, direction);
-	});
+	const roots = $derived(
+		id === null ? startsOf(graph, [...items.keys()], direction) : [id],
+	);
+	const rows = $derived(rowsOf(graph, roots, direction));
+	const shown = $derived(shownFrom(graph, roots, direction));
 
 	const starts = $derived([
 		{ value: "", label: "all endpoints" },
@@ -174,31 +181,34 @@
 					<Button onclick={() => startFrom("")}>All endpoints</Button>
 				{/snippet}
 			</EmptyState>
-		{:else if view === "drawing"}
-			<EmptyState title="There is no drawing yet" />
 		{:else}
 			<!--
 				What is open is decided when a tree appears, so another start gets another one.
+				So does a drawing, which appears with its start in sight.
 				The library cuts a label at the end of its line, and makes it as pale as an icon.
 			-->
 			{#key `${direction} ${id}`}
-				<Tree
-					items={rows}
-					renderItem={row}
-					defaultExpanded
-					onSelect={choose}
-					onclickcapture={noteArrow}
-					tabindex={isInside ? -1 : 0}
-					onfocus={enter}
-					onfocusin={() => (isInside = true)}
-					onfocusout={() => (isInside = false)}
-					class="gap-1"
-					classChildren="gap-1 pt-1"
-					classItem="items-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-					classChevron={`${ARROW} inline-flex size-7! items-center justify-center`}
-					classLabel="text-clip whitespace-normal opacity-100"
-					aria-label="Dependencies"
-				/>
+				{#if view === "drawing"}
+					<DependencyDrawing {graph} ids={shown} {items} start={id} />
+				{:else}
+					<Tree
+						items={rows}
+						renderItem={row}
+						defaultExpanded
+						onSelect={choose}
+						onclickcapture={noteArrow}
+						tabindex={isInside ? -1 : 0}
+						onfocus={enter}
+						onfocusin={() => (isInside = true)}
+						onfocusout={() => (isInside = false)}
+						class="gap-1"
+						classChildren="gap-1 pt-1"
+						classItem="items-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+						classChevron={`${ARROW} inline-flex size-7! items-center justify-center`}
+						classLabel="text-clip whitespace-normal opacity-100"
+						aria-label="Dependencies"
+					/>
+				{/if}
 			{/key}
 			<p class="mt-4 text-sm text-muted-foreground">
 				A failure passes through a required dependency to what depends on it, and
