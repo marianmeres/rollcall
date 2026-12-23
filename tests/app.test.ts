@@ -284,13 +284,16 @@ describe("the mount path", () => {
 });
 
 describe("the route manifest", () => {
-	test("holds every route of the app", () => {
+	/** The client's files, which anyone may have. No other route may be outside. */
+	const outside = ["GET /", "GET /assets/*", "GET /[file(.+\\..+)]"];
+
+	test("holds every route of the app but the client's files", () => {
 		const inApp = t.rollcall.app
 			.routes()
 			.filter((r) => r.method !== "HEAD")
 			.map((r) => `${r.method} ${r.route}`);
 		assert.deepEqual(
-			t.ctx.routes.map((r) => `${r.method} ${r.path}`).sort(),
+			[...t.ctx.routes.map((r) => `${r.method} ${r.path}`), ...outside].sort(),
 			inApp.sort(),
 		);
 	});

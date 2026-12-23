@@ -78,8 +78,9 @@ const RULES = `## Rules
 
 ## Answers
 
-Answers are JSON, and the two documents whose path ends in \`.md\` are markdown. An error has a
-code that stays the same and a message to read:
+Answers are JSON. Only the two documents whose path ends in \`.md\` are markdown, and the
+colours of the web UI are a stylesheet. An error has a code that stays the same and a message
+to read:
 
 \`\`\`json
 { "error": { "code": "frozen", "message": "…", "details": { "until": "…", "by": [] } } }

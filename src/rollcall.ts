@@ -22,6 +22,7 @@ import {
 } from "./alerts/notifiers.ts";
 import { agentByToken, identify, ownOrigin } from "./auth/guard.ts";
 import { createBus } from "./bus.ts";
+import { registerClientRoutes } from "./client-assets.ts";
 import type { AppContext } from "./context.ts";
 import { openDatabase } from "./db/open.ts";
 import { type ResolvedOptions, type RollcallOptions, resolveOptions } from "./options.ts";
@@ -41,6 +42,7 @@ import { registerSearchRoute } from "./routes/search.ts";
 import { registerSnapshotRoutes } from "./routes/snapshot.ts";
 import { registerTransferRoutes } from "./routes/transfer.ts";
 import { createSearch } from "./search.ts";
+import { buildTheme, registerThemeRoute } from "./theme.ts";
 import { createUpkeep } from "./upkeep.ts";
 
 export interface Rollcall {
@@ -70,6 +72,8 @@ export async function buildRollcall(
 ): Promise<{ rollcall: Rollcall; ctx: AppContext }> {
 	const options = resolveOptions(input);
 	const { logger, now, trustProxy } = options;
+	// before the database is open, so that a theme that is refused leaves nothing to close
+	const themeCss = await buildTheme(options.ui);
 	const { db, close: closeDatabase } = await openDatabase(options);
 
 	const onStart: Parameters<AppContext["onStart"]>[0][] = [];
@@ -115,7 +119,7 @@ export async function buildRollcall(
 	const app = demino(options.mountPath, beforeEveryRoute, {
 		logger,
 		errorHandler,
-		onResponse: noStoreJson,
+		onResponse: [noStoreJson, securityHeaders],
 		noXPoweredBy: true,
 		trustProxy,
 	});
@@ -132,6 +136,8 @@ export async function buildRollcall(
 	registerSnapshotRoutes(app, ctx);
 	registerSearchRoute(app, ctx);
 	registerTransferRoutes(app, ctx);
+	registerThemeRoute(app, ctx, themeCss);
+	registerClientRoutes(app, ctx);
 
 	const stop = async (): Promise<void> => {
 		for (const fn of onClose.reverse()) {
@@ -172,8 +178,17 @@ function notifiersOf({ alerts, fetch, logger }: ResolvedOptions): Notifier[] {
 }
 
 /** What the API answers is true only now, and mostly not for everyone to see. */
-const noStoreJson: DeminoResponseHook = (_req, _info, _ctx, response) => {
-	if (response.headers.get("content-type")?.startsWith("application/json")) {
-		response.headers.set("cache-control", "no-store");
+const noStoreJson: DeminoResponseHook = (_req, _info, _ctx, { headers }) => {
+	// a JSON file of the client says for itself how long it may be kept
+	if (headers.has("cache-control")) return;
+	if (headers.get("content-type")?.startsWith("application/json")) {
+		headers.set("cache-control", "no-store");
 	}
+};
+
+/** On every response: nothing is run as another type, framed, or told to another site. */
+const securityHeaders: DeminoResponseHook = (_req, _info, _ctx, { headers }) => {
+	headers.set("x-content-type-options", "nosniff");
+	headers.set("referrer-policy", "same-origin");
+	headers.set("x-frame-options", "DENY");
 };

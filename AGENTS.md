@@ -16,6 +16,11 @@ src/kit.ts       the other one, `./kit`: what a service imports to take part, wh
 src/main.ts      the program: environment + config module → a running server; with
                  src/healthcheck.ts the only reader of `process.env`
 src/routes/      the HTTP routes; one is added only through `register` (registry.ts)
+src/client-assets.ts
+                 the built client's page and files, with the content security policy: the only
+                 routes outside the manifest, because anyone may have them. Tests use the
+                 client in `tests/fixtures/client/`, never a build
+src/theme.ts     `/theme.css`: the bundled theme that `ui.theme` names, then `ui.themeCss`
 src/auth/        password hashes, the session cookie, agents' tokens, and the guards that
                  run before a route: who calls, from which site, and whether they may
 src/db/          the tables: every write checks its input and logs itself in one transaction

@@ -1,7 +1,8 @@
 /**
  * The route manifest. A route is added to the app only through `register`, with the access
  * it needs, so a route without a rule cannot exist. Tests walk the manifest and check the
- * rules for every route in it.
+ * rules for every route in it. Only the client's files are outside it (client-assets.ts):
+ * anyone may have them.
  *
  * @module
  */

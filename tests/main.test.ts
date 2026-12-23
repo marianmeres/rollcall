@@ -7,6 +7,7 @@ import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { resolveBootSettings } from "../src/main.ts";
 import { ConfigError } from "../src/options.ts";
+import { CLIENT_DIR } from "./helpers.ts";
 
 let dir = "";
 
@@ -98,7 +99,15 @@ describe("the program", () => {
 	}
 
 	test("says where it listens, answers there, and ends on SIGTERM", async () => {
-		const { child, seen, exited } = run({ PORT: "0", MOUNT_PATH: "/rollcall" });
+		// without a client it would warn, and whether there is a build is not up to the test
+		const config = join(dir, "client.config.mjs");
+		const options = JSON.stringify({ clientDir: CLIENT_DIR });
+		await writeFile(config, `export default ${options};`);
+		const { child, seen, exited } = run({
+			PORT: "0",
+			MOUNT_PATH: "/rollcall",
+			ROLLCALL_CONFIG: config,
+		});
 		try {
 			const url = await new Promise<string>((resolve, reject) => {
 				child.stdout.on("data", () => {

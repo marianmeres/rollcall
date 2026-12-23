@@ -1,5 +1,6 @@
 // An app to test against: in memory, called in process, with its clock and logger in hand.
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import type { Logger } from "@marianmeres/clog";
 import type { Actor } from "../src/actor.ts";
 import { hashPassword } from "../src/auth/password.ts";
@@ -14,6 +15,9 @@ export const START = Date.UTC(2026, 0, 2, 3, 4, 5);
 
 /** The origin of every request `call` sends. */
 export const ORIGIN = "http://localhost";
+
+/** Stands for the built client, which no test needs. */
+export const CLIENT_DIR = fileURLToPath(new URL("./fixtures/client/", import.meta.url));
 
 /** What signs in to an app made with `PEOPLE`. The sample of the sign-in route is the same. */
 export const JANA = { login: "jana", password: "correct horse" };
@@ -107,6 +111,7 @@ export async function makeApp(overrides: RollcallOptions = {}): Promise<TestApp>
 		logger,
 		fetch: offline,
 		lookup: offline,
+		clientDir: CLIENT_DIR,
 		...overrides,
 	});
 
