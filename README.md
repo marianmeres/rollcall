@@ -21,7 +21,8 @@ TypeScript that Node runs directly; `dist/` is built only for publishing.
 | `pnpm run format`                   | fixes format, lint and import order, in `.svelte` files the format   |
 | `pnpm run hash-password`            | reads a password from standard input and prints its hash             |
 | `pnpm run dev:client`               | the web UI's dev server, see below                                   |
-| `pnpm run ci`                       | typecheck + lint + test + check and build the client, what CI runs   |
+| `pnpm run test:e2e`                 | builds the client and tests it in a browser, see below               |
+| `pnpm run ci`                       | typecheck + lint + test + `check:client` + `test:e2e`, what CI runs  |
 | `pnpm run build`                    | `tsc -p tsconfig.build.json` → `dist/`, then `build:client`          |
 | `pnpm run build:client`             | Vite: `client/` → `dist/client/`                                     |
 | `pnpm run release`                  | `ci`, then bump, commit, tag, push (`@marianmeres/release` via npx)  |
@@ -38,6 +39,21 @@ pnpm run dev:client   # in another terminal, then open http://localhost:21481
 The dev server passes what it does not have on to port 21480, the program's default.
 `PUBLIC_URL` has to be the dev server's address, because signing in is refused from any other
 origin.
+
+The browser tests in `client/e2e/` need a browser, once per version of the test runner:
+
+```sh
+pnpm --filter ./client exec playwright install chromium
+```
+
+They start a server of their own, filled with examples, on a free port, and look at every screen
+in a desktop and a phone size. The pictures they take are in `tmp/screens/`. To run one file, or
+the tests with some words in their name:
+
+```sh
+pnpm run test:e2e sign-in
+pnpm run test:e2e -g "six links" --project phone
+```
 
 ## License
 

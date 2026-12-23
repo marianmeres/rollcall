@@ -11,7 +11,7 @@
 		"module": "esnext",
 		// what Vite does; `nodenext` cannot resolve a `.svelte` file
 		"moduleResolution": "bundler",
-		// the page runs in a browser, `vite.config.ts` in Node
+		// the page runs in a browser, the configs and the server of `e2e/` in Node
 		"types": ["vite/client", "node"],
 
 		"strict": true,
@@ -27,5 +27,5 @@
 
 		"noEmit": true
 	},
-	"include": ["src/**/*.ts", "src/**/*.svelte", "*.ts"]
+	"include": ["src/**/*.ts", "src/**/*.svelte", "e2e/**/*.ts", "*.ts"]
 }

@@ -9,7 +9,8 @@
     "dev": "vite",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && prettier --check \"**/*.svelte\"",
-    "format": "prettier --write \"**/*.svelte\""
+    "format": "prettier --write \"**/*.svelte\"",
+    "test:e2e": "pnpm run build && playwright test"
   },
   "devDependencies": {
     "@marianmeres/condition-parser": "^1.10.0",

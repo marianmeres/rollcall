@@ -71,6 +71,9 @@ client/src/lib/  what the screens share: the API, the session, the address, the 
                  modules (`routes.ts`, `poll.ts`, `format.ts`), which `tests/client-*` runs
 client/src/components/, client/src/screens/
                  what screens are made of, and one file per screen
+client/e2e/      the browser tests (`*.spec.ts`): the built client on the real server. `server.ts`
+                 is that instance, `seed.ts` what it holds, `helpers.ts` what every spec uses,
+                 and `instance.ts` what they and `client/playwright.config.ts` agree on
 tests/           `node:test` suites (`*.test.ts`), import from `../src/*.ts`, never from dist
 dist/            `tsc -p tsconfig.build.json` output, and the client's build in `dist/client/`;
                  gitignored; the only thing published
@@ -95,6 +98,12 @@ tmp/             scratch, gitignored
    `pnpm run check:client`.
 4. **Tests** — `node:test` + `node:assert/strict`; one `*.test.ts` per module under `tests/`.
    `.env` is loaded if present (`--env-file-if-exists`), see `.env.example`.
+   What only a browser can show is a spec in `client/e2e/`, run by `pnpm run test:e2e`, which
+   `ci` ends with (`README.md` has how to install the browser). A spec imports `test` from
+   `helpers.ts`, so that an error on the page fails it, and starts with `signIn(page)`. Each
+   screen has one, which runs in the desktop and the phone project and calls
+   `expectReadable`, `expectNoSidewaysScroll` and `shot`. All specs share one instance and
+   nothing is put back between them: change an entry of your own, or undo the change.
 5. **Publishing** — `dist` only (`files`), `exports` with `types` first. Releasing is a
    human action: `pnpm run rp` / `rpm` (patch / minor), or
    `pnpm run release major --before-push "pnpm run publish:npm"`. `release`
