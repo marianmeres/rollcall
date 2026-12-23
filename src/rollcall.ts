@@ -12,6 +12,14 @@ import {
 } from "@marianmeres/demino";
 import type { Driver } from "@marianmeres/sqlkit";
 import { createAlertEngine } from "./alerts/engine.ts";
+import { createFreezeWatch } from "./alerts/freeze-watch.ts";
+import {
+	createDispatch,
+	emailNotifier,
+	type Notifier,
+	ntfyNotifier,
+	verifyMail,
+} from "./alerts/notifiers.ts";
 import { agentByToken, identify, ownOrigin } from "./auth/guard.ts";
 import { createBus } from "./bus.ts";
 import type { AppContext } from "./context.ts";
@@ -61,19 +69,27 @@ export async function buildRollcall(
 
 	const onStart: Parameters<AppContext["onStart"]>[0][] = [];
 	const onClose: Parameters<AppContext["onClose"]>[0][] = [];
-	const base: Omit<AppContext, "scheduler"> = {
+	const services: Pick<AppContext, "db" | "options" | "now" | "logger" | "onClose"> = {
 		options,
 		db,
 		now,
 		logger,
-		bus: createBus(logger),
-		// there is no channel yet that a message could go out through
-		dispatch: ({ title, text }) => logger.log(`message: ${title}`, text),
-		routes: [],
-		onStart: (fn) => void onStart.push(fn),
 		onClose: (fn) => void onClose.push(fn),
 	};
+	const base: Omit<AppContext, "scheduler"> = {
+		...services,
+		bus: createBus(logger),
+		dispatch: createDispatch(services, notifiersOf(options)),
+		routes: [],
+		onStart: (fn) => void onStart.push(fn),
+	};
 	const ctx: AppContext = { ...base, scheduler: createScheduler(base) };
+	const mail = options.alerts.email?.transport;
+	if (mail) ctx.onStart(() => void verifyMail(mail, logger));
+	const freezes = createFreezeWatch(ctx);
+	ctx.onStart(freezes.start);
+	// it stops after the checks do: the last of them can still find a violation
+	ctx.onClose(freezes.stop);
 	ctx.onStart(ctx.scheduler.start);
 	ctx.onClose(ctx.scheduler.stop);
 	const alerts = createAlertEngine(ctx);
@@ -133,6 +149,14 @@ export async function buildRollcall(
 		},
 	};
 	return { rollcall, ctx };
+}
+
+/** The channels that are configured. */
+function notifiersOf({ alerts, fetch, logger }: ResolvedOptions): Notifier[] {
+	const notifiers: Notifier[] = [];
+	if (alerts.ntfy) notifiers.push(ntfyNotifier(alerts.ntfy, { fetch, logger }));
+	if (alerts.email) notifiers.push(emailNotifier(alerts.email));
+	return notifiers;
 }
 
 /** What the API answers is true only now, and mostly not for everyone to see. */

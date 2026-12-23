@@ -21,6 +21,7 @@ import { MAX_VALUE_LENGTH, setMetadata } from "./db/metadata.ts";
 import { type ApiError, invalid, locked } from "./errors.ts";
 import { type Frozen, type FrozenBy, frozenNow, frozenState } from "./freeze-state.ts";
 import { buildGraph } from "./graph.ts";
+import { oneLine } from "./text.ts";
 
 const TYPES = ["deploy", "boot", "shutdown"] as const;
 
@@ -349,8 +350,6 @@ function describe(frozen: Frozen): string {
 function longest({ until, by }: Frozen): FrozenBy {
 	return by.find((entry) => entry.until === until) as FrozenBy;
 }
-
-const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 /**
  * The event as it is stored. It comes from a request body, so the types are checked too, and

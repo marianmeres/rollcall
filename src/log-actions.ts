@@ -51,6 +51,8 @@ export const LOG_ACTIONS: readonly LogAction[] = [
 	{ action: "freeze.created", group: "Freezes", label: "Freeze created" },
 	{ action: "freeze.updated", group: "Freezes", label: "Freeze changed" },
 	{ action: "freeze.ended", group: "Freezes", label: "Freeze ended" },
+	{ action: "message.sent", group: "Messages", label: "Message sent" },
+	{ action: "message.failed", group: "Messages", label: "Message not sent" },
 	{ action: "auth.login", group: "Access", label: "Sign-in" },
 	{ action: "auth.login_failed", group: "Access", label: "Failed sign-in" },
 	{ action: "auth.logout", group: "Access", label: "Sign-out" },

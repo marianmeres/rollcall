@@ -13,3 +13,6 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function isEmail(text: string): boolean {
 	return typeof text === "string" && EMAIL.test(text);
 }
+
+/** The text on one line, with single spaces. */
+export const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();

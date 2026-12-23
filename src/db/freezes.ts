@@ -244,6 +244,24 @@ export async function listFreezes(db: Driver): Promise<Freeze[]> {
 	return rows.map(toFreeze);
 }
 
+/**
+ * The freezes whose start has come since the last call, each one once, by their start. It
+ * keeps that they were taken, so a freeze that is over by now or was cancelled is among them
+ * too.
+ */
+export async function takeStarted(db: Driver, at: string): Promise<Freeze[]> {
+	const isNew = sql`start_notified = 0 and starts_at <= ${at}`;
+	return await db.savepoint(async (tx) => {
+		const { rows } = await tx.query(
+			sql`${SELECT} where ${isNew} order by starts_at, created_at, id`,
+		);
+		if (rows.length > 0) {
+			await tx.query(sql`update freeze set start_notified = 1 where ${isNew}`);
+		}
+		return rows.map(toFreeze);
+	});
+}
+
 const SELECT: Sql = sql`select freeze.*, (
 		select json_group_array(endpoint_id order by endpoint_id)
 		from freeze_endpoint where freeze_id = freeze.id

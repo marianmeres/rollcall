@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import { type Row, sql } from "@marianmeres/sqlkit";
+import type { Message } from "../src/alerts/messages.ts";
 import type { BusEvents } from "../src/bus.ts";
 import { putDependency } from "../src/db/dependencies.ts";
 import { createFreeze } from "../src/db/freezes.ts";
@@ -328,4 +329,29 @@ test("the violation is kept with the result or not at all, and told after", asyn
 	await check(RESTARTED);
 	assert.deepEqual(await Promise.all(seen), [1]);
 	assert.deepEqual(await counts(), ONE);
+});
+
+test("people are told of one that a check still finds while rollcall closes", async () => {
+	await check(FIRST);
+	await freeze("api");
+	const messages: Message[] = [];
+	t.ctx.dispatch = (message) => void messages.push(message);
+	t.rollcall.start();
+
+	const asked = Promise.withResolvers<void>();
+	bodies.api = {
+		...RESTARTED,
+		get status() {
+			asked.resolve();
+			return "ok";
+		},
+	};
+	const run = t.ctx.scheduler.runNow("api");
+	await Promise.race([asked.promise, run]);
+	await t.rollcall.close();
+	await run;
+	assert.deepEqual(
+		messages.map(({ kind, text }) => [kind, text.split("\n").at(-1)]),
+		[["freeze_violation", "Reported by the health check."]],
+	);
 });
