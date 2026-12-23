@@ -12,6 +12,7 @@ import type { Bus } from "./bus.ts";
 import type { ResolvedOptions } from "./options.ts";
 import type { Scheduler } from "./probe/scheduler.ts";
 import type { RouteDef } from "./routes/registry.ts";
+import type { Search } from "./search.ts";
 
 export interface AppContext {
 	options: ResolvedOptions;
@@ -24,6 +25,8 @@ export interface AppContext {
 	dispatch: Dispatch;
 	/** Runs the health checks. */
 	scheduler: Scheduler;
+	/** Finds endpoints, freezes, agents and log rows. */
+	search: Search;
 	/** The route manifest. `register()` fills it. */
 	routes: RouteDef[];
 	/** Background work begins here and nowhere else, so an app that is not started has none. */

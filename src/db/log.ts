@@ -152,6 +152,18 @@ export async function queryLog(db: Driver, filter: LogFilter = {}): Promise<LogP
 	};
 }
 
+/**
+ * The id of the row that was written last, or `null` in an empty log. Every change writes a
+ * row in its own transaction, so while this id stays the same, nothing has changed.
+ */
+export async function newestLogId(db: Driver): Promise<string | null> {
+	// by `rowid` and not by time, because the clock of a machine can be set back
+	const { rows } = await db.query<{ id: string }>(
+		sql`select id from log order by rowid desc limit 1`,
+	);
+	return rows[0]?.id ?? null;
+}
+
 function toEntry(row: Row): LogEntry {
 	const r = decodeRow(row, { data: decode.json });
 	return {

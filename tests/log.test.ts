@@ -231,5 +231,5 @@ describe("queryLog", () => {
 });
 
 test("the module exports nothing that changes or removes a row", () => {
-	assert.deepEqual(Object.keys(log).sort(), ["appendLog", "queryLog"]);
+	assert.deepEqual(Object.keys(log).sort(), ["appendLog", "newestLogId", "queryLog"]);
 });
