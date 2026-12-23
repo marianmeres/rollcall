@@ -26,6 +26,8 @@ TypeScript that Node runs directly; `dist/` is built only for publishing.
 | `pnpm run build`                    | `tsc -p tsconfig.build.json` → `dist/`, then `build:client`          |
 | `pnpm run build:client`             | Vite: `client/` → `dist/client/`                                     |
 | `pnpm run smoke:npm`                | packs the package, installs it elsewhere and uses it; needs npm      |
+| `pnpm run smoke:image`              | builds the image and uses a container of it; needs Docker            |
+| `sh scripts/build-image.sh [tag]`   | builds `dist/` and the image `rollcall:<tag>`, by default `dev`      |
 | `pnpm run version:check`            | whether the client has the package's version                         |
 | `pnpm run version:sync`             | gives it to the client; a release does this by itself                |
 | `pnpm run release`                  | `ci`, then bump, commit, tag, push (`@marianmeres/release` via npx)  |

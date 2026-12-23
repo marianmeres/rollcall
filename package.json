@@ -51,6 +51,7 @@
     "test:e2e": "pnpm --filter rollcall-client run test:e2e",
     "ci": "pnpm run typecheck && pnpm run lint && pnpm test && pnpm run check:client && pnpm run test:e2e",
     "smoke:npm": "node scripts/smoke-npm.ts",
+    "smoke:image": "sh scripts/smoke-image.sh",
     "version:sync": "sync-versions --no-changelog",
     "version:check": "sync-versions --no-changelog --check",
     "prepublishOnly": "pnpm run ci && pnpm run build",

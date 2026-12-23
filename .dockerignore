@@ -1,0 +1,8 @@
+# Only what the Dockerfile copies. A `.env`, a database or a config module that lies around
+# here can then never end up in an image.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!client/package.json
+!dist/

@@ -93,7 +93,14 @@ client/e2e/      the browser tests (`*.spec.ts`): the built client on the real s
                  and `instance.ts` what they and `client/playwright.config.ts` agree on
 tests/           `node:test` suites (`*.test.ts`), import from `../src/*.ts`, never from dist
 scripts/         checks that are not a part of `ci`: `smoke-npm.ts` packs the package, installs it
-                 into an empty project and uses it there
+                 into an empty project and uses it there; `smoke-image.sh` does the same for the
+                 image, which `build-image.sh` builds. `deploy.sh` runs on a host, next to the
+                 compose file, and never builds. All three `.sh` are POSIX `sh`
+Dockerfile, docker-compose.yaml, .env.example
+                 the image, made from a `dist/` that is built before, and one deployment of it.
+                 The database is a file in `./data`, so there is no database service. A new
+                 environment variable needs its line in `.env.example`
+examples/        a config module as a deployment has one; the image's smoke test runs with it
 dist/            `tsc -p tsconfig.build.json` output, and the client's build in `dist/client/`;
                  gitignored; published
 docs/            longer-form docs, per domain when they appear; published as well
@@ -125,10 +132,11 @@ tmp/             scratch, gitignored
    nothing is put back between them: change an entry of your own, or undo the change.
 5. **Publishing** — `dist` and `docs` only (`files`), `exports` with `types` first, and
    `tests/package.test.ts` lists every name that the two entries export. After a change to any
-   of these or to the dependencies run `pnpm run smoke:npm`, which needs the registry. The
-   client has the version of the package: a release writes it there (`pnpm run version:sync`,
-   as `--before-commit`), and `pnpm run version:check` compares the two. Releasing is a
-   human action: `pnpm run rp` / `rpm` (patch / minor), or
+   of these or to the dependencies run `pnpm run smoke:npm`, which needs the registry, and
+   `pnpm run smoke:image`, which needs Docker. The client has the version of the package: a
+   release writes it there (`pnpm run version:sync`, as `--before-commit`), and
+   `pnpm run version:check` compares the two. Releasing is a human action:
+   `pnpm run rp` / `rpm` (patch / minor), or
    `pnpm run release major --before-push "pnpm run publish:npm"`. `release`
    (`@marianmeres/release` via npx) runs `version:check` and `ci` before it writes anything
    (`--before-bump`), and the publish runs between the tag and the push (`--before-push`): a

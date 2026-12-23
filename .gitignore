@@ -5,6 +5,9 @@ dist/
 .env
 .env.*
 !.env.example
+# what docker-compose.yaml mounts, when it is tried here
+/data/
+/config/
 
 # pnpm's lockfile is the one committed; another installer must not add a second
 package-lock.json
