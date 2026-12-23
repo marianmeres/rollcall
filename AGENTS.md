@@ -35,6 +35,8 @@ src/guide.ts     the page for agents: the rules, and every route of the manifest
                  made from its sample
 src/search.ts    the one search, for the UI and for agents: an index in memory, which is built again
                  when the log has a new row, and the log itself in SQL
+src/transfer.ts  the catalog as one document, out and in; an import is ordinary writes in one
+                 transaction, kept only when no part of the document is refused
 src/freeze-state.ts
                  what is frozen at a moment and through what; pure, over freezes and graph
 src/script-events.ts

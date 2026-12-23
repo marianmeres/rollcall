@@ -108,6 +108,26 @@ describe("putDependency", () => {
 		});
 	});
 
+	test("takes who added it from the caller, also for an edge that is there", async () => {
+		const add = (required: boolean, source?: "user" | "agent") =>
+			putDependency(db, ctx, ANNA, "shop", "db", required, { source });
+
+		assert.equal((await add(true, "agent")).source, "agent");
+		assert.equal((await add(false)).source, "agent");
+		assert.equal((await add(false, "user")).source, "user");
+		await add(false, "user");
+		assert.deepEqual(await edges(), ["db? user"]);
+
+		const [row, ...rest] = await logRows();
+		assert.equal(rest.length, 2);
+		assert.equal(row?.action, "dependency.updated");
+		assert.match(row?.summary ?? "", /, as added by a person$/);
+		assert.deepEqual(row?.data, {
+			to: "db",
+			source: { before: "agent", after: "user" },
+		});
+	});
+
 	test("the same edge again writes nothing, whoever sends it", async () => {
 		const edge = await put("db");
 		const log = await logRows();

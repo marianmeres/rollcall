@@ -58,4 +58,6 @@ export const LOG_ACTIONS: readonly LogAction[] = [
 	{ action: "auth.logout", group: "Access", label: "Sign-out" },
 	{ action: "agent.created", group: "Access", label: "Agent created" },
 	{ action: "agent.revoked", group: "Access", label: "Agent revoked" },
+	{ action: "transfer.export", group: "Transfer", label: "Catalog exported" },
+	{ action: "transfer.import", group: "Transfer", label: "Catalog imported" },
 ];

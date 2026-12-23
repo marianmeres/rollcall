@@ -81,6 +81,7 @@ const DATE_TIME =
 /**
  * Creates a freeze. Its start may be in the past, its end may not.
  *
+ * @param opts.id the id it has in another instance: a UUID that no freeze here has.
  * @throws {ApiError} `bad_time`, `unknown_endpoint` with the `missing` ids, `bad_value`,
  *   `value_too_long`, `unknown_field`.
  */
@@ -89,6 +90,7 @@ export async function createFreeze(
 	ctx: FreezeContext,
 	actor: Readonly<Actor>,
 	input: NewFreeze,
+	opts: { id?: string } = {},
 ): Promise<Freeze> {
 	const sent = checkFields(input);
 	const { endpoints, to, forWhom = null, reason = null } = sent;
@@ -100,7 +102,7 @@ export async function createFreeze(
 		const at = new Date(time).toISOString();
 		const from = sent.from ?? at;
 		const freeze: Freeze = {
-			id: uuidv7(time),
+			id: opts.id ?? uuidv7(time),
 			endpoints,
 			from,
 			to,

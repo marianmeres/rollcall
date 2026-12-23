@@ -164,6 +164,8 @@ export function normalizeTags(tags: string[]): string[] {
  *
  * A write that changes nothing writes nothing, neither the endpoint nor the log.
  *
+ * @param opts.withoutCheck a new endpoint gets no check here, because the caller knows which
+ *   one it has, if any.
  * @returns the endpoint as it is now, and the names of the fields that were set or changed.
  * @throws {ApiError} for a value that breaks a rule, `unknown_field` for a key that is no
  *   field, and `url_in_use` when a new endpoint has the URL of another one.
@@ -174,6 +176,7 @@ export async function upsertEndpoint(
 	actor: Readonly<Actor>,
 	id: string,
 	patch: EndpointPatch,
+	opts: { withoutCheck?: boolean } = {},
 ): Promise<{ endpoint: Endpoint; created: boolean; changed: string[] }> {
 	validateId(id);
 	const sent = checkPatch(ctx, patch);
@@ -208,7 +211,8 @@ export async function upsertEndpoint(
 					changed.map((field) => [field, endpoint[field]]),
 				),
 			});
-			const check = endpoint.url === null ? null : plainCheck();
+			const isPlain = endpoint.url !== null && !opts.withoutCheck;
+			const check = isPlain ? plainCheck() : null;
 			if (check) await insertPlainCheck(tx, time, actor, id, check);
 			return { endpoint, created: true, changed, check };
 		}

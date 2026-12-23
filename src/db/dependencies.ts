@@ -20,6 +20,7 @@ import {
 import type { Actor } from "../actor.ts";
 import { forbidden, invalid } from "../errors.ts";
 import { parseUrl, urlKey } from "../url.ts";
+import { diffFields } from "./diff.ts";
 import {
 	type CatalogContext,
 	type Endpoint,
@@ -51,6 +52,8 @@ export interface DeclaredDependency {
  * Adds one edge, or changes whether an existing one is required. A changed edge still
  * counts as added by whoever added it.
  *
+ * @param opts.source the kind of actor that the edge counts as added by, also when it is
+ *   there already. For an import, which brings the edges of both kinds.
  * @returns the edge as it is now.
  * @throws {ApiError} `unknown_endpoint`, `bad_dependency` for a text that is neither an id
  *   nor a URL, `self_dependency`.
@@ -62,29 +65,37 @@ export async function putDependency(
 	from: string,
 	to: string,
 	required = true,
+	opts: { source?: Edge["source"] } = {},
 ): Promise<Edge> {
-	const source = sourceOf(actor);
+	const source = opts.source ?? sourceOf(actor);
 	const ref = checkRef(to);
 	checkRequired(required);
 
 	return await db.savepoint(async (tx) => {
 		assertNotSelf(await requireEndpoint(tx, from), ref);
 		const before = (await edgesFrom(tx, from)).find((edge) => edge.to === ref);
-		if (before?.required === required) return before;
 
 		const time = ctx.now();
 		if (before) {
-			await updateEdge(tx, from, ref, required);
+			const edge: Edge = {
+				...before,
+				required,
+				source: opts.source ?? before.source,
+			};
+			const changes = diffFields(before, edge, ["required", "source"]);
+			if (Object.keys(changes).length === 0) return before;
+
+			await updateEdge(tx, edge);
+			const addedBy = edge.source === "agent" ? "an agent" : "a person";
 			await appendLog(tx, () => time, actor, {
 				action: "dependency.updated",
 				endpointId: from,
-				summary: `Changed dependency of ${from} on ${ref} to ${word(required)}`,
-				data: {
-					to: ref,
-					required: { before: before.required, after: required },
-				},
+				summary:
+					`Changed dependency of ${from} on ${ref} to ${word(required)}` +
+					(changes.source ? `, as added by ${addedBy}` : ""),
+				data: { to: ref, ...changes },
 			});
-			return { ...before, required };
+			return edge;
 		}
 
 		const edge: Edge = {
@@ -180,7 +191,7 @@ export async function declareDependencies(
 				});
 				added.push(to);
 			} else if (edge.source === source && edge.required !== required) {
-				await updateEdge(tx, from, to, required);
+				await updateEdge(tx, { ...edge, required });
 				updated.push(to);
 			}
 		}
@@ -232,11 +243,11 @@ async function insertEdge(db: Driver, edge: Edge): Promise<void> {
 
 async function updateEdge(
 	db: Driver,
-	from: string,
-	to: string,
-	required: boolean,
+	{ from, to, required, source }: Edge,
 ): Promise<void> {
-	await db.query(update("dependency", { required }, { from_id: from, to_ref: to }));
+	await db.query(
+		update("dependency", { required, source }, { from_id: from, to_ref: to }),
+	);
 }
 
 async function deleteEdge(db: Driver, from: string, to: string): Promise<void> {

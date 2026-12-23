@@ -39,6 +39,7 @@ import { registerLogRoute } from "./routes/log.ts";
 import { registerMetadataRoutes } from "./routes/metadata.ts";
 import { registerSearchRoute } from "./routes/search.ts";
 import { registerSnapshotRoutes } from "./routes/snapshot.ts";
+import { registerTransferRoutes } from "./routes/transfer.ts";
 import { createSearch } from "./search.ts";
 
 export interface Rollcall {
@@ -126,6 +127,7 @@ export async function buildRollcall(
 	registerLogRoute(app, ctx);
 	registerSnapshotRoutes(app, ctx);
 	registerSearchRoute(app, ctx);
+	registerTransferRoutes(app, ctx);
 
 	const stop = async (): Promise<void> => {
 		for (const fn of onClose.reverse()) {
