@@ -42,5 +42,31 @@ export async function migrateDatabase(db: Driver): Promise<number> {
 		`),
 	);
 
+	// `grp`, because `group` is a keyword. The four lists are JSON arrays.
+	migrate.addVersion("1.1.0", ({ db }) =>
+		db.exec(`
+			create table endpoint (
+				id text primary key,
+				name text,
+				url text,
+				url_key text,
+				kind text,
+				lifecycle text,
+				grp text,
+				hosting text,
+				notes text,
+				tags text not null default '[]',
+				app_owners text not null default '[]',
+				deploy_owners text not null default '[]',
+				links text not null default '[]',
+				created_at text not null,
+				created_by text not null,
+				updated_at text not null,
+				updated_by text not null
+			);
+			create index endpoint_url_key on endpoint (url_key);
+		`),
+	);
+
 	return await migrate.up();
 }
