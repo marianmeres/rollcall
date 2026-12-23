@@ -13,4 +13,5 @@ export type {
 	UserOption,
 } from "./options.ts";
 export { ConfigError } from "./options.ts";
-export * from "./rollcall.ts";
+export { createRollcall, type Rollcall } from "./rollcall.ts";
+export { type RollcallServer, startServer } from "./server.ts";

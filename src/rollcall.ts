@@ -1,3 +1,107 @@
-export function name(): string {
-	return "it works";
+/**
+ * The app factory: options in, a request handler with its database out.
+ *
+ * @module
+ */
+
+import {
+	cookies,
+	type Demino,
+	type DeminoResponseHook,
+	demino,
+} from "@marianmeres/demino";
+import type { Driver } from "@marianmeres/sqlkit";
+import { createBus } from "./bus.ts";
+import type { AppContext } from "./context.ts";
+import { openDatabase } from "./db/open.ts";
+import { type ResolvedOptions, type RollcallOptions, resolveOptions } from "./options.ts";
+import { errorHandler } from "./routes/errors.ts";
+import { registerHealthRoute } from "./routes/health.ts";
+
+export interface Rollcall {
+	/** The request handler: `app(request, info)` answers without a server. */
+	app: Demino;
+	options: ResolvedOptions;
+	db: Driver;
+	/** Begins the background work. Nothing runs before it, and a second call does nothing. */
+	start(): void;
+	/** Stops the background work and closes the database, unless the host supplied it. */
+	close(): Promise<void>;
 }
+
+/**
+ * Creates one rollcall. It opens the database and brings its schema up to date, but
+ * listens nowhere and runs nothing: see `startServer` and `Rollcall.start`.
+ *
+ * @throws {ConfigError} naming the first option that cannot be used.
+ */
+export async function createRollcall(options?: RollcallOptions): Promise<Rollcall> {
+	return (await buildRollcall(options)).rollcall;
+}
+
+/** `createRollcall` for the package's own tests, which also need the context. */
+export async function buildRollcall(
+	input?: RollcallOptions,
+): Promise<{ rollcall: Rollcall; ctx: AppContext }> {
+	const options = resolveOptions(input);
+	const { logger, now, trustProxy } = options;
+	const { db, close: closeDatabase } = await openDatabase(options);
+
+	const onStart: Parameters<AppContext["onStart"]>[0][] = [];
+	const onClose: Parameters<AppContext["onClose"]>[0][] = [];
+	const ctx: AppContext = {
+		options,
+		db,
+		now,
+		logger,
+		bus: createBus(logger),
+		routes: [],
+		onStart: (fn) => void onStart.push(fn),
+		onClose: (fn) => void onClose.push(fn),
+	};
+
+	const app = demino(options.mountPath, [cookies()], {
+		logger,
+		errorHandler,
+		onResponse: noStoreJson,
+		noXPoweredBy: true,
+		trustProxy,
+	});
+	registerHealthRoute(app, ctx);
+
+	const stop = async (): Promise<void> => {
+		for (const fn of onClose.reverse()) {
+			try {
+				await fn();
+			} catch (e) {
+				logger.error("a part of rollcall failed to close", e);
+			}
+		}
+		await closeDatabase();
+	};
+
+	let started = false;
+	let closing: Promise<void> | null = null;
+	const rollcall: Rollcall = {
+		app,
+		options,
+		db,
+		start() {
+			if (started || closing) return;
+			started = true;
+			for (const fn of onStart) fn();
+		},
+		close() {
+			closing ??= stop();
+			return closing;
+		},
+	};
+	return { rollcall, ctx };
+}
+
+/** What the API answers is true only now, and mostly not for everyone to see. */
+const noStoreJson: DeminoResponseHook = (_req, _info, _ctx, response) => {
+	if (response.headers.get("content-type")?.startsWith("application/json")) {
+		response.headers.set("cache-control", "no-store");
+	}
+};
