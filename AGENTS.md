@@ -1,0 +1,55 @@
+# @marianmeres/rollcall — Agent Guide
+
+## Quick Reference
+
+- **Stack**: TypeScript (erasable-only), Node LTS (`.node-version`), pnpm, `node:test`, Biome.
+- **Install**: `pnpm install` | **Test**: `pnpm test` | **Check all**: `pnpm run ci` |
+  **Build**: `pnpm run build`
+
+## Project Structure
+
+```
+src/index.ts     the only entry point (package.json "exports"); re-exports the modules
+src/             library source, run by Node straight from `.ts`
+tests/           `node:test` suites (`*.test.ts`), import from `../src/*.ts`, never from dist
+dist/            `tsc -p tsconfig.build.json` output; gitignored; the only thing published
+docs/            longer-form docs, per domain when they appear
+tmp/             scratch, gitignored
+```
+
+## Critical Conventions
+
+1. **Runtime policy** — Node at the keyboard and in production, npm as the registry. No
+   `Deno.*`, `Bun.*`, `bun:*`, `jsr:` or `npm:` specifiers. Web standards first; `node:*`
+   where they don't reach. Nothing is built, tested or documented for Bun or Deno.
+2. **Erasable TypeScript** — no `enum`, `namespace`, constructor parameter properties;
+   `import type` for types; explicit `.ts` import extensions (rewritten to `.js` on emit).
+   Node strips types and never checks them: `pnpm run typecheck` is the only type gate.
+3. **Formatting** — tabs, 4 wide, 90 columns, double quotes (`biome.json`); JSON is tabs too,
+   except manifests (`package.json`) at 2 spaces; YAML 2 spaces. `pnpm run format` before
+   committing; `pnpm run lint` is the read-only check CI runs. Markdown is formatted too
+   (tables aligned, front matter as YAML); Markdown that is data (prompts, LLM context,
+   fixtures, golden files) must first be excluded in `files.includes` (`"!prompts"`).
+4. **Tests** — `node:test` + `node:assert/strict`; one `*.test.ts` per module under `tests/`.
+   `.env` is loaded if present (`--env-file-if-exists`), see `.env.example`.
+5. **Publishing** — `dist` only (`files`), `exports` with `types` first. Releasing is a
+   human action: `pnpm run rp` / `rpm` (patch / minor), or
+   `pnpm run release major --before-push "pnpm run publish:npm"`. `release`
+   (`@marianmeres/release` via npx) runs `pnpm run ci` before it writes anything
+   (`--before-bump`), and the publish runs between the tag and the push (`--before-push`): a
+   failing gate changes nothing, and a failed publish leaves the commit and tag local, with
+   nothing pushed. `ci` runs once per release: the publish step is `publish:npm`, which
+   builds and then publishes with `--ignore-scripts`, skipping `prepublishOnly`. That
+   script has no gate of its own, so only a release calls it. A bare `pnpm publish` still
+   runs `ci` then `build` via `prepublishOnly`.
+
+## Before Making Changes
+
+- [ ] Check existing patterns in similar files
+- [ ] Add or extend a test in `tests/`, then run `pnpm run ci`
+- [ ] Keep this file and `README.md` in step with the code
+
+## Documentation Index
+
+- [README.md](./README.md) — human-facing docs
+- `docs/` — per-domain docs as they appear
