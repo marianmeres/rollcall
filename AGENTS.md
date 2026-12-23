@@ -17,6 +17,8 @@ src/auth/        password hashes, the session cookie, agents' tokens, and the gu
                  run before a route: who calls, from which site, and whether they may
 src/db/          the tables: every write checks its input and logs itself in one transaction
 src/view.ts      the catalog as it is read; every route that shows endpoints builds on it
+src/log-actions.ts
+                 every action the log can hold; an `appendLog` call needs its entry here
 src/quick-add.ts many endpoints at once, from pasted URLs and names
 src/cli/         commands a person runs, such as `pnpm run hash-password`
 src/             library source, run by Node straight from `.ts`

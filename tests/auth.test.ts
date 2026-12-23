@@ -4,6 +4,7 @@ import type { DeminoContext } from "@marianmeres/demino";
 import type { Actor } from "../src/actor.ts";
 import { findActor, identify, requires } from "../src/auth/guard.ts";
 import { type LogEntry, queryLog } from "../src/db/log.ts";
+import { LOG_ACTIONS } from "../src/log-actions.ts";
 import type { RollcallOptions } from "../src/options.ts";
 import { type Needs, register } from "../src/routes/registry.ts";
 import { VERSION } from "../src/version.ts";
@@ -328,6 +329,7 @@ describe("GET /api/boot", () => {
 			options: {
 				kinds: ["api"],
 				lifecycleStates,
+				logActions: LOG_ACTIONS,
 				notesTemplate,
 				refreshSec: 15,
 				version: VERSION,

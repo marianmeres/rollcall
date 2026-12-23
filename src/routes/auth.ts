@@ -13,6 +13,7 @@ import { clearSessionCookie, setSessionCookie } from "../auth/session.ts";
 import type { AppContext } from "../context.ts";
 import { appendLog } from "../db/log.ts";
 import { invalid, unauthorized } from "../errors.ts";
+import { LOG_ACTIONS } from "../log-actions.ts";
 import { VERSION } from "../version.ts";
 import { register } from "./registry.ts";
 
@@ -61,6 +62,7 @@ export function registerAuthRoutes(app: Demino, ctx: AppContext): void {
 				options: {
 					kinds: options.kinds,
 					lifecycleStates: options.lifecycleStates,
+					logActions: LOG_ACTIONS,
 					notesTemplate: options.notesTemplate,
 					refreshSec: options.ui.refreshSec,
 					version: VERSION,

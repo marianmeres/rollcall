@@ -1,0 +1,43 @@
+/**
+ * Every action the log can hold, with the group and the words it is shown under. A new
+ * action is added here together with the `appendLog` call that writes it: a test compares
+ * the two.
+ *
+ * @module
+ */
+
+export type LogGroup =
+	| "Catalog"
+	| "Health"
+	| "Scripts"
+	| "Freezes"
+	| "Messages"
+	| "Access"
+	| "Transfer"
+	| "Upkeep";
+
+export interface LogAction {
+	/** As it is stored: `endpoint.created`. */
+	action: string;
+	group: LogGroup;
+	/** What happened, for a person to read. */
+	label: string;
+}
+
+/** In the order they are offered as a filter. */
+export const LOG_ACTIONS: readonly LogAction[] = [
+	{ action: "endpoint.created", group: "Catalog", label: "Endpoint created" },
+	{ action: "endpoint.updated", group: "Catalog", label: "Endpoint changed" },
+	{ action: "endpoint.deleted", group: "Catalog", label: "Endpoint deleted" },
+	{ action: "meta.set", group: "Catalog", label: "Metadata changed" },
+	{ action: "agentmeta.set", group: "Catalog", label: "Agents' metadata changed" },
+	{ action: "dependency.added", group: "Catalog", label: "Dependency added" },
+	{ action: "dependency.updated", group: "Catalog", label: "Dependency changed" },
+	{ action: "dependency.removed", group: "Catalog", label: "Dependency removed" },
+	{ action: "dependency.declared", group: "Catalog", label: "Dependencies declared" },
+	{ action: "auth.login", group: "Access", label: "Sign-in" },
+	{ action: "auth.login_failed", group: "Access", label: "Failed sign-in" },
+	{ action: "auth.logout", group: "Access", label: "Sign-out" },
+	{ action: "agent.created", group: "Access", label: "Agent created" },
+	{ action: "agent.revoked", group: "Access", label: "Agent revoked" },
+];
