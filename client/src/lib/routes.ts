@@ -54,3 +54,11 @@ export function parseHash(hash: string): Route {
 		query: Object.fromEntries(new URLSearchParams(query)),
 	};
 }
+
+/** The address with another query. A value that is empty is left out. */
+export function withQuery(hash: string, query: Record<string, string>): string {
+	const [path] = hash.split("?", 1);
+	const filled = Object.entries(query).filter(([, value]) => value !== "");
+	const text = new URLSearchParams(filled).toString();
+	return `${path || "#/"}${text && `?${text}`}`;
+}

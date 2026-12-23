@@ -68,7 +68,8 @@ client/src/App.svelte
                  the frame of every screen, and which screen is in it
 client/src/lib/  what the screens share: the API, the session, the address, the polled catalog,
                  notices and questions, times. The logic that needs no browser is in plain
-                 modules (`routes.ts`, `poll.ts`, `format.ts`), which `tests/client-*` runs
+                 modules (`routes.ts`, `poll.ts`, `format.ts`, `filter.ts`), which `tests/client-*`
+                 runs
 client/src/components/, client/src/screens/
                  what screens are made of, and one file per screen
 client/e2e/      the browser tests (`*.spec.ts`): the built client on the real server. `server.ts`

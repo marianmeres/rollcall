@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { parseHash } from "../client/src/lib/routes.ts";
+import { parseHash, withQuery } from "../client/src/lib/routes.ts";
 
 describe("parseHash", () => {
 	const at = (hash: string) => {
@@ -44,5 +44,23 @@ describe("parseHash", () => {
 			query: { tab: "log" },
 		});
 		assert.deepEqual(parseHash("#/log").query, {});
+	});
+});
+
+describe("withQuery", () => {
+	test("replaces the query and keeps the screen", () => {
+		assert.equal(withQuery("#/log", { actor: "jana" }), "#/log?actor=jana");
+		assert.equal(withQuery("#/log?actor=jana&q=x", { q: "y" }), "#/log?q=y");
+		assert.equal(withQuery("", { q: "y" }), "#/?q=y");
+	});
+
+	test("leaves out what is empty", () => {
+		assert.equal(withQuery("#/?q=x", { q: "", sort: "" }), "#/");
+		assert.equal(withQuery("#/?q=x", {}), "#/");
+	});
+
+	test("parseHash reads back any text, with its spaces", () => {
+		const q = ' tag:"a & b" 100%? #1+2 ';
+		assert.deepEqual(parseHash(withQuery("#/", { q })).query, { q });
 	});
 });

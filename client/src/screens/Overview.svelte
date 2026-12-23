@@ -1,5 +1,228 @@
+<!-- What needs attention, and every endpoint. The filter and the order are in the address. -->
 <script lang="ts">
-	import { H } from "@marianmeres/stuic";
+	import {
+		Breakpoint,
+		Button,
+		DataTable,
+		type DataTableColumn,
+		EmptyState,
+		FieldInput,
+		FieldSelect,
+		H,
+		Pill,
+		Spinner,
+		Stat,
+	} from "@marianmeres/stuic";
+	import FrozenBadge from "../components/FrozenBadge.svelte";
+	import HealthBadge from "../components/HealthBadge.svelte";
+	import LifecycleBadge from "../components/LifecycleBadge.svelte";
+	import OwnerList from "../components/OwnerList.svelte";
+	import TagList from "../components/TagList.svelte";
+	import { catalog } from "../lib/catalog.svelte.ts";
+	import {
+		addToFilter,
+		ATTENTION,
+		FILTER_KEYS,
+		matches,
+		parseFilter,
+		sortItems,
+		SORTS,
+	} from "../lib/filter.ts";
+	import { route } from "../lib/route.svelte.ts";
+	import { session } from "../lib/session.svelte.ts";
+	import type { CatalogItem } from "../lib/types.ts";
+
+	/** Those that hold a badge need so much, and the others get a share of the rest. */
+	const COLUMNS: DataTableColumn<CatalogItem>[] = [
+		{ key: "health", label: "Health", width: "10.5rem" },
+		{ key: "endpoint", label: "Endpoint", class: "whitespace-normal" },
+		{ key: "kind", label: "Kind", width: "8%" },
+		{ key: "lifecycle", label: "Lifecycle", width: "8rem" },
+		{ key: "owners", label: "Owners", width: "16%", class: "whitespace-normal" },
+		{ key: "tags", label: "Tags", width: "14%" },
+		{ key: "version", label: "Version", width: "10%" },
+	];
+
+	/** Where the endpoint's own page is. */
+	const hrefOf = ({ id }: CatalogItem) => `#/endpoints/${id}`;
+
+	const filter = $derived(route.current.query.q ?? "");
+	const sort = $derived(
+		SORTS.find((name) => name === route.current.query.sort) ?? "attention",
+	);
+
+	const items = $derived.by(() => {
+		const wanted = parseFilter(filter);
+		const states = session.options?.lifecycleStates ?? [];
+		return sortItems(
+			catalog.items.filter((item) => matches(item, wanted)),
+			sort,
+			states.map(({ name }) => name),
+		);
+	});
+
+	/** Whether the filter is just the one of the tile. */
+	function isShown(tile: (typeof ATTENTION)[number]): boolean {
+		return filter.trim() === tile.filter;
+	}
+
+	function setFilter(text: string): void {
+		route.setQuery({ q: text });
+	}
 </script>
 
-<H level={1}>Overview</H>
+{#snippet health({ health, flags }: CatalogItem)}
+	<span class="inline-flex flex-wrap gap-1">
+		<HealthBadge state={health.state} />
+		{#if flags.zombie}
+			<Pill intent="warning" variant="outline" data-zombie>ZOMBIE</Pill>
+		{/if}
+	</span>
+{/snippet}
+
+{#snippet title({ id, name }: CatalogItem)}
+	<span class="font-medium wrap-anywhere">{name ?? id}</span>
+	{#if name !== null}
+		<span class="text-muted-foreground wrap-anywhere">{id}</span>
+	{/if}
+{/snippet}
+
+{#snippet owners({ appOwners, deployOwners, ownerLinks }: CatalogItem)}
+	<OwnerList
+		owners={[...new Set([...appOwners, ...deployOwners])]}
+		links={ownerLinks}
+	/>
+{/snippet}
+
+{#snippet tags(item: CatalogItem)}
+	<TagList
+		tags={item.tags}
+		onselect={(tag) => setFilter(addToFilter(filter, "tag", tag))}
+	/>
+{/snippet}
+
+{#snippet text(value: string | null | undefined)}
+	{#if value}{value}{:else}<span class="text-muted-foreground">—</span>{/if}
+{/snippet}
+
+<H level={1} class="mb-4">Overview</H>
+
+{#if catalog.counts === null}
+	{#if !catalog.error}
+		<Spinner />
+	{/if}
+{:else if catalog.counts.total === 0}
+	<EmptyState title="The catalog is empty" variant="dashed">
+		{#snippet actions()}
+			<Button href="#/add" intent="primary">Add endpoints</Button>
+		{/snippet}
+	</EmptyState>
+{:else}
+	<div class="mb-4 grid grid-cols-3 gap-2 lg:grid-cols-6">
+		{#each ATTENTION as tile (tile.count)}
+			<Stat
+				class="gap-x-2 gap-y-0 p-3 sm:flex-row sm:items-baseline aria-pressed:ring-2 aria-pressed:ring-primary"
+				aria-pressed={isShown(tile)}
+				onclick={() => setFilter(isShown(tile) ? "" : tile.filter)}
+			>
+				<span class="text-2xl font-semibold tabular-nums">
+					{catalog.counts[tile.count]}
+				</span>
+				<span class="text-sm text-muted-foreground">{tile.label}</span>
+			</Stat>
+		{/each}
+	</div>
+
+	<div class="mb-4 flex flex-wrap items-start gap-2">
+		<FieldInput
+			bind:value={() => filter, (value) => setFilter(String(value ?? ""))}
+			class="mb-0 w-full lg:w-auto lg:flex-1"
+			classDescBox="opacity-100 text-muted-foreground"
+			type="search"
+			aria-label="Filter"
+			placeholder="tag:demo health:down acme"
+			description={`Words, and ${FILTER_KEYS.map((key) => `${key}:`).join(" ")}`}
+			autocomplete="off"
+			autocapitalize="none"
+			spellcheck={false}
+			useTrim={false}
+		/>
+		<FieldSelect
+			bind:value={
+				() => sort, (value) => route.setQuery({ sort: String(value ?? "") })
+			}
+			class="mb-0 flex-1 lg:flex-none"
+			aria-label="Sort"
+			options={SORTS.map((name) => ({ value: name, label: `Sort: ${name}` }))}
+		/>
+		<Button href="#/add" intent="primary">Add endpoints</Button>
+	</div>
+
+	<!-- Below the threshold the columns have no room, and each endpoint is a card. -->
+	<DataTable
+		columns={COLUMNS}
+		data={items}
+		getRowId={({ id }) => id}
+		rowHref={hrefOf}
+		rowHrefColumn="endpoint"
+		classRowLink="block"
+		small={!Breakpoint.instance.lg}
+	>
+		{#snippet cell({ column, row })}
+			{#if column.key === "health"}
+				{@render health(row)}
+			{:else if column.key === "endpoint"}
+				{@render title(row)}
+				{#if row.frozen}
+					<span class="mt-1 block"><FrozenBadge frozen={row.frozen} /></span>
+				{/if}
+			{:else if column.key === "kind"}
+				{@render text(row.kind)}
+			{:else if column.key === "lifecycle"}
+				<LifecycleBadge lifecycle={row.lifecycle} />
+			{:else if column.key === "owners"}
+				{@render owners(row)}
+			{:else if column.key === "tags"}
+				{@render tags(row)}
+			{:else if column.key === "version"}
+				{@render text(row.agentMeta.version?.value)}
+			{/if}
+		{/snippet}
+		{#snippet mobileRow({ row })}
+			<!-- The link covers the card, and only the tags are above it. -->
+			<div
+				class="relative flex flex-col gap-2 rounded-md border border-border p-3 text-sm"
+				data-card
+			>
+				<div class="flex flex-wrap items-center gap-1">
+					{@render health(row)}
+					<LifecycleBadge lifecycle={row.lifecycle} />
+				</div>
+				<a href={hrefOf(row)} class="text-base after:absolute after:inset-0">
+					{@render title(row)}
+				</a>
+				{#if row.frozen}
+					<div><FrozenBadge frozen={row.frozen} /></div>
+				{/if}
+				<dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+					<dt class="text-muted-foreground">Kind</dt>
+					<dd class="wrap-anywhere">{@render text(row.kind)}</dd>
+					<dt class="text-muted-foreground">Owners</dt>
+					<dd>{@render owners(row)}</dd>
+					<dt class="text-muted-foreground">Version</dt>
+					<dd class="truncate">{@render text(row.agentMeta.version?.value)}</dd>
+				</dl>
+				{#if row.tags.length > 0}
+					<div class="relative z-1 w-fit max-w-full">{@render tags(row)}</div>
+				{/if}
+			</div>
+		{/snippet}
+		{#snippet empty()}
+			<EmptyState title="No endpoint matches the filter">
+				{#snippet actions()}
+					<Button onclick={() => setFilter("")}>Clear the filter</Button>
+				{/snippet}
+			</EmptyState>
+		{/snippet}
+	</DataTable>
+{/if}
