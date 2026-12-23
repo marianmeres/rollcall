@@ -51,15 +51,19 @@
 		}
 		isOpen = true;
 		await tick();
-		const field = form?.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-			"input, textarea",
+		// a choice between buttons has none of the two in it
+		const field = form?.querySelector<HTMLElement>(
+			"input, textarea, [role=radio][aria-checked=true]",
 		);
 		// a long text is read from its start
-		field?.setSelectionRange(0, 0);
+		if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+			field.setSelectionRange(0, 0);
+		}
 		field?.focus();
 	}
 
-	async function close(): Promise<void> {
+	/** Without saving. For a button among the `extra` ones after which there is no form. */
+	export async function close(): Promise<void> {
 		isOpen = false;
 		await tick();
 		button?.focus();

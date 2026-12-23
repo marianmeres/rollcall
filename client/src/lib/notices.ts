@@ -37,6 +37,7 @@ export function confirm(text: string, title = "Confirm", yes = "OK"): Promise<bo
 	return ask(escapeHtml(text), { title: escapeHtml(title), labelOk: escapeHtml(yes) });
 }
 
-function escapeHtml(text: string): string {
+/** The text for a component of the library that takes one for HTML, and nothing else. */
+export function escapeHtml(text: string): string {
 	return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }

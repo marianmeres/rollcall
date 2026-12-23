@@ -10,6 +10,7 @@
 		Pill,
 		Spinner,
 	} from "@marianmeres/stuic";
+	import CheckEditor from "../components/CheckEditor.svelte";
 	import DependencyEditor from "../components/DependencyEditor.svelte";
 	import EndpointForm from "../components/EndpointForm.svelte";
 	import EndpointLink from "../components/EndpointLink.svelte";
@@ -351,7 +352,11 @@
 	<Section title="Metadata"><MetadataEditor {item} whose="people" /></Section>
 	<Section title="Agent metadata"><MetadataEditor {item} whose="agents" /></Section>
 	<Section title="Notes"><NotesEditor {item} /></Section>
-	<Section title="Check">{@render check(item)}</Section>
+	<Section title="Check">
+		<CheckEditor {item}>
+			{#snippet view()}{@render check(item)}{/snippet}
+		</CheckEditor>
+	</Section>
 	<Section title="Depends on"><DependencyEditor {item} /></Section>
 	<Section title="Needed by">{@render neededBy(item)}</Section>
 	<Section title="Breaks without it">{@render breaks(item)}</Section>

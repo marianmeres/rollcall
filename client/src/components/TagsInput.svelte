@@ -14,6 +14,8 @@
 		/** Offered while something is typed. */
 		suggestions?: Suggestion[];
 		placeholder?: string;
+		/** The id of a text that explains the field. */
+		describedby?: string;
 	}
 
 	let {
@@ -21,6 +23,7 @@
 		value = $bindable(),
 		suggestions = [],
 		placeholder = "",
+		describedby,
 	}: Props = $props();
 
 	let typed = $state("");
@@ -58,6 +61,9 @@
 	}
 </script>
 
+<!-- The library takes a label that is a string for HTML. -->
+{#snippet labelText()}{label}{/snippet}
+
 <div>
 	<FieldInput
 		bind:input
@@ -65,8 +71,9 @@
 		class="mb-0"
 		classInputBoxWrap="[&>.flex]:flex-wrap"
 		classInput="min-w-32"
-		{label}
+		label={labelText}
 		labelLeftBreakpoint={0}
+		aria-describedby={describedby}
 		placeholder={pills.length > 0 ? "" : placeholder}
 		autocomplete="off"
 		autocapitalize="none"

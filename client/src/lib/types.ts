@@ -6,13 +6,17 @@
  */
 
 import type { Actor } from "../../../src/actor.ts";
+import type { AppliedCheck } from "../../../src/db/checks.ts";
 import type { LogEntry } from "../../../src/db/log.ts";
 import type { LogAction } from "../../../src/log-actions.ts";
-import type { ResolvedLifecycleState } from "../../../src/options.ts";
+import type { ResolvedLifecycleState, ResolvedOptions } from "../../../src/options.ts";
+import type { AdapterDescription } from "../../../src/probe/adapters.ts";
 import type { AddedItem } from "../../../src/quick-add.ts";
 import type { EndpointStats } from "../../../src/routes/endpoints.ts";
 import type { CatalogCounts, CatalogItem } from "../../../src/view.ts";
 
+/** The body of `PUT /api/endpoints/<id>/check`, and of a test. */
+export type { NewCheck } from "../../../src/db/checks.ts";
 /** The body of `PUT /api/endpoints/<id>`, and a link in it. */
 export type { EndpointLink, EndpointPatch } from "../../../src/db/endpoints.ts";
 export type { MetaValue } from "../../../src/db/metadata.ts";
@@ -20,10 +24,11 @@ export type { Frozen } from "../../../src/freeze-state.ts";
 export type { Health } from "../../../src/graph.ts";
 /** `POST /api/endpoints/<id>/check-now`. */
 export type { RunOutcome } from "../../../src/probe/scheduler.ts";
+export type { AdapterField } from "../../../src/probe/types.ts";
 /** The body of `POST /api/endpoints`. */
 export type { AddRequest } from "../../../src/quick-add.ts";
 export type { ResponseTime } from "../../../src/stats.ts";
-export type { AddedItem, CatalogCounts, CatalogItem };
+export type { AdapterDescription, AddedItem, AppliedCheck, CatalogCounts, CatalogItem };
 
 /** `GET /api/endpoints`. */
 export interface CatalogAnswer {
@@ -42,6 +47,32 @@ export interface AddAnswer {
 export interface TagsAnswer {
 	/** The most used first. */
 	items: { tag: string; count: number }[];
+}
+
+/** `GET /api/adapters`. */
+export interface AdaptersAnswer {
+	/** The built-in ones first. */
+	items: AdapterDescription[];
+	/** What a timing is that a check leaves out. */
+	defaults: Pick<AppliedCheck, "intervalSec" | "timeoutSec" | "downAfter">;
+	/** Which addresses a check may reach. */
+	targets: ResolvedOptions["probe"]["targets"];
+}
+
+/** `POST /api/endpoints/<id>/check/test`. */
+export interface CheckTestAnswer {
+	result: CheckTest;
+}
+
+/** What a check found that was run without being saved. */
+export interface CheckTest {
+	ok: boolean;
+	status: number | null;
+	elapsedMs: number;
+	message: string | null;
+	flags: string[];
+	/** What it would put into the agents' metadata. */
+	declared: Record<string, string>;
 }
 
 /** `GET /api/endpoints/<id>`. */
