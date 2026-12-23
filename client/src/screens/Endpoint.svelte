@@ -10,6 +10,7 @@
 		Pill,
 		Spinner,
 	} from "@marianmeres/stuic";
+	import EndpointForm from "../components/EndpointForm.svelte";
 	import EndpointLink from "../components/EndpointLink.svelte";
 	import FreezeBanner from "../components/FreezeBanner.svelte";
 	import HealthBadge from "../components/HealthBadge.svelte";
@@ -43,6 +44,8 @@
 	});
 
 	const item = $derived(endpoint.current);
+
+	let form: EndpointForm | undefined = $state();
 
 	/** The endpoint whose check runs because somebody asked. The page may show another by now. */
 	let checking: string | null = $state(null);
@@ -165,6 +168,7 @@
 					{checking === item.id ? "Checking…" : "Check now"}
 				</Button>
 			{/if}
+			<Button onclick={(event) => form?.open(event)}>Edit</Button>
 			{#if session.actor?.kind === "user"}
 				<Button
 					intent="destructive"
@@ -374,6 +378,7 @@
 	<Section title="Breaks without it">{@render breaks(item)}</Section>
 	<Section title="Uptime">{@render uptime(item)}</Section>
 	<Section title="Recent log">{@render recentLog(item)}</Section>
+	<EndpointForm bind:this={form} {item} />
 {:else if endpoint.isMissing}
 	<EmptyState title={`${id} is not in the catalog`}>
 		{#snippet actions()}

@@ -18,3 +18,19 @@ export function errorText(error: unknown): string {
 	const isUnanswered = error instanceof HTTP_ERROR.NetworkError;
 	return isUnanswered ? "The server does not answer" : getErrorMessage(error);
 }
+
+/** Why the API refused what was sent. */
+export interface Refusal {
+	message: string;
+	/** The field that it is about, when the API names one. */
+	field: string | null;
+	/** Which entry of that field, when it is a list and the API says so. */
+	index: number | null;
+}
+
+export function refusalOf(error: unknown): Refusal {
+	const body = error instanceof HTTP_ERROR.HttpError ? error.body : null;
+	const answer = body as { error?: { details?: Partial<Refusal> | null } } | null;
+	const { field = null, index = null } = answer?.error?.details ?? {};
+	return { message: errorText(error), field, index };
+}
