@@ -1,5 +1,5 @@
 {
-	// Editor + `pnpm run typecheck` view: src and tests, no output. Node runs the
+	// Editor + `pnpm run typecheck` view: src, tests and scripts, no output. Node runs the
 	// source with its types stripped and never checks them, so this is the type gate.
 	"compilerOptions": {
 		"target": "es2024",
@@ -24,5 +24,5 @@
 
 		"noEmit": true
 	},
-	"include": ["src", "tests"]
+	"include": ["src", "tests", "scripts"]
 }

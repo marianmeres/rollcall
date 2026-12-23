@@ -92,9 +92,11 @@ client/e2e/      the browser tests (`*.spec.ts`): the built client on the real s
                  is that instance, `seed.ts` what it holds, `helpers.ts` what every spec uses,
                  and `instance.ts` what they and `client/playwright.config.ts` agree on
 tests/           `node:test` suites (`*.test.ts`), import from `../src/*.ts`, never from dist
+scripts/         checks that are not a part of `ci`: `smoke-npm.ts` packs the package, installs it
+                 into an empty project and uses it there
 dist/            `tsc -p tsconfig.build.json` output, and the client's build in `dist/client/`;
-                 gitignored; the only thing published
-docs/            longer-form docs, per domain when they appear
+                 gitignored; published
+docs/            longer-form docs, per domain when they appear; published as well
 tmp/             scratch, gitignored
 ```
 
@@ -121,10 +123,14 @@ tmp/             scratch, gitignored
    screen has one, which runs in the desktop and the phone project and calls
    `expectReadable`, `expectNoSidewaysScroll` and `shot`. All specs share one instance and
    nothing is put back between them: change an entry of your own, or undo the change.
-5. **Publishing** — `dist` only (`files`), `exports` with `types` first. Releasing is a
+5. **Publishing** — `dist` and `docs` only (`files`), `exports` with `types` first, and
+   `tests/package.test.ts` lists every name that the two entries export. After a change to any
+   of these or to the dependencies run `pnpm run smoke:npm`, which needs the registry. The
+   client has the version of the package: a release writes it there (`pnpm run version:sync`,
+   as `--before-commit`), and `pnpm run version:check` compares the two. Releasing is a
    human action: `pnpm run rp` / `rpm` (patch / minor), or
    `pnpm run release major --before-push "pnpm run publish:npm"`. `release`
-   (`@marianmeres/release` via npx) runs `pnpm run ci` before it writes anything
+   (`@marianmeres/release` via npx) runs `version:check` and `ci` before it writes anything
    (`--before-bump`), and the publish runs between the tag and the push (`--before-push`): a
    failing gate changes nothing, and a failed publish leaves the commit and tag local, with
    nothing pushed. `ci` runs once per release: the publish step is `publish:npm`, which

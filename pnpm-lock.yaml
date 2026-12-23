@@ -231,6 +231,9 @@ importers:
       '@biomejs/biome':
         specifier: ^2.6.3
         version: 2.6.11
+      '@marianmeres/sync-versions':
+        specifier: ^0.2.0
+        version: 0.2.0
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.12
@@ -529,6 +532,11 @@ packages:
         optional: true
       '@milkdown/utils':
         optional: true
+
+  '@marianmeres/sync-versions@0.2.0':
+    resolution: {integrity: sha512-GHoNL6hC0b4mENYDPLZqu5fngVtDSW8OLEq4e5cNGqvNodMJhQP3wM+b4VRpcnBid5EurKWXuoa7rRzgNj0+xg==}
+    engines: {node: '>=24.12'}
+    hasBin: true
 
   '@marianmeres/ticker@1.17.1':
     resolution: {integrity: sha512-fCDYNnc0Z/P3Yeo5RXJ07K19X/h7oyo/PmpWmFt+cR6x3AEnEw0AfJ/OE58/dPgOhwZzrVwTY1xxcNOQlL4CuA==}
@@ -1493,6 +1501,8 @@ snapshots:
       '@marianmeres/trend-chart': 0.6.0
     transitivePeerDependencies:
       - '@marianmeres/batch'
+
+  '@marianmeres/sync-versions@0.2.0': {}
 
   '@marianmeres/ticker@1.17.1':
     dependencies:

@@ -24,7 +24,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "docs"
   ],
   "repository": {
     "type": "git",
@@ -49,14 +50,18 @@
     "test:watch": "node --test --watch --env-file-if-exists=.env \"tests/**/*.test.ts\"",
     "test:e2e": "pnpm --filter rollcall-client run test:e2e",
     "ci": "pnpm run typecheck && pnpm run lint && pnpm test && pnpm run check:client && pnpm run test:e2e",
+    "smoke:npm": "node scripts/smoke-npm.ts",
+    "version:sync": "sync-versions --no-changelog",
+    "version:check": "sync-versions --no-changelog --check",
     "prepublishOnly": "pnpm run ci && pnpm run build",
     "publish:npm": "pnpm run build && pnpm publish --ignore-scripts",
-    "release": "npx --yes @marianmeres/release@^2.3.0 --before-bump \"pnpm run ci\"",
+    "release": "npx --yes @marianmeres/release@^2.3.0 --before-bump \"pnpm run version:check && pnpm run ci\" --before-commit \"pnpm run version:sync\"",
     "rp": "npm whoami >/dev/null && pnpm run release -y --before-push \"pnpm run publish:npm\"",
     "rpm": "npm whoami >/dev/null && pnpm run release minor -y --before-push \"pnpm run publish:npm\""
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.3",
+    "@marianmeres/sync-versions": "^0.2.0",
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2"
   },

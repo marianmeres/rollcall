@@ -15,7 +15,7 @@ TypeScript that Node runs directly; `dist/` is built only for publishing.
 | ----------------------------------- | -------------------------------------------------------------------- |
 | `pnpm install`                      | installs the dev tooling, and the client's                           |
 | `pnpm test` / `pnpm run test:watch` | `node --test` over `tests/**/*.test.ts`                              |
-| `pnpm run typecheck`                | `tsc --noEmit` over `src` and `tests`                                |
+| `pnpm run typecheck`                | `tsc --noEmit` over `src`, `tests` and `scripts`                     |
 | `pnpm run lint`                     | `biome check .` — format, lint and import order, read-only           |
 | `pnpm run check:client`             | `svelte-check` over `client`, and the format of its `.svelte` files  |
 | `pnpm run format`                   | fixes format, lint and import order, in `.svelte` files the format   |
@@ -25,6 +25,9 @@ TypeScript that Node runs directly; `dist/` is built only for publishing.
 | `pnpm run ci`                       | typecheck + lint + test + `check:client` + `test:e2e`, what CI runs  |
 | `pnpm run build`                    | `tsc -p tsconfig.build.json` → `dist/`, then `build:client`          |
 | `pnpm run build:client`             | Vite: `client/` → `dist/client/`                                     |
+| `pnpm run smoke:npm`                | packs the package, installs it elsewhere and uses it; needs npm      |
+| `pnpm run version:check`            | whether the client has the package's version                         |
+| `pnpm run version:sync`             | gives it to the client; a release does this by itself                |
 | `pnpm run release`                  | `ci`, then bump, commit, tag, push (`@marianmeres/release` via npx)  |
 | `pnpm run rp` / `pnpm run rpm`      | patch / minor release: `ci`, bump, tag, build and publish, then push |
 

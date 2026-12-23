@@ -50,8 +50,9 @@ const PUBLIC = new Set([
 	"ticker",
 	"tree",
 	"trend-chart",
-	// tooling named in package.json scripts
+	// tooling named in package.json
 	"release",
+	"sync-versions",
 ]);
 
 /** Tracked files plus untracked ones not ignored: everything the next commit could hold. */
