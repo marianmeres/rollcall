@@ -60,4 +60,5 @@ export const LOG_ACTIONS: readonly LogAction[] = [
 	{ action: "agent.revoked", group: "Access", label: "Agent revoked" },
 	{ action: "transfer.export", group: "Transfer", label: "Catalog exported" },
 	{ action: "transfer.import", group: "Transfer", label: "Catalog imported" },
+	{ action: "backup.failed", group: "Upkeep", label: "Backup failed" },
 ];

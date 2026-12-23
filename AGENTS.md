@@ -37,6 +37,8 @@ src/search.ts    the one search, for the UI and for agents: an index in memory, 
                  when the log has a new row, and the log itself in SQL
 src/transfer.ts  the catalog as one document, out and in; an import is ordinary writes in one
                  transaction, kept only when no part of the document is refused
+src/upkeep.ts    now and then: old check results are removed, and a copy of the database is
+                 written into `<dataDir>/backups/`
 src/freeze-state.ts
                  what is frozen at a moment and through what; pure, over freezes and graph
 src/script-events.ts

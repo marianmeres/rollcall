@@ -41,6 +41,7 @@ import { registerSearchRoute } from "./routes/search.ts";
 import { registerSnapshotRoutes } from "./routes/snapshot.ts";
 import { registerTransferRoutes } from "./routes/transfer.ts";
 import { createSearch } from "./search.ts";
+import { createUpkeep } from "./upkeep.ts";
 
 export interface Rollcall {
 	/** The request handler: `app(request, info)` answers without a server. */
@@ -102,6 +103,9 @@ export async function buildRollcall(
 	// It stops before the checks do. What the last of them find is told after the restart,
 	// and not by a process that is about to end.
 	ctx.onClose(alerts.stop);
+	const upkeep = createUpkeep(ctx);
+	ctx.onStart(upkeep.start);
+	ctx.onClose(upkeep.stop);
 
 	const beforeEveryRoute = [
 		cookies(),
