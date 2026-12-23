@@ -32,9 +32,19 @@ const ask = createConfirm(dialogs);
  * one into `dialogs`.
  *
  * @param yes what the button says that agrees.
+ * @param no what the other one says.
  */
-export function confirm(text: string, title = "Confirm", yes = "OK"): Promise<boolean> {
-	return ask(escapeHtml(text), { title: escapeHtml(title), labelOk: escapeHtml(yes) });
+export function confirm(
+	text: string,
+	title = "Confirm",
+	yes = "OK",
+	no = "Cancel",
+): Promise<boolean> {
+	return ask(escapeHtml(text), {
+		title: escapeHtml(title),
+		labelOk: escapeHtml(yes),
+		labelCancel: escapeHtml(no),
+	});
 }
 
 /** The text for a component of the library that takes one for HTML, and nothing else. */

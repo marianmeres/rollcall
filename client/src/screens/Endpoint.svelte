@@ -10,11 +10,13 @@
 		Pill,
 		Spinner,
 	} from "@marianmeres/stuic";
+	import { tick } from "svelte";
 	import CheckEditor from "../components/CheckEditor.svelte";
 	import DependencyEditor from "../components/DependencyEditor.svelte";
 	import EndpointForm from "../components/EndpointForm.svelte";
 	import EndpointLink from "../components/EndpointLink.svelte";
 	import FreezeBanner from "../components/FreezeBanner.svelte";
+	import FreezeDialog from "../components/FreezeDialog.svelte";
 	import HealthBadge from "../components/HealthBadge.svelte";
 	import LifecycleBadge from "../components/LifecycleBadge.svelte";
 	import MetadataEditor from "../components/MetadataEditor.svelte";
@@ -26,6 +28,7 @@
 	import Time from "../components/Time.svelte";
 	import { api } from "../lib/api.ts";
 	import { catalog } from "../lib/catalog.svelte.ts";
+	import { endFreeze } from "../lib/end-freeze.ts";
 	import { endpoint } from "../lib/endpoint.svelte.ts";
 	import { percentage } from "../lib/format.ts";
 	import { confirm, noticeError, notices } from "../lib/notices.ts";
@@ -47,7 +50,11 @@
 
 	const item = $derived(endpoint.current);
 
+	const isPerson = $derived(session.actor?.kind === "user");
+
 	let form: EndpointForm | undefined = $state();
+	let freezeDialog: FreezeDialog | undefined = $state();
+	let freezeButton: HTMLElement | undefined = $state();
 
 	/** The endpoint whose check runs because somebody asked. The page may show another by now. */
 	let checking: string | null = $state(null);
@@ -67,6 +74,19 @@
 		} finally {
 			if (checking === id) checking = null;
 		}
+	}
+
+	async function endFreezeOf(freezeId: string): Promise<void> {
+		const covered = catalog.items.filter(({ frozen }) =>
+			frozen?.by.some((entry) => entry.freezeId === freezeId),
+		);
+		await endFreeze(
+			freezeId,
+			covered.map(({ id }) => id),
+		);
+		await tick();
+		// the button that was pressed is gone together with the banner
+		if (document.activeElement === document.body) freezeButton?.focus();
 	}
 
 	async function remove({ id, neededBy }: CatalogItem): Promise<void> {
@@ -170,8 +190,15 @@
 					{checking === item.id ? "Checking…" : "Check now"}
 				</Button>
 			{/if}
+			<Button
+				bind:el={freezeButton}
+				onclick={(event) =>
+					freezeDialog?.open(event, { does: "create", endpoints: [item.id] })}
+			>
+				Freeze…
+			</Button>
 			<Button onclick={(event) => form?.open(event)}>Edit</Button>
-			{#if session.actor?.kind === "user"}
+			{#if isPerson}
 				<Button
 					intent="destructive"
 					variant="outline"
@@ -335,7 +362,7 @@
 
 {#if item}
 	{#if item.frozen}
-		<FreezeBanner frozen={item.frozen} />
+		<FreezeBanner frozen={item.frozen} onend={isPerson ? endFreezeOf : undefined} />
 	{/if}
 	<!-- When nothing at all is answered, the frame says so. -->
 	{#if endpoint.error && !catalog.error}
@@ -363,6 +390,7 @@
 	<Section title="Uptime">{@render uptime(item)}</Section>
 	<Section title="Recent log">{@render recentLog(item)}</Section>
 	<EndpointForm bind:this={form} {item} />
+	<FreezeDialog bind:this={freezeDialog} />
 {:else if endpoint.isMissing}
 	<EmptyState title={`${id} is not in the catalog`}>
 		{#snippet actions()}

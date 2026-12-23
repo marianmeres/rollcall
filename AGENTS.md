@@ -66,18 +66,21 @@ client/index.html, client/public/scheme.js
                  bundled stylesheet
 client/src/App.svelte
                  the frame of every screen, and which screen is in it
-client/src/lib/  what the screens share: the API, the session, the address, the polled catalog
-                 and endpoint, notices and questions, times, markdown. The logic that needs no
-                 browser is in plain modules (`routes.ts`, `poll.ts`, `format.ts`, `filter.ts`,
+client/src/lib/  what the screens share: the API, the session, the address, the polled catalog,
+                 endpoint and freezes, notices and questions, times, markdown. The logic that needs
+                 no browser is in plain modules (`routes.ts`, `poll.ts`, `format.ts`, `filter.ts`,
                  `markdown.ts`, `entries.ts`, `endpoint-fields.ts`, `metadata-rows.ts`,
-                 `check-fields.ts`), which the suites in `tests/` run
+                 `check-fields.ts`, `freeze-fields.ts`, `graph.ts`), which the suites in `tests/` run.
+                 `graph.ts` is the server's `src/graph.ts`, so both say the same of what a freeze
+                 protects
 client/src/components/, client/src/screens/
                  what screens are made of, and one file per screen. A form over a page is a
                  `FormDialog`, which is not closed by mistake while something is changed; one in the
                  place of what it changes is an `EditInPlace`, which moves the focus; a list of texts
                  is typed into a `TagsInput`, and rows of a key and a value into a `MapInput`. The
                  settings of a check have no form of their own: `SettingField` draws each from what
-                 `GET /api/adapters` says of it, so a new adapter needs nothing in the client
+                 `GET /api/adapters` says of it, so a new adapter needs nothing in the client.
+                 A freeze is made and changed in a `FreezeForm`, on its screen or in a `FreezeDialog`
 client/e2e/      the browser tests (`*.spec.ts`): the built client on the real server. `server.ts`
                  is that instance, `seed.ts` what it holds, `helpers.ts` what every spec uses,
                  and `instance.ts` what they and `client/playwright.config.ts` agree on
@@ -126,12 +129,13 @@ tmp/             scratch, gitignored
    (`bg-surface-1`, `text-muted-foreground`), mapped in `client/src/app.css`;
    `tests/client-rules.test.ts` checks both. A state is a mark and a word, never a colour
    alone. Every screen works at 390 px without scrolling sideways. The server's types are
-   imported as types only (`client/src/lib/types.ts`). Several components of the UI library
-   take a text for HTML: give them `forceAsHtml={false}`, or a snippet where they have no such
-   prop, as for the label of a field, and ask questions only through `confirm`
-   (`client/src/lib/notices.ts`), which escapes. `{@html}` is only for the library's
-   icons and for `renderMarkdown` (`client/src/lib/markdown.ts`), which keeps HTML in the source
-   as text; `tests/markdown.test.ts` holds what it must stop. In development the server needs
+   imported as types only (`client/src/lib/types.ts`), and `src/graph.ts` is the only code of it
+   that is bundled, so it and what it imports must run in a browser. Several components of the UI
+   library take a text for HTML: give them `forceAsHtml={false}`, or a snippet where they have no
+   such prop, as for the label of a field, and ask questions only through `confirm`
+   (`client/src/lib/notices.ts`), which escapes. `{@html}` is only for the library's icons and
+   for `renderMarkdown` (`client/src/lib/markdown.ts`), which keeps HTML in the source as text;
+   `tests/markdown.test.ts` holds what it must stop. In development the server needs
    `PUBLIC_URL=http://localhost:21481`, see `README.md`.
 
 ## Before Making Changes

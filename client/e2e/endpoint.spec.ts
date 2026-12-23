@@ -120,7 +120,7 @@ test("every section shows what there is to know", async ({ page }) => {
 test("the banner says until when, for whom, why and through what", async ({ page }) => {
 	await signIn(page, "#/endpoints/acme-sales-deck");
 	await expect(banner(page)).toHaveText(
-		/^FROZEN until \w{3} \d+ \w{3} (\d{4} )?\d\d:\d\d, for Jana \(sales\): client demo\s+Do not deploy or restart it\.$/,
+		/^FROZEN until \w{3} \d+ \w{3} (\d{4} )?\d\d:\d\d, for Jana \(sales\): client demo\s+End freeze\s+Do not deploy or restart it\.$/,
 	);
 
 	// one that is frozen because the other needs it

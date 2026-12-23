@@ -6,17 +6,26 @@
 
 	interface Props {
 		title: string;
+		/** What the button shows that sends the form. */
+		submitLabel?: string;
 		/** Whether anything is lost when it is closed. */
 		isChanged: () => boolean;
 		/** Resolves to whether the dialog can be closed. It must not reject. */
 		onsave: () => Promise<boolean>;
-		/** What is wrong, when no field is there to show it. */
-		error: string | null;
+		/** What is wrong, when no field is there to show it. Left out by fields that show that too. */
+		error?: string | null;
 		/** The fields. */
 		children: Snippet;
 	}
 
-	let { title, isChanged, onsave, error, children }: Props = $props();
+	let {
+		title,
+		submitLabel = "Save",
+		isChanged,
+		onsave,
+		error = null,
+		children,
+	}: Props = $props();
 
 	const uid = $props.id();
 
@@ -102,7 +111,7 @@
 		/>
 		<Button disabled={isBusy} onclick={() => modal?.close()}>Cancel</Button>
 		<Button type="submit" form={`${uid}-form`} intent="primary" disabled={isBusy}>
-			{isBusy ? "Saving…" : "Save"}
+			{isBusy ? "Saving…" : submitLabel}
 		</Button>
 	{/snippet}
 </Modal>

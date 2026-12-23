@@ -7,7 +7,9 @@
 
 import type { Actor } from "../../../src/actor.ts";
 import type { AppliedCheck } from "../../../src/db/checks.ts";
+import type { Freeze } from "../../../src/db/freezes.ts";
 import type { LogEntry } from "../../../src/db/log.ts";
+import type { CoveringFreeze } from "../../../src/freeze-state.ts";
 import type { LogAction } from "../../../src/log-actions.ts";
 import type { ResolvedLifecycleState, ResolvedOptions } from "../../../src/options.ts";
 import type { AdapterDescription } from "../../../src/probe/adapters.ts";
@@ -19,6 +21,8 @@ import type { CatalogCounts, CatalogItem } from "../../../src/view.ts";
 export type { NewCheck } from "../../../src/db/checks.ts";
 /** The body of `PUT /api/endpoints/<id>`, and a link in it. */
 export type { EndpointLink, EndpointPatch } from "../../../src/db/endpoints.ts";
+/** The bodies of `POST /api/freezes` and of `PATCH /api/freezes/<id>`. */
+export type { FreezePatch, NewFreeze } from "../../../src/db/freezes.ts";
 export type { MetaValue } from "../../../src/db/metadata.ts";
 export type { Frozen } from "../../../src/freeze-state.ts";
 export type { Health } from "../../../src/graph.ts";
@@ -28,7 +32,15 @@ export type { AdapterField } from "../../../src/probe/types.ts";
 /** The body of `POST /api/endpoints`. */
 export type { AddRequest } from "../../../src/quick-add.ts";
 export type { ResponseTime } from "../../../src/stats.ts";
-export type { AdapterDescription, AddedItem, AppliedCheck, CatalogCounts, CatalogItem };
+export type {
+	AdapterDescription,
+	AddedItem,
+	AppliedCheck,
+	CatalogCounts,
+	CatalogItem,
+	CoveringFreeze,
+	Freeze,
+};
 
 /** `GET /api/endpoints`. */
 export interface CatalogAnswer {
@@ -41,6 +53,15 @@ export interface CatalogAnswer {
 export interface AddAnswer {
 	/** One for each item of the request, in their order. */
 	items: AddedItem[];
+}
+
+/** `GET /api/freezes`. */
+export interface FreezesAnswer {
+	/** By their start, as the upcoming ones. */
+	running: CoveringFreeze[];
+	upcoming: CoveringFreeze[];
+	/** Only the last ones, the one that ended last first. */
+	past: Freeze[];
 }
 
 /** `GET /api/tags`. */
