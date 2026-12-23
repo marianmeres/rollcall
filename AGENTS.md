@@ -9,7 +9,10 @@
 ## Project Structure
 
 ```
-src/index.ts     the only entry point (package.json "exports"); re-exports the modules
+src/index.ts     the package's entry point (package.json "exports"); re-exports the modules
+src/kit.ts       the other one, `./kit`: what a service imports to take part, which is its health
+                 answer and its reports. It imports nothing, and none of its reports may throw
+                 or take longer than its time limit; `docs/contract.md` is the same in words
 src/main.ts      the program: environment + config module → a running server; with
                  src/healthcheck.ts the only reader of `process.env`
 src/routes/      the HTTP routes; one is added only through `register` (registry.ts)
@@ -90,4 +93,6 @@ tmp/             scratch, gitignored
 ## Documentation Index
 
 - [README.md](./README.md) — human-facing docs
+- [docs/contract.md](./docs/contract.md) — how a service takes part: its health endpoint, the
+  reports, a deploy script that stops on a freeze, the kit
 - `docs/` — per-domain docs as they appear
