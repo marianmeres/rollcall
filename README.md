@@ -1,65 +1,81 @@
 # @marianmeres/rollcall
 
-## Install
+[![NPM](https://img.shields.io/npm/v/@marianmeres/rollcall)](https://www.npmjs.com/package/@marianmeres/rollcall)
+[![License](https://img.shields.io/npm/l/@marianmeres/rollcall)](LICENSE)
+
+A catalog of everything your team has deployed: APIs, web sites, apps, hosts, jobs. It knows where each
+one runs, who owns it, how to deploy it, what it depends on and whether it is up, and tells people when
+something is down and what the cause is. What must not be touched, for a demo for example, somebody can
+freeze: every deploy script and AI agent that asks is then told to stop. It has a web UI, a JSON API, and
+a log of who changed what.
+
+## Quick start
+
+On your own machine nothing has to be configured. You need Node 24.20 or 26.6 and newer.
 
 ```sh
-pnpm add @marianmeres/rollcall
+mkdir rollcall && cd rollcall
+npm init -y
+npm install @marianmeres/rollcall
+node node_modules/@marianmeres/rollcall/dist/main.js
 ```
 
-## Development
-
-Node LTS (`.node-version`), pnpm, Biome, `node:test`. The source is erasable-only
-TypeScript that Node runs directly; `dist/` is built only for publishing.
-
-| Command                             | Does                                                                 |
-| ----------------------------------- | -------------------------------------------------------------------- |
-| `pnpm install`                      | installs the dev tooling, and the client's                           |
-| `pnpm test` / `pnpm run test:watch` | `node --test` over `tests/**/*.test.ts`                              |
-| `pnpm run typecheck`                | `tsc --noEmit` over `src`, `tests` and `scripts`                     |
-| `pnpm run lint`                     | `biome check .` — format, lint and import order, read-only           |
-| `pnpm run check:client`             | `svelte-check` over `client`, and the format of its `.svelte` files  |
-| `pnpm run format`                   | fixes format, lint and import order, in `.svelte` files the format   |
-| `pnpm run hash-password`            | reads a password from standard input and prints its hash             |
-| `pnpm run dev:client`               | the web UI's dev server, see below                                   |
-| `pnpm run test:e2e`                 | builds the client and tests it in a browser, see below               |
-| `pnpm run ci`                       | typecheck + lint + test + `check:client` + `test:e2e`, what CI runs  |
-| `pnpm run build`                    | `tsc -p tsconfig.build.json` → `dist/`, then `build:client`          |
-| `pnpm run build:client`             | Vite: `client/` → `dist/client/`                                     |
-| `pnpm run smoke:npm`                | packs the package, installs it elsewhere and uses it; needs npm      |
-| `pnpm run smoke:image`              | builds the image and uses a container of it; needs Docker            |
-| `sh scripts/build-image.sh [tag]`   | builds `dist/` and the image `rollcall:<tag>`, by default `dev`      |
-| `pnpm run version:check`            | whether the client has the package's version                         |
-| `pnpm run version:sync`             | gives it to the client; a release does this by itself                |
-| `pnpm run release`                  | `ci`, then bump, commit, tag, push (`@marianmeres/release` via npx)  |
-| `pnpm run rp` / `pnpm run rpm`      | patch / minor release: `ci`, bump, tag, build and publish, then push |
-
-The web UI in `client/` is a Svelte app, which the server serves from `dist/client/`. To work
-on it, run its dev server next to the program:
+Open http://127.0.0.1:21480 and add your first endpoint. rollcall is now open to you alone, because it
+listens on this machine only, and it forgets everything when you stop it. To keep the catalog, give it a
+directory:
 
 ```sh
-PUBLIC_URL=http://localhost:21481 node src/main.ts
-pnpm run dev:client   # in another terminal, then open http://localhost:21481
+ROLLCALL_DATA_DIR=./data node node_modules/@marianmeres/rollcall/dist/main.js
 ```
 
-The dev server passes what it does not have on to port 21480, the program's default.
-`PUBLIC_URL` has to be the dev server's address, because signing in is refused from any other
-origin.
+### The same with Docker
 
-The browser tests in `client/e2e/` need a browser, once per version of the test runner:
+Put a [version](https://github.com/marianmeres/rollcall/releases) in the place of `VERSION`. The catalog
+is kept in the volume `rollcall-data`.
 
 ```sh
-pnpm --filter ./client exec playwright install chromium
+docker run --rm -p 127.0.0.1:21480:21489 -e ROLLCALL_AUTH=none \
+	-v rollcall-data:/data ghcr.io/marianmeres/rollcall:VERSION
 ```
 
-They start a server of their own, filled with examples, on a free port, and look at every screen
-in a desktop and a phone size. The pictures they take are in `tmp/screens/`. To run one file, or
-the tests with some words in their name:
+Then open http://127.0.0.1:21480. With `ROLLCALL_AUTH=none` everyone who reaches rollcall may do
+everything, which is fine here: the port is open to this machine only.
 
-```sh
-pnpm run test:e2e sign-in
-pnpm run test:e2e -g "six links" --project phone
-```
+### For a team
+
+People sign in with a password, and scripts with a token. [Deploying rollcall](./docs/deploy.md) goes
+through it, from the first start to the backups.
+
+## Documents
+
+| Document                                  | What is in it                                                                 |
+| ----------------------------------------- | ----------------------------------------------------------------------------- |
+| [Configuration](./docs/configuration.md)  | Every option and environment variable, people and passwords, messages, themes |
+| [Deploying](./docs/deploy.md)             | Docker Compose, the reverse proxy, backups and how to restore one, upgrades   |
+| [Scripts and AI agents](./docs/agents.md) | Ask before a deploy, report it, stop on a freeze, read the whole catalog      |
+| [The contract](./docs/contract.md)        | How a service takes part: its health endpoint, its reports, the kit for Node  |
+| [The HTTP API](./docs/api.md)             | Every route with an example, the errors, the rights, the actions of the log   |
+| [Security](./docs/security.md)            | The rules that rollcall keeps, and what they do not cover                     |
+
+A running rollcall also has a page for agents about itself, at `/api/guide.md`.
+
+## Security in short
+
+- Without people configured, only the machine that rollcall runs on can reach it, unless you say
+  otherwise.
+- All people have the same rights. An agent has fewer: it cannot end a freeze or delete an endpoint.
+- Everyone who signs in reads everything, and the log keeps every value. **Never put a secret into the
+  catalog**: write where it is kept.
+- A health check makes requests from inside your network, to any address that somebody with write access
+  chooses. `ROLLCALL_PROBE_TARGETS=public` keeps it to public ones.
+- rollcall never deploys, restarts or stops anything. A freeze is an answer to those who ask.
+
+[The security notes](./docs/security.md) have the rest, with the known limits.
+
+## Working on rollcall
+
+[AGENTS.md](./AGENTS.md) is for people and for AI agents: the commands, the layout and the conventions.
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](LICENSE)

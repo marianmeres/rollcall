@@ -6,6 +6,65 @@
   The web UI: Svelte 5, Vite, Tailwind 4, `@marianmeres/stuic`.
 - **Install**: `pnpm install` | **Test**: `pnpm test` | **Check all**: `pnpm run ci` |
   **Build**: `pnpm run build`
+- **What it is for**: [README.md](./README.md). This file is for whoever works on it.
+
+## Commands
+
+The source is erasable-only TypeScript that Node runs directly; `dist/` is built only for
+publishing.
+
+| Command                             | Does                                                                 |
+| ----------------------------------- | -------------------------------------------------------------------- |
+| `pnpm install`                      | installs the dev tooling, and the client's                           |
+| `pnpm test` / `pnpm run test:watch` | `node --test` over `tests/**/*.test.ts`                              |
+| `pnpm run typecheck`                | `tsc --noEmit` over `src`, `tests` and `scripts`                     |
+| `pnpm run lint`                     | `biome check .` — format, lint and import order, read-only           |
+| `pnpm run check:client`             | `svelte-check` over `client`, and the format of its `.svelte` files  |
+| `pnpm run format`                   | fixes format, lint and import order, in `.svelte` files the format   |
+| `pnpm run hash-password`            | reads a password from standard input and prints its hash             |
+| `pnpm run dev:client`               | the web UI's dev server, see below                                   |
+| `pnpm run test:e2e`                 | builds the client and tests it in a browser, see below               |
+| `pnpm run ci`                       | typecheck + lint + test + `check:client` + `test:e2e`, what CI runs  |
+| `pnpm run build`                    | `tsc -p tsconfig.build.json` → `dist/`, then `build:client`          |
+| `pnpm run build:client`             | Vite: `client/` → `dist/client/`                                     |
+| `pnpm run smoke:npm`                | packs the package, installs it elsewhere and uses it; needs npm      |
+| `pnpm run smoke:image`              | builds the image and uses a container of it; needs Docker            |
+| `sh scripts/build-image.sh [tag]`   | builds `dist/` and the image `rollcall:<tag>`, by default `dev`      |
+| `pnpm run version:check`            | whether the client has the package's version                         |
+| `pnpm run version:sync`             | gives it to the client; a release does this by itself                |
+| `pnpm run release`                  | `ci`, then bump, commit, tag, push (`@marianmeres/release` via npx)  |
+| `pnpm run rp` / `pnpm run rpm`      | patch / minor release: `ci`, bump, tag, build and publish, then push |
+
+### The web UI in development
+
+The web UI in `client/` is a Svelte app, which the server serves from `dist/client/`. To work
+on it, run its dev server next to the program:
+
+```sh
+PUBLIC_URL=http://localhost:21481 node src/main.ts
+pnpm run dev:client   # in another terminal, then open http://localhost:21481
+```
+
+The dev server passes what it does not have on to port 21480, the program's default.
+`PUBLIC_URL` has to be the dev server's address, because signing in is refused from any other
+origin.
+
+### The browser tests
+
+The ones in `client/e2e/` need a browser, once per version of the test runner:
+
+```sh
+pnpm --filter ./client exec playwright install chromium
+```
+
+They start a server of their own, filled with examples, on a free port, and look at every screen
+in a desktop and a phone size. The pictures they take are in `tmp/screens/`. To run one file, or
+the tests with some words in their name:
+
+```sh
+pnpm run test:e2e sign-in
+pnpm run test:e2e -g "six links" --project phone
+```
 
 ## Project Structure
 
@@ -107,7 +166,8 @@ Dockerfile, docker-compose.yaml, .env.example
 examples/        a config module as a deployment has one; the image's smoke test runs with it
 dist/            `tsc -p tsconfig.build.json` output, and the client's build in `dist/client/`;
                  gitignored; published
-docs/            longer-form docs, per domain when they appear; published as well
+docs/            the documents for those who use it; published as well, so nothing of a plan or
+                 of a single deployment belongs there
 tmp/             scratch, gitignored
 ```
 
@@ -129,7 +189,7 @@ tmp/             scratch, gitignored
 4. **Tests** — `node:test` + `node:assert/strict`; one `*.test.ts` per module under `tests/`.
    `.env` is loaded if present (`--env-file-if-exists`), see `.env.example`.
    What only a browser can show is a spec in `client/e2e/`, run by `pnpm run test:e2e`, which
-   `ci` ends with (`README.md` has how to install the browser). A spec imports `test` from
+   `ci` ends with (see [the browser tests](#the-browser-tests)). A spec imports `test` from
    `helpers.ts`, so that an error on the page fails it, and starts with `signIn(page)`. Each
    screen has one, which runs in the desktop and the phone project and calls
    `expectReadable`, `expectNoSidewaysScroll` and `shot`. All specs share one instance and
@@ -161,17 +221,85 @@ tmp/             scratch, gitignored
    (`client/src/lib/notices.ts`), which escapes. `{@html}` is only for the library's icons and
    for `renderMarkdown` (`client/src/lib/markdown.ts`), which keeps HTML in the source as text;
    `tests/markdown.test.ts` holds what it must stop. In development the server needs
-   `PUBLIC_URL=http://localhost:21481`, see `README.md`.
+   `PUBLIC_URL=http://localhost:21481`, see
+   [the web UI in development](#the-web-ui-in-development).
+7. **Public repository** — no committed file and no commit message names a private package or
+   project. `tests/public-clean.test.ts` checks the scoped names, and its list grows only with a
+   dependency that is public.
+8. **Settings and output** — `process.env` is read only in `src/main.ts` and `src/healthcheck.ts`;
+   everything else takes options. Output goes through `options.logger`, and `console` is only for
+   those two files and `src/cli/`.
+9. **Database** — a change and its log row are one transaction. No request is awaited inside a
+   transaction, and an event goes on the bus after the commit. One process has the database, so
+   what is in memory (the bus, the limits, the search index) needs no other place.
+10. **Time and network** — code takes `now`, `timers`, `fetch` and `lookup` from the options. No
+    test waits in real time, reaches the network, or binds a fixed port: a server that a test or a
+    script starts asks the system for a free one. The program itself has 21480, the dev server
+    21481 and the image 21489.
+11. **Dependencies** — the ones of the ecosystem first (`@marianmeres/*`), after reading their own
+    documents in `node_modules/`. A new one needs a reason, and in the client it is a
+    `devDependency`, because it is bundled.
+
+## The Route Manifest
+
+`register` (`src/routes/registry.ts`) adds a route to the app and to the manifest at once: method,
+path, who may call it (`needs`), the size limit of its body, a summary and a sample request. These
+tests walk the manifest, so a new route is covered by them without a change:
+
+| Test                   | What it holds                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| `tests/rights.test.ts` | Everyone who may not call the route is refused, and with the right code                               |
+| `tests/logged.test.ts` | The sample of each route that is no `GET` leaves a log row in the caller's name, unless `logs: false` |
+| `tests/guide.test.ts`  | The guide for agents has a command that sends the sample                                              |
+| `tests/docs.test.ts`   | `docs/api.md` has the route, with its rights and with an example that works                           |
+
+A sample has to work on the app that `tests/fixture.ts` fills. What it needs there goes into that file.
+
+## How to Add
+
+**A route** — `register(app, ctx, def, handler)` in a file of `src/routes/`, and a new file is called
+in `src/rollcall.ts`. The handler returns an object, and throws the errors of `src/errors.ts`. Then a
+section in `docs/api.md`: the heading `` #### `METHOD /path` ``, a line that begins with "Needs", an
+`http` block with a request to the seeded app, and a `json` block with the answer.
+
+**A migration** — a new `migrate.addVersion` at the end of `src/db/migrations.ts`, with a version
+above the highest one. Never edit one that is there, and never add one below: the database stores only
+the version it has, so it would not run. `tests/db-open.test.ts` has how it is opened.
+
+**An adapter** — a file or a constant in `src/probe/adapters.ts`, added to `BUILT_IN`, and its name to
+`RESERVED_ADAPTER_NAMES` in `src/options.ts`. It makes requests only with the `probe` it is given.
+`fields` is enough for its form in the UI. Tests go into `tests/adapters.test.ts`, and a row into the
+table of `docs/api.md`.
+
+**A log action** — an entry in `LOG_ACTIONS` (`src/log-actions.ts`) and an `appendLog` call with
+`action:` as a literal and as the first key, in the transaction of the change.
+`tests/log-actions.test.ts` compares the two. When it keeps the values before and after in a new way,
+`client/src/lib/log-details.ts` needs a case. Then a row in `docs/api.md`.
+
+**A screen** — its name in `Screen` and its address in the router, both in `client/src/lib/routes.ts`;
+a file in `client/src/screens/`; in `client/src/App.svelte` its title, its branch and, when it belongs
+into the header, its link, with a look at `collapseThreshold`. The address goes into
+`tests/client-routes.test.ts`, and the screen gets a spec in `client/e2e/`.
+
+**An option** — its type, its default and its check in `src/options.ts`, and a row in
+`docs/configuration.md`. With an environment variable also its name in `ENV_VARS` and its reading in
+`src/env.ts`, and a line in `.env.example`.
 
 ## Before Making Changes
 
 - [ ] Check existing patterns in similar files
 - [ ] Add or extend a test in `tests/`, then run `pnpm run ci`
-- [ ] Keep this file and `README.md` in step with the code
+- [ ] Keep this file and the documents in step with the code. `tests/docs.test.ts` finds a route, an
+      option, a log action or an error code that is missing there, and a link that leads nowhere
 
 ## Documentation Index
 
-- [README.md](./README.md) — human-facing docs
+- [README.md](./README.md) — what it is, the quick start
+- [docs/configuration.md](./docs/configuration.md) — every option and environment variable, the
+  config module, people, messages, themes
+- [docs/deploy.md](./docs/deploy.md) — the image, compose, the reverse proxy, backups, upgrades
+- [docs/agents.md](./docs/agents.md) — for who wires a deploy script or an AI agent
 - [docs/contract.md](./docs/contract.md) — how a service takes part: its health endpoint, the
   reports, a deploy script that stops on a freeze, the kit
-- `docs/` — per-domain docs as they appear
+- [docs/api.md](./docs/api.md) — every route, the errors, the rights, the log actions
+- [docs/security.md](./docs/security.md) — the rules that must not regress, and the known limits
