@@ -21,7 +21,9 @@ src/probe/       health checks: a request goes out only through `createProbe` (f
                  an adapter (adapters.ts) decides what passes, and runs only through `runCheck`;
                  scheduler.ts runs what is due, and never holds a transaction open for a request
 src/health.ts    what the checks found: each endpoint's own state, every result and every change
-src/view.ts      the catalog as it is read; every route that shows endpoints builds on it
+src/stats.ts     uptime and response times; pure, over the stored changes and results
+src/view.ts      the catalog as it is read, with effective health, flags and counts; every
+                 route that shows endpoints builds on it
 src/freeze-state.ts
                  what is frozen at a moment and through what; pure, over freezes and graph
 src/script-events.ts

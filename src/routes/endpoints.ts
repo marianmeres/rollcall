@@ -15,7 +15,9 @@ import {
 	upsertEndpoint,
 } from "../db/endpoints.ts";
 import { queryLog } from "../db/log.ts";
+import { changesAfter, newestChanges, type PastChange, samplesAfter } from "../health.ts";
 import { type AddRequest, addEndpoints } from "../quick-add.ts";
+import { DAY_MS, type ResponseTime, responseTimes, uptime } from "../stats.ts";
 import { buildView } from "../view.ts";
 import { DEFAULT_BODY_LIMIT } from "./body.ts";
 import { register } from "./registry.ts";
@@ -25,6 +27,9 @@ const ENDPOINT_BODY_LIMIT = 256 * 1024;
 
 /** How many log rows are shown with an endpoint. */
 const RECENT_LOG_ROWS = 20;
+
+/** How many changes of state are shown with an endpoint. */
+const RECENT_CHANGES = 20;
 
 export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 	const { db, now } = ctx;
@@ -37,13 +42,14 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 			path: "/api/endpoints",
 			needs: "read",
 			summary:
-				"Every endpoint with its fields, metadata, dependencies, check, flags and " +
-				"whether it is frozen",
+				"Every endpoint with its fields, metadata, dependencies, check, health, " +
+				"flags and whether it is frozen, and how many are down, impaired, frozen " +
+				"or lack something",
 		},
-		async () => ({
-			items: (await buildView(ctx)).items,
-			generatedAt: new Date(now()).toISOString(),
-		}),
+		async () => {
+			const { items, counts } = await buildView(ctx);
+			return { items, counts, generatedAt: new Date(now()).toISOString() };
+		},
 	);
 
 	register(
@@ -53,7 +59,9 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 			method: "GET",
 			path: "/api/endpoints/[id]",
 			needs: "read",
-			summary: "One endpoint, with what breaks without it and its newest log rows",
+			summary:
+				"One endpoint, with what breaks without it, its uptime (0 to 1) and " +
+				"response times, and its newest state changes and log rows",
 			sample: { params: { id: "acme-demo-api" } },
 		},
 		async (_req, _info, c) => {
@@ -62,7 +70,12 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 			const item = items.find((item) => item.id === id);
 			if (!item) throw unknownEndpoint(id);
 			const log = await queryLog(db, { endpoint: id, limit: RECENT_LOG_ROWS });
-			return { ...item, breaks: [...graph.requiredBy(id)], recentLog: log.items };
+			return {
+				...item,
+				breaks: [...graph.requiredBy(id)],
+				stats: await readStats(ctx, id),
+				recentLog: log.items,
+			};
 		},
 	);
 
@@ -156,4 +169,30 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 		},
 		async () => ({ items: await listTags(db) }),
 	);
+}
+
+interface EndpointStats {
+	/** The share of the last 24 hours, 7 days and 30 days it was up, or `null`. */
+	uptime: Record<"day" | "week" | "month", number | null>;
+	/** Of the last 24 hours, oldest first. */
+	responseTimes: ResponseTime[];
+	/** Newest first. */
+	changes: PastChange[];
+}
+
+async function readStats(
+	{ db, now }: Pick<AppContext, "db" | "now">,
+	id: string,
+): Promise<EndpointStats> {
+	const to = now();
+	const newest = await newestChanges(db, id, RECENT_CHANGES);
+	const month = await changesAfter(db, id, to - 30 * DAY_MS);
+	const stateAtStart = month[0]?.from ?? newest[0]?.to ?? "unknown";
+	const lastDays = (days: number) =>
+		uptime(month, stateAtStart, to - days * DAY_MS, to);
+	return {
+		uptime: { day: lastDays(1), week: lastDays(7), month: lastDays(30) },
+		responseTimes: responseTimes(await samplesAfter(db, id, to - DAY_MS), to),
+		changes: newest,
+	};
 }

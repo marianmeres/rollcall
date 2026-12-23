@@ -63,6 +63,9 @@ export interface HealthChange {
 	message: string | null;
 }
 
+/** A change as it is kept. */
+export type PastChange = Omit<HealthChange, "endpointId"> & { at: string };
+
 /** What a run of a check gives to be recorded. */
 export type NewSample = Omit<Sample, "at"> & { flags: string[] };
 
@@ -89,6 +92,61 @@ export async function getCheckState(
 	);
 	return rows[0] ? toCheckState(rows[0]) : null;
 }
+
+/** What is known about every endpoint that has a check, by id. */
+export async function listCheckStates(db: Driver): Promise<Map<string, CheckState>> {
+	// a check that was just removed can still have its state for a moment
+	const { rows } = await db.query(
+		sql`select s.* from check_state s
+			join check_config c on c.endpoint_id = s.endpoint_id
+			order by s.endpoint_id`,
+	);
+	return new Map(rows.map((row) => [row.endpoint_id as string, toCheckState(row)]));
+}
+
+/** The results of an endpoint after a moment, oldest first. */
+export async function samplesAfter(
+	db: Driver,
+	endpointId: string,
+	time: number,
+): Promise<Sample[]> {
+	const { rows } = await db.query<Sample>(
+		sql`select at, ok, status, ms, message from sample
+			where endpoint_id = ${endpointId} and at > ${iso(time)}
+			order by at, rowid`,
+	);
+	return rows.map((row) => ({ ...row, ok: Boolean(row.ok) }));
+}
+
+/** The changes of state of an endpoint after a moment, oldest first. */
+export async function changesAfter(
+	db: Driver,
+	endpointId: string,
+	time: number,
+): Promise<PastChange[]> {
+	const { rows } = await db.query<PastChange>(
+		sql`select ${CHANGE_COLUMNS} from health_change
+			where endpoint_id = ${endpointId} and at > ${iso(time)}
+			order by at, rowid`,
+	);
+	return rows;
+}
+
+/** The last changes of state of an endpoint, newest first. */
+export async function newestChanges(
+	db: Driver,
+	endpointId: string,
+	limit: number,
+): Promise<PastChange[]> {
+	const { rows } = await db.query<PastChange>(
+		sql`select ${CHANGE_COLUMNS} from health_change
+			where endpoint_id = ${endpointId}
+			order by at desc, rowid desc limit ${limit}`,
+	);
+	return rows;
+}
+
+const CHANGE_COLUMNS = sql`at, from_state as "from", to_state as "to", message`;
 
 /** The endpoints whose check is due, the one that waits longest first. */
 export async function listDue(db: Driver, time: number): Promise<string[]> {

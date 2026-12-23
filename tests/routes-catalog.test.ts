@@ -421,7 +421,7 @@ describe("GET /api/endpoints", () => {
 
 		const { status, json } = await get("/api/endpoints");
 		assert.equal(status, 200);
-		assert.deepEqual(Object.keys(json), ["items", "generatedAt"]);
+		assert.deepEqual(Object.keys(json), ["items", "counts", "generatedAt"]);
 		assert.equal(json.generatedAt, new Date(START + 1000).toISOString());
 		const [db, shop, ...rest] = json.items;
 		assert.deepEqual(rest, []);
@@ -443,8 +443,16 @@ describe("GET /api/endpoints", () => {
 			neededBy: [edge],
 			inCycle: false,
 			check: null,
+			health: {
+				state: "none",
+				own: "none",
+				since: null,
+				rootCauses: [],
+				last: null,
+				flags: [],
+			},
 			frozen: null,
-			flags: { notTriaged: true, noOwner: true },
+			flags: { zombie: false, notTriaged: true, noOwner: true },
 		});
 		assert.equal(shop.id, "shop");
 		assert.equal(shop.meta.region.value, "eu-1");
@@ -454,7 +462,11 @@ describe("GET /api/endpoints", () => {
 			"Petr@example.com": "petr@example.com",
 		});
 		assert.deepEqual(shop.dependsOn, [edge]);
-		assert.deepEqual(shop.flags, { notTriaged: false, noOwner: false });
+		assert.deepEqual(shop.flags, {
+			zombie: false,
+			notTriaged: false,
+			noOwner: false,
+		});
 	});
 
 	test("one owner list is enough to have an owner", async () => {
@@ -486,7 +498,7 @@ describe("GET /api/endpoints/[id]", () => {
 		await put("api/dependencies/db", {});
 		await put("stats/dependencies/db", { required: false });
 
-		const { breaks, recentLog, ...item } = await read("db");
+		const { breaks, stats: _, recentLog, ...item } = await read("db");
 		assert.deepEqual(breaks, ["api", "ui", "deck"]);
 		assert.deepEqual(
 			recentLog.map((row: LogEntry) => row.action),
