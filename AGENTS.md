@@ -15,6 +15,9 @@ src/main.ts      the program: environment + config module → a running server; 
 src/routes/      the HTTP routes; one is added only through `register` (registry.ts)
 src/auth/        password hashes, the session cookie, agents' tokens, and the guards that
                  run before a route: who calls, from which site, and whether they may
+src/db/          the tables: every write checks its input and logs itself in one transaction
+src/view.ts      the catalog as it is read; every route that shows endpoints builds on it
+src/quick-add.ts many endpoints at once, from pasted URLs and names
 src/cli/         commands a person runs, such as `pnpm run hash-password`
 src/             library source, run by Node straight from `.ts`
 tests/           `node:test` suites (`*.test.ts`), import from `../src/*.ts`, never from dist

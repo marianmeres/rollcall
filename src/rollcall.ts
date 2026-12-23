@@ -18,8 +18,11 @@ import { openDatabase } from "./db/open.ts";
 import { type ResolvedOptions, type RollcallOptions, resolveOptions } from "./options.ts";
 import { registerAgentRoutes } from "./routes/agents.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
+import { registerDependencyRoutes } from "./routes/dependencies.ts";
+import { registerEndpointRoutes } from "./routes/endpoints.ts";
 import { errorHandler } from "./routes/errors.ts";
 import { registerHealthRoute } from "./routes/health.ts";
+import { registerMetadataRoutes } from "./routes/metadata.ts";
 
 export interface Rollcall {
 	/** The request handler: `app(request, info)` answers without a server. */
@@ -78,6 +81,9 @@ export async function buildRollcall(
 	registerHealthRoute(app, ctx);
 	registerAuthRoutes(app, ctx);
 	registerAgentRoutes(app, ctx);
+	registerEndpointRoutes(app, ctx);
+	registerMetadataRoutes(app, ctx);
+	registerDependencyRoutes(app, ctx);
 
 	const stop = async (): Promise<void> => {
 		for (const fn of onClose.reverse()) {

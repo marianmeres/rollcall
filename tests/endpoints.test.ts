@@ -472,6 +472,45 @@ test("a value of the wrong type is refused with the name of its field", async ()
 	}
 });
 
+describe("a key that is no field", () => {
+	const FIELDS = [
+		...["name", "url", "kind", "lifecycle", "group", "tags", "appOwners"],
+		...["deployOwners", "hosting", "links", "notes"],
+	];
+
+	test("is refused with the names of the fields, and nothing is written", async () => {
+		for (const field of [
+			"owner",
+			"Name",
+			"id",
+			"createdAt",
+			"toString",
+			"__proto__",
+		]) {
+			const patch = JSON.parse(`{ "name": "Shop", "${field}": null }`);
+			await refuses(patch, "unknown_field", { field, allowed: FIELDS });
+		}
+		await assert.rejects(putAny("shop", { owner: "anna" }), /group, tags, appOwners/);
+	});
+
+	test("the message names the route when the field is set by another one", async () => {
+		const routes = {
+			meta: "meta",
+			agentMeta: "agent-meta",
+			check: "check",
+			dependencies: "dependencies",
+		};
+		for (const [field, path] of Object.entries(routes)) {
+			await assert.rejects(putAny("shop", { [field]: {} }), (e: ApiError) => {
+				assert.equal(e.code, "unknown_field");
+				const route = `PUT /api/endpoints/[id]/${path}`;
+				assert.equal(e.message, `${field} is not set here, but with ${route}`);
+				return true;
+			});
+		}
+	});
+});
+
 describe("reading", () => {
 	test("an id that is not there gives null", async () => {
 		assert.equal(await getEndpoint(db, "nope"), null);

@@ -17,7 +17,7 @@ import {
 	update,
 } from "@marianmeres/sqlkit";
 import type { Actor } from "../actor.ts";
-import { conflict, invalid, notFound } from "../errors.ts";
+import { type ApiError, conflict, invalid, notFound } from "../errors.ts";
 import { parseUrl, urlKey } from "../url.ts";
 import { diffFields } from "./diff.ts";
 import { appendLog } from "./log.ts";
@@ -77,6 +77,14 @@ export interface CatalogContext {
 	lifecycleStates: readonly { readonly name: string }[];
 }
 
+/** What a caller may take for a field, and the route that sets it. */
+const SET_ELSEWHERE: Readonly<Record<string, string>> = {
+	meta: "PUT /api/endpoints/[id]/meta",
+	agentMeta: "PUT /api/endpoints/[id]/agent-meta",
+	check: "PUT /api/endpoints/[id]/check",
+	dependencies: "PUT /api/endpoints/[id]/dependencies",
+};
+
 const ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const MAX_TAGS = 20;
 const MAX_TAG_LENGTH = 40;
@@ -95,6 +103,25 @@ export function validateId(id: string): void {
 			"An id is 1 to 64 lower-case letters, digits, dots, underscores and dashes, " +
 				"and starts with a letter or a digit",
 			{ field: "id" },
+		);
+	}
+}
+
+/**
+ * Refuses a field an endpoint does not have, so that a misspelled one is not lost silently.
+ *
+ * @throws {ApiError} `unknown_field`, whose message names the route that sets it, if any.
+ */
+export function checkFieldNames(fields: object): void {
+	for (const field of Object.keys(fields)) {
+		if ((FIELDS as readonly string[]).includes(field)) continue;
+		const route = Object.hasOwn(SET_ELSEWHERE, field) ? SET_ELSEWHERE[field] : null;
+		throw invalid(
+			"unknown_field",
+			route
+				? `${field} is not set here, but with ${route}`
+				: `${field} is not one of the fields: ${FIELDS.join(", ")}`,
+			{ field, allowed: FIELDS },
 		);
 	}
 }
@@ -130,8 +157,8 @@ export function normalizeTags(tags: string[]): string[] {
  * A write that changes nothing writes nothing, neither the endpoint nor the log.
  *
  * @returns the endpoint as it is now, and the names of the fields that were set or changed.
- * @throws {ApiError} for a value that breaks a rule, and `url_in_use` when a new endpoint
- *   has the URL of another one.
+ * @throws {ApiError} for a value that breaks a rule, `unknown_field` for a key that is no
+ *   field, and `url_in_use` when a new endpoint has the URL of another one.
  */
 export async function upsertEndpoint(
 	db: Driver,
@@ -213,10 +240,13 @@ export async function getEndpoint(db: Driver, id: string): Promise<Endpoint | nu
  */
 export async function requireEndpoint(db: Driver, id: string): Promise<Endpoint> {
 	const endpoint = await getEndpoint(db, id);
-	if (!endpoint) {
-		throw notFound("unknown_endpoint", `There is no endpoint ${id}`, { id });
-	}
+	if (!endpoint) throw unknownEndpoint(id);
 	return endpoint;
+}
+
+/** 404: the catalog has no endpoint with this id. */
+export function unknownEndpoint(id: string): ApiError {
+	return notFound("unknown_endpoint", `There is no endpoint ${id}`, { id });
 }
 
 /** Every endpoint, by id. */
@@ -349,6 +379,7 @@ function toEndpoint(row: Row): Endpoint {
  * types are checked too.
  */
 function checkPatch(ctx: CatalogContext, patch: EndpointPatch): Partial<Fields> {
+	checkFieldNames(patch);
 	const out: Partial<Fields> = {};
 	if (patch.name !== undefined) out.name = line(patch.name, "name");
 	if (patch.url !== undefined) out.url = checkUrl(patch.url);
