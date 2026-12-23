@@ -34,7 +34,10 @@ export type BusEvents = {
 	};
 	/** A script goes ahead on a frozen endpoint, with a reason. */
 	"freeze.override": FrozenEndpoint & { type: "deploy" | "shutdown"; reason: string };
-	/** A frozen endpoint was started, and nobody had announced a deploy. */
+	/**
+	 * A frozen endpoint was started, and nobody had announced a deploy. The actor is the one
+	 * who reported the start, or `health check` when only a check gave it away.
+	 */
 	"freeze.violation": FrozenEndpoint;
 };
 

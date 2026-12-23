@@ -13,7 +13,7 @@ import { HEALTH_CHECK } from "../actor.ts";
 import type { AppContext } from "../context.ts";
 import { type AppliedCheck, applyDefaults, getCheck } from "../db/checks.ts";
 import { getEndpoint, requireEndpoint } from "../db/endpoints.ts";
-import { setMetadata } from "../db/metadata.ts";
+import { getMetadata, setMetadata } from "../db/metadata.ts";
 import { ApiError, conflict } from "../errors.ts";
 import {
 	type CheckState,
@@ -23,6 +23,7 @@ import {
 	recordResult,
 	restartState,
 } from "../health.ts";
+import { type ReadChanges, recordRestart } from "../script-events.ts";
 import type { TimerHandle } from "../time.ts";
 import { resolveAdapters, runCheck } from "./adapters.ts";
 import { createProbe } from "./fetch.ts";
@@ -139,15 +140,19 @@ export function createScheduler(ctx: Omit<AppContext, "scheduler">): Scheduler {
 		const recorded = await db.transaction(async (tx) => {
 			if (!isSame(await readTarget(tx, id), target)) return null;
 			const time = now();
-			await keepDeclared(tx, id, time, result.declared);
+			const read = await keepDeclared(tx, id, time, result.declared);
+			const { graceSec } = options.freeze;
+			const violation = await recordRestart(tx, time, id, read, graceSec);
 			const { ok, status, elapsedMs: ms, message, flags } = result;
 			const found = { ok, status, ms, message, flags };
-			return await recordResult(tx, time, id, target.check, found);
+			const kept = await recordResult(tx, time, id, target.check, found);
+			return { ...kept, violation };
 		});
 		if (!recorded) return null;
 
-		const { state, change } = recorded;
+		const { state, change, violation } = recorded;
 		if (change) bus.publish("health.changed", change);
+		if (violation) bus.publish("freeze.violation", violation);
 		return { result, state };
 	}
 
@@ -172,20 +177,29 @@ export function createScheduler(ctx: Omit<AppContext, "scheduler">): Scheduler {
 	/**
 	 * Puts what the check read into the agents' metadata. Values that are refused there are
 	 * lost, and the result is kept all the same.
+	 *
+	 * @returns what is another value now than before.
 	 */
 	async function keepDeclared(
 		tx: Driver,
 		id: string,
 		time: number,
 		declared: Record<string, string>,
-	): Promise<void> {
+	): Promise<ReadChanges> {
+		const { agentMeta } = await getMetadata(tx, id);
+		const changes: ReadChanges = {};
 		try {
 			const at = { now: () => time };
-			await setMetadata(tx, at, HEALTH_CHECK, id, "agents", declared);
+			const actor = HEALTH_CHECK;
+			for (const key of await setMetadata(tx, at, actor, id, "agents", declared)) {
+				const before = agentMeta[key]?.value ?? null;
+				changes[key] = { before, after: declared[key] ?? null };
+			}
 		} catch (e) {
 			if (!(e instanceof ApiError)) throw e;
 			logger.warn(`what the check of ${id} read is not kept: ${e.message}`);
 		}
+		return changes;
 	}
 
 	async function runDue(): Promise<void> {

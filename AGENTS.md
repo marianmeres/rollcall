@@ -28,7 +28,7 @@ src/freeze-state.ts
                  what is frozen at a moment and through what; pure, over freezes and graph
 src/script-events.ts
                  what a deploy script asks and reports: the guard, the events, and what a
-                 freeze makes of them
+                 freeze makes of them; also a restart that only a health check gave away
 src/log-actions.ts
                  every action the log can hold; an `appendLog` call needs its entry here
 src/quick-add.ts many endpoints at once, from pasted URLs and names

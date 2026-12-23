@@ -2,14 +2,16 @@
  * What a deploy script or an app asks before it touches an endpoint, and what it reports.
  *
  * rollcall cannot stop a deploy. It refuses the announcement of one on a frozen endpoint, so
- * that a script which stops on a failed call stops, and it records what happened anyway.
+ * that a script which stops on a failed call stops, and it records what happened anyway,
+ * also when only a health check gives it away.
  *
  * @module
  */
 
 import { type Driver, insert, sql } from "@marianmeres/sqlkit";
 import { uuidv7 } from "@marianmeres/uid";
-import type { Actor } from "./actor.ts";
+import { type Actor, HEALTH_CHECK } from "./actor.ts";
+import type { BusEvents } from "./bus.ts";
 import type { AppContext } from "./context.ts";
 import { listEdges } from "./db/dependencies.ts";
 import { type Endpoint, listEndpoints, unknownEndpoint } from "./db/endpoints.ts";
@@ -59,6 +61,12 @@ type CheckedEvent = Record<Exclude<(typeof FIELDS)[number], "type">, string | nu
 /** Of the note and of the reason for an override. */
 const MAX_TEXT_LENGTH = 500;
 
+/** The keys of the agents' metadata that have another value after a restart or a deploy. */
+const RESTART_KEYS = ["bootTime", "version", "commit"] as const;
+
+/** What a check changed in the agents' metadata. `null` stands for no value. */
+export type ReadChanges = Record<string, { before: string | null; after: string | null }>;
+
 /**
  * "May I touch this?" Writes nothing and logs nothing.
  *
@@ -101,22 +109,7 @@ export async function reportEvent(
 			? await decideFrozen(tx, ctx.options.freeze.graceSec, endpointId, event, time)
 			: "accepted";
 
-		await tx.query(
-			insert("script_event", {
-				id: uuidv7(time),
-				endpoint_id: endpointId,
-				type: event.type,
-				at,
-				actor_kind: actor.kind,
-				actor: actor.name,
-				version: event.version,
-				commit_hash: event.commit,
-				note: event.note,
-				outcome,
-				freeze_id: frozen ? longest(frozen).freezeId : null,
-				override_reason: outcome === "override" ? event.override : null,
-			}),
-		);
+		await saveEvent(tx, time, actor, endpointId, event, outcome, frozen);
 		await logEvent(tx, time, actor, endpointId, event, outcome, frozen);
 		if (outcome !== "refused") {
 			const values = metadataOf(event, at);
@@ -149,6 +142,58 @@ export async function reportEvent(
 		override: outcome === "override",
 		violation: outcome === "violation",
 	};
+}
+
+/**
+ * Records a violation when a check read another boot time, version or commit than the one
+ * before, the endpoint is frozen, and no deploy was accepted shortly before. However many of
+ * them changed, it is one violation. A first value is no change.
+ *
+ * Call it inside the transaction that stores what the check read.
+ *
+ * @returns what to publish as `freeze.violation` after the commit, or `null`.
+ */
+export async function recordRestart(
+	tx: Driver,
+	time: number,
+	endpointId: string,
+	read: ReadChanges,
+	graceSec: number,
+): Promise<BusEvents["freeze.violation"] | null> {
+	const changes: ReadChanges = {};
+	for (const key of RESTART_KEYS) {
+		const change = read[key];
+		if (!change || change.before === null || change.after === null) continue;
+		changes[key] = change;
+	}
+	const keys = Object.keys(changes);
+	if (keys.length === 0) return null;
+
+	const at = new Date(time).toISOString();
+	const { endpoint, frozen } = await readTarget(tx, endpointId, at);
+	if (!frozen) return null;
+	const event: CheckedEvent = {
+		type: "boot",
+		version: changes.version?.after ?? null,
+		commit: changes.commit?.after ?? null,
+		note: null,
+		override: null,
+	};
+	const outcome = await decideFrozen(tx, graceSec, endpointId, event, time);
+	if (outcome !== "violation") return null;
+
+	const actor = HEALTH_CHECK;
+	await saveEvent(tx, time, actor, endpointId, event, outcome, frozen);
+	const { type, version, commit, note } = event;
+	await appendLog(tx, () => time, actor, {
+		action: "script.violation",
+		endpointId,
+		summary:
+			`New ${keys.join(", ")} of ${endpointId} without an announced deploy: ` +
+			describe(frozen),
+		data: { type, version, commit, note, frozen, changes },
+	});
+	return { endpoint, actor, frozen };
 }
 
 /** The endpoint, and whether it is frozen at that moment. */
@@ -201,6 +246,33 @@ function metadataOf(
 	if (commit !== null) values.commit = commit;
 	if (type === "boot") values.bootTime = at;
 	return values;
+}
+
+async function saveEvent(
+	db: Driver,
+	time: number,
+	actor: Readonly<Actor>,
+	endpointId: string,
+	event: CheckedEvent,
+	outcome: Outcome,
+	frozen: Frozen | null,
+): Promise<void> {
+	await db.query(
+		insert("script_event", {
+			id: uuidv7(time),
+			endpoint_id: endpointId,
+			type: event.type,
+			at: new Date(time).toISOString(),
+			actor_kind: actor.kind,
+			actor: actor.name,
+			version: event.version,
+			commit_hash: event.commit,
+			note: event.note,
+			outcome,
+			freeze_id: frozen ? longest(frozen).freezeId : null,
+			override_reason: outcome === "override" ? event.override : null,
+		}),
+	);
 }
 
 /** The one log row of an event. What it changed in the metadata has a row of its own. */
