@@ -68,5 +68,31 @@ export async function migrateDatabase(db: Driver): Promise<number> {
 		`),
 	);
 
+	// `level` is 'people' or 'agents'. `to_ref` is an endpoint id or a URL, and nothing has
+	// to have it. `source` is 'user' or 'agent': the kind of actor that added the edge.
+	migrate.addVersion("1.2.0", ({ db }) =>
+		db.exec(`
+			create table metadata (
+				endpoint_id text not null,
+				level text not null,
+				key text not null,
+				value text not null,
+				updated_at text not null,
+				updated_by_kind text not null,
+				updated_by text not null,
+				primary key (endpoint_id, level, key)
+			);
+			create table dependency (
+				from_id text not null,
+				to_ref text not null,
+				required integer not null,
+				source text not null,
+				created_at text not null,
+				created_by text not null,
+				primary key (from_id, to_ref)
+			);
+		`),
+	);
+
 	return await migrate.up();
 }

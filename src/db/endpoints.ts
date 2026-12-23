@@ -17,7 +17,7 @@ import {
 	update,
 } from "@marianmeres/sqlkit";
 import type { Actor } from "../actor.ts";
-import { conflict, invalid } from "../errors.ts";
+import { conflict, invalid, notFound } from "../errors.ts";
 import { parseUrl, urlKey } from "../url.ts";
 import { diffFields } from "./diff.ts";
 import { appendLog } from "./log.ts";
@@ -82,9 +82,14 @@ const MAX_TAGS = 20;
 const MAX_TAG_LENGTH = 40;
 const MAX_NOTES_LENGTH = 100_000;
 
+/** Whether the text can be an endpoint id. It says nothing about the catalog. */
+export function isId(text: string): boolean {
+	return typeof text === "string" && ID.test(text);
+}
+
 /** @throws {ApiError} `bad_id` when the text cannot be an endpoint id. */
 export function validateId(id: string): void {
-	if (typeof id !== "string" || !ID.test(id)) {
+	if (!isId(id)) {
 		throw invalid(
 			"bad_id",
 			"An id is 1 to 64 lower-case letters, digits, dots, underscores and dashes, " +
@@ -201,6 +206,19 @@ export async function getEndpoint(db: Driver, id: string): Promise<Endpoint | nu
 	return rows[0] ? toEndpoint(rows[0]) : null;
 }
 
+/**
+ * The endpoint, for a write to something that belongs to it.
+ *
+ * @throws {ApiError} `unknown_endpoint` when there is none.
+ */
+export async function requireEndpoint(db: Driver, id: string): Promise<Endpoint> {
+	const endpoint = await getEndpoint(db, id);
+	if (!endpoint) {
+		throw notFound("unknown_endpoint", `There is no endpoint ${id}`, { id });
+	}
+	return endpoint;
+}
+
 /** Every endpoint, by id. */
 export async function listEndpoints(db: Driver): Promise<Endpoint[]> {
 	const { rows } = await db.query(sql`select * from endpoint order by id`);
@@ -208,7 +226,9 @@ export async function listEndpoints(db: Driver): Promise<Endpoint[]> {
 }
 
 /**
- * Removes the endpoint. The log keeps its rows, and the whole endpoint as it was.
+ * Removes the endpoint, its metadata at both levels and the dependencies it has. The ones
+ * other endpoints have on it stay, and resolve again when the id comes back. The log keeps
+ * its rows, and the whole endpoint as it was.
  *
  * @returns whether there was one.
  */
@@ -221,6 +241,8 @@ export async function deleteEndpoint(
 	return await db.savepoint(async (tx) => {
 		const endpoint = await getEndpoint(tx, id);
 		if (!endpoint) return false;
+		await tx.query(deleteFrom("metadata", { endpoint_id: id }));
+		await tx.query(deleteFrom("dependency", { from_id: id }));
 		await tx.query(deleteFrom("endpoint", { id }));
 		await appendLog(tx, ctx.now, actor, {
 			action: "endpoint.deleted",
