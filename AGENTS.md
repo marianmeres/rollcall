@@ -17,7 +17,8 @@ src/auth/        password hashes, the session cookie, agents' tokens, and the gu
                  run before a route: who calls, from which site, and whether they may
 src/db/          the tables: every write checks its input and logs itself in one transaction
 src/probe/       health checks: a request goes out only through `createProbe` (fetch.ts), which
-                 applies the address rule (target-guard.ts), the time limit and the size limit
+                 applies the address rule (target-guard.ts), the time limit and the size limit;
+                 an adapter (adapters.ts) decides what passes, and runs only through `runCheck`
 src/view.ts      the catalog as it is read; every route that shows endpoints builds on it
 src/freeze-state.ts
                  what is frozen at a moment and through what; pure, over freezes and graph
