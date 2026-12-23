@@ -16,8 +16,7 @@ import {
 	type NewFreeze,
 	updateFreeze,
 } from "../db/freezes.ts";
-import { phase } from "../freeze-state.ts";
-import { protectedBy } from "../graph.ts";
+import { phase, withProtects } from "../freeze-state.ts";
 import { buildView } from "../view.ts";
 import { DEFAULT_BODY_LIMIT } from "./body.ts";
 import { register } from "./registry.ts";
@@ -45,14 +44,11 @@ export function registerFreezeRoutes(app: Demino, ctx: AppContext): void {
 			const { graph } = await buildView(ctx);
 			const at = new Date(now()).toISOString();
 			const freezes = Map.groupBy(await listFreezes(db), (f) => phase(f, at));
-			const withProtects = (freeze: Freeze) => {
-				const covered = [...protectedBy(graph, freeze.endpoints).keys()];
-				const protects = covered.filter((id) => !freeze.endpoints.includes(id));
-				return { ...freeze, protects };
-			};
+			const covering = (which: "running" | "upcoming") =>
+				(freezes.get(which) ?? []).map((freeze) => withProtects(freeze, graph));
 			return {
-				running: (freezes.get("running") ?? []).map(withProtects),
-				upcoming: (freezes.get("upcoming") ?? []).map(withProtects),
+				running: covering("running"),
+				upcoming: covering("upcoming"),
 				past: (freezes.get("past") ?? [])
 					.sort((a, b) => endOf(b) - endOf(a))
 					.slice(0, PAST_FREEZES),

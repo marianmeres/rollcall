@@ -37,6 +37,7 @@ import { registerFreezeRoutes } from "./routes/freezes.ts";
 import { registerHealthRoute } from "./routes/health.ts";
 import { registerLogRoute } from "./routes/log.ts";
 import { registerMetadataRoutes } from "./routes/metadata.ts";
+import { registerSnapshotRoutes } from "./routes/snapshot.ts";
 
 export interface Rollcall {
 	/** The request handler: `app(request, info)` answers without a server. */
@@ -120,6 +121,7 @@ export async function buildRollcall(
 	registerFreezeRoutes(app, ctx);
 	registerEventRoutes(app, ctx);
 	registerLogRoute(app, ctx);
+	registerSnapshotRoutes(app, ctx);
 
 	const stop = async (): Promise<void> => {
 		for (const fn of onClose.reverse()) {

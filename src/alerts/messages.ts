@@ -12,7 +12,7 @@
 import type { Endpoint } from "../db/endpoints.ts";
 import type { Freeze } from "../db/freezes.ts";
 import type { OwnState } from "../graph.ts";
-import type { ResolvedOptions } from "../options.ts";
+import { publicAddress, type ResolvedOptions } from "../options.ts";
 import { isEmail, oneLine } from "../text.ts";
 
 export interface Message {
@@ -193,11 +193,9 @@ function about(
 }
 
 /** The address of a page of the client. */
-function linkTo({ publicUrl, mountPath }: MessageOptions, page: string): string | null {
-	if (publicUrl === null) return null;
-	// the address people reach rollcall at may have been given with the mount path in it
-	const isMounted = new URL(publicUrl).pathname.endsWith(mountPath);
-	return `${publicUrl}${isMounted ? "" : mountPath}/#/${page}`;
+function linkTo(options: MessageOptions, page: string): string | null {
+	const address = publicAddress(options);
+	return address === null ? null : `${address}/#/${page}`;
 }
 
 /** The entries that are mail addresses, each one once. An owner entry can be any text. */

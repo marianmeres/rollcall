@@ -28,6 +28,11 @@ src/alerts/      what people are told: engine.ts turns the present state into in
                  `ctx.dispatch`, which logs what became of it on each channel (notifiers.ts)
 src/view.ts      the catalog as it is read, with effective health, flags and counts; every
                  route that shows endpoints builds on it
+src/snapshot.ts  the whole catalog in one read, as JSON and as markdown; pure, over the view and
+                 the freezes. In the markdown every text goes through `bullet` or `noteLines`,
+                 so that nothing somebody wrote can pass for a section of the document
+src/guide.ts     the page for agents: the rules, and every route of the manifest with a command
+                 made from its sample
 src/freeze-state.ts
                  what is frozen at a moment and through what; pure, over freezes and graph
 src/script-events.ts

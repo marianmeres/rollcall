@@ -25,6 +25,12 @@ export interface Frozen {
 	by: FrozenBy[];
 }
 
+/** A freeze with all that it covers. */
+export interface CoveringFreeze extends Freeze {
+	/** What it protects besides the listed endpoints, because one of them requires it. */
+	protects: string[];
+}
+
 /**
  * Where a freeze stands. Its start belongs to it and its end does not. One that was ended
  * or cancelled is past, whatever its times say.
@@ -66,6 +72,13 @@ export function frozenNow(
 		by.sort((a, b) => Number(a.via !== null) - Number(b.via !== null));
 	}
 	return out;
+}
+
+/** Adds what the freeze protects, as the dependencies are now. */
+export function withProtects(freeze: Freeze, graph: Graph): CoveringFreeze {
+	const covered = [...protectedBy(graph, freeze.endpoints).keys()];
+	const protects = covered.filter((id) => !freeze.endpoints.includes(id));
+	return { ...freeze, protects };
 }
 
 /** The freeze state of one endpoint, from its entry in `frozenNow`. */

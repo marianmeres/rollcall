@@ -362,6 +362,20 @@ export function assertMayServe(options: ResolvedOptions, host: string): void {
 	}
 }
 
+/**
+ * The address people and agents reach this instance at: the public URL with the mount path,
+ * without a trailing slash. `null` without a public URL.
+ */
+export function publicAddress({
+	publicUrl,
+	mountPath,
+}: Pick<ResolvedOptions, "publicUrl" | "mountPath">): string | null {
+	if (publicUrl === null) return null;
+	// it may have been given with the mount path in it
+	const isMounted = new URL(publicUrl).pathname.endsWith(mountPath);
+	return isMounted ? publicUrl : publicUrl + mountPath;
+}
+
 /** Whether a host name or address is loopback: `localhost`, `127.0.0.0/8` or `::1`. */
 export function isLoopbackHost(host: string): boolean {
 	let h = String(host).trim().toLowerCase();

@@ -58,6 +58,8 @@ export interface CallInit {
 export interface CallResult {
 	status: number;
 	headers: Headers;
+	/** The body as it came. */
+	text: string;
 	/** The parsed body, or `null` when the response is not JSON. */
 	// biome-ignore lint/suspicious/noExplicitAny: a test states what it expects to find
 	json: any;
@@ -137,6 +139,7 @@ export async function makeApp(overrides: RollcallOptions = {}): Promise<TestApp>
 		return {
 			status: response.status,
 			headers: response.headers,
+			text,
 			json: isJson && text ? JSON.parse(text) : null,
 		};
 	};
