@@ -16,6 +16,7 @@ import { createBus } from "./bus.ts";
 import type { AppContext } from "./context.ts";
 import { openDatabase } from "./db/open.ts";
 import { type ResolvedOptions, type RollcallOptions, resolveOptions } from "./options.ts";
+import { createScheduler } from "./probe/scheduler.ts";
 import { registerAgentRoutes } from "./routes/agents.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
 import { registerCheckRoutes } from "./routes/checks.ts";
@@ -59,7 +60,7 @@ export async function buildRollcall(
 
 	const onStart: Parameters<AppContext["onStart"]>[0][] = [];
 	const onClose: Parameters<AppContext["onClose"]>[0][] = [];
-	const ctx: AppContext = {
+	const base: Omit<AppContext, "scheduler"> = {
 		options,
 		db,
 		now,
@@ -69,6 +70,9 @@ export async function buildRollcall(
 		onStart: (fn) => void onStart.push(fn),
 		onClose: (fn) => void onClose.push(fn),
 	};
+	const ctx: AppContext = { ...base, scheduler: createScheduler(base) };
+	ctx.onStart(ctx.scheduler.start);
+	ctx.onClose(ctx.scheduler.stop);
 
 	const beforeEveryRoute = [
 		cookies(),

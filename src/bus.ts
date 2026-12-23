@@ -14,6 +14,7 @@ import type { Check } from "./db/checks.ts";
 import type { Endpoint } from "./db/endpoints.ts";
 import type { Freeze } from "./db/freezes.ts";
 import type { Frozen } from "./freeze-state.ts";
+import type { HealthChange } from "./health.ts";
 
 /** Every event by its name, with what it carries. */
 export type BusEvents = {
@@ -23,6 +24,8 @@ export type BusEvents = {
 		/** As it is after the change. `null` when there is none any more. */
 		check: Check | null;
 	};
+	/** The own state of an endpoint changed: what its check says, whatever it depends on. */
+	"health.changed": HealthChange;
 	"freeze.changed": {
 		/** `ended` is also a freeze that was cancelled before it started. */
 		change: "created" | "updated" | "ended";

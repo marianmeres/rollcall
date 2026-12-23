@@ -1,6 +1,6 @@
 /**
- * How an endpoint is checked: setting its check, removing it, trying one out, and what a
- * check can be made of.
+ * How an endpoint is checked: setting its check, removing it, running it at once, trying one
+ * out, and what a check can be made of.
  *
  * @module
  */
@@ -34,7 +34,7 @@ const SAMPLE = {
 };
 
 export function registerCheckRoutes(app: Demino, ctx: AppContext): void {
-	const { db, now, options } = ctx;
+	const { db, now, options, scheduler } = ctx;
 	const { probe, dispose } = createProbe(options);
 	ctx.onClose(dispose);
 
@@ -131,17 +131,47 @@ export function registerCheckRoutes(app: Demino, ctx: AppContext): void {
 				message: message ?? null,
 				flags: flags ?? [],
 			};
-			const outcome = [ok ? "passed" : "failed", message]
-				.filter(Boolean)
-				.join(", ");
 			await appendLog(db, now, actorOf(c), {
 				action: "check.tested",
 				endpointId: id,
-				summary: `Tested a check of ${id} (${check.adapter}): ${outcome}`,
+				summary: `Tested a check of ${id} (${check.adapter}): ${inWords(result)}`,
 				// without the values it read, which can be long and were not kept
 				data: { check, result },
 			});
 			return { result: { ...result, declared: declared ?? {} } };
 		},
 	);
+
+	register(
+		app,
+		ctx,
+		{
+			method: "POST",
+			path: "/api/endpoints/[id]/check-now",
+			needs: "write",
+			summary:
+				"Runs the check of an endpoint at once, and answers with the result and the " +
+				"state after it; the run counts like a scheduled one",
+			sample: { params: SAMPLE.params },
+		},
+		async (_req, _info, c) => {
+			const id = c.params.id ?? "";
+			const { result, state } = await scheduler.runNow(id);
+			// what it read is in the log already, as a change of the metadata
+			const { declared: _, ...found } = result;
+			await appendLog(db, now, actorOf(c), {
+				action: "check.run",
+				endpointId: id,
+				summary: `Ran the check of ${id}: ${inWords(result)}`,
+				data: { result: found, state: state.state },
+			});
+			return { result, state };
+		},
+	);
+}
+
+/** `failed, HTTP 503` */
+function inWords({ ok, message }: { ok: boolean; message: string | null }): string {
+	const outcome = ok ? "passed" : "failed";
+	return message ? `${outcome}, ${message}` : outcome;
 }

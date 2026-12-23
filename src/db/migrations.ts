@@ -176,5 +176,43 @@ export async function migrateDatabase(db: Driver): Promise<number> {
 		`),
 	);
 
+	// `state` is 'unknown', 'up' or 'down', and `next_at` is when the next run is due. The
+	// states of a change can be 'none' too, for an endpoint whose check was removed.
+	migrate.addVersion("1.7.0", ({ db }) =>
+		db.exec(`
+			create table check_state (
+				endpoint_id text primary key,
+				state text not null,
+				since text not null,
+				fails integer not null,
+				last_at text,
+				last_ok integer,
+				last_status integer,
+				last_ms integer,
+				last_message text,
+				flags text not null default '[]',
+				next_at text not null
+			);
+			create table sample (
+				endpoint_id text not null,
+				at text not null,
+				ok integer not null,
+				status integer,
+				ms integer not null,
+				message text
+			);
+			create index sample_endpoint on sample (endpoint_id, at);
+			create table health_change (
+				id text primary key,
+				endpoint_id text not null,
+				at text not null,
+				from_state text not null,
+				to_state text not null,
+				message text
+			);
+			create index health_change_endpoint on health_change (endpoint_id, at);
+		`),
+	);
+
 	return await migrate.up();
 }

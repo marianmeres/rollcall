@@ -18,7 +18,9 @@ src/auth/        password hashes, the session cookie, agents' tokens, and the gu
 src/db/          the tables: every write checks its input and logs itself in one transaction
 src/probe/       health checks: a request goes out only through `createProbe` (fetch.ts), which
                  applies the address rule (target-guard.ts), the time limit and the size limit;
-                 an adapter (adapters.ts) decides what passes, and runs only through `runCheck`
+                 an adapter (adapters.ts) decides what passes, and runs only through `runCheck`;
+                 scheduler.ts runs what is due, and never holds a transaction open for a request
+src/health.ts    what the checks found: each endpoint's own state, every result and every change
 src/view.ts      the catalog as it is read; every route that shows endpoints builds on it
 src/freeze-state.ts
                  what is frozen at a moment and through what; pure, over freezes and graph

@@ -9,6 +9,7 @@ import type { Logger } from "@marianmeres/clog";
 import type { Driver } from "@marianmeres/sqlkit";
 import type { Bus } from "./bus.ts";
 import type { ResolvedOptions } from "./options.ts";
+import type { Scheduler } from "./probe/scheduler.ts";
 import type { RouteDef } from "./routes/registry.ts";
 
 export interface AppContext {
@@ -18,6 +19,8 @@ export interface AppContext {
 	now: () => number;
 	logger: Logger;
 	bus: Bus;
+	/** Runs the health checks. */
+	scheduler: Scheduler;
 	/** The route manifest. `register()` fills it. */
 	routes: RouteDef[];
 	/** Background work begins here and nowhere else, so an app that is not started has none. */

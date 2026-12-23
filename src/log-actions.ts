@@ -37,6 +37,8 @@ export const LOG_ACTIONS: readonly LogAction[] = [
 	{ action: "dependency.declared", group: "Catalog", label: "Dependencies declared" },
 	{ action: "check.set", group: "Catalog", label: "Check set" },
 	{ action: "check.removed", group: "Catalog", label: "Check removed" },
+	{ action: "health.changed", group: "Health", label: "Health changed" },
+	{ action: "check.run", group: "Health", label: "Check run by hand" },
 	{ action: "check.tested", group: "Health", label: "Check tested" },
 	{ action: "script.deploy", group: "Scripts", label: "Deploy" },
 	{ action: "script.boot", group: "Scripts", label: "Boot" },
