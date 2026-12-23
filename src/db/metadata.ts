@@ -34,7 +34,8 @@ export interface EndpointMetadata {
 }
 
 const KEY = /^[a-z0-9][a-z0-9._-]{0,63}$/i;
-const MAX_VALUE_LENGTH = 4000;
+/** The most characters a value has. */
+export const MAX_VALUE_LENGTH = 4000;
 const MAX_KEYS = 100;
 
 /** What each set is called outside this module, such as in a refusal. */

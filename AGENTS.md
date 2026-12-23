@@ -19,6 +19,9 @@ src/db/          the tables: every write checks its input and logs itself in one
 src/view.ts      the catalog as it is read; every route that shows endpoints builds on it
 src/freeze-state.ts
                  what is frozen at a moment and through what; pure, over freezes and graph
+src/script-events.ts
+                 what a deploy script asks and reports: the guard, the events, and what a
+                 freeze makes of them
 src/log-actions.ts
                  every action the log can hold; an `appendLog` call needs its entry here
 src/quick-add.ts many endpoints at once, from pasted URLs and names

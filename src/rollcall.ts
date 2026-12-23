@@ -21,6 +21,7 @@ import { registerAuthRoutes } from "./routes/auth.ts";
 import { registerDependencyRoutes } from "./routes/dependencies.ts";
 import { registerEndpointRoutes } from "./routes/endpoints.ts";
 import { errorHandler } from "./routes/errors.ts";
+import { registerEventRoutes } from "./routes/events.ts";
 import { registerFreezeRoutes } from "./routes/freezes.ts";
 import { registerHealthRoute } from "./routes/health.ts";
 import { registerLogRoute } from "./routes/log.ts";
@@ -87,6 +88,7 @@ export async function buildRollcall(
 	registerMetadataRoutes(app, ctx);
 	registerDependencyRoutes(app, ctx);
 	registerFreezeRoutes(app, ctx);
+	registerEventRoutes(app, ctx);
 	registerLogRoute(app, ctx);
 
 	const stop = async (): Promise<void> => {

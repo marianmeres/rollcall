@@ -137,5 +137,27 @@ export async function migrateDatabase(db: Driver): Promise<number> {
 		`),
 	);
 
+	// `outcome` is 'accepted', 'refused', 'override' or 'violation'. `freeze_id` is the
+	// freeze that lasts longest of those that covered the endpoint; the log has them all.
+	migrate.addVersion("1.5.0", ({ db }) =>
+		db.exec(`
+			create table script_event (
+				id text primary key,
+				endpoint_id text not null,
+				type text not null,
+				at text not null,
+				actor_kind text not null,
+				actor text not null,
+				version text,
+				commit_hash text,
+				note text,
+				outcome text not null,
+				freeze_id text,
+				override_reason text
+			);
+			create index script_event_endpoint on script_event (endpoint_id, at);
+		`),
+	);
+
 	return await migrate.up();
 }

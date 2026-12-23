@@ -9,7 +9,10 @@
 
 import type { Logger } from "@marianmeres/clog";
 import { createPubSub, type PubSub } from "@marianmeres/pubsub";
+import type { Actor } from "./actor.ts";
+import type { Endpoint } from "./db/endpoints.ts";
 import type { Freeze } from "./db/freezes.ts";
+import type { Frozen } from "./freeze-state.ts";
 
 /** Every event by its name, with what it carries. */
 export type BusEvents = {
@@ -19,7 +22,18 @@ export type BusEvents = {
 		/** As it is after the change. */
 		freeze: Freeze;
 	};
+	/** A script goes ahead on a frozen endpoint, with a reason. */
+	"freeze.override": FrozenEndpoint & { type: "deploy" | "shutdown"; reason: string };
+	/** A frozen endpoint was started, and nobody had announced a deploy. */
+	"freeze.violation": FrozenEndpoint;
 };
+
+interface FrozenEndpoint {
+	endpoint: Endpoint;
+	actor: Readonly<Actor>;
+	/** The freezes that cover the endpoint. */
+	frozen: Frozen;
+}
 
 export type Bus = PubSub<BusEvents>;
 

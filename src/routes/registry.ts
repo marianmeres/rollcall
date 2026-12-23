@@ -25,6 +25,11 @@ export interface RouteDef {
 	body?: number;
 	/** A request that works. Required when the path has a parameter. */
 	sample?: { params?: Record<string, string>; query?: string; body?: unknown };
+	/**
+	 * The command the guide shows, when one made from the sample alone would not do. The
+	 * address in it is `$ROLLCALL_URL` and the token `$ROLLCALL_TOKEN`.
+	 */
+	curl?: string;
 	/** `false` on a route that changes something and logs nothing. Say why beside it. */
 	logs?: false;
 }
