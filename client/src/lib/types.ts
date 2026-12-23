@@ -37,6 +37,8 @@ export type { AddRequest } from "../../../src/quick-add.ts";
 /** `GET /api/search`, and an endpoint in it. */
 export type { EndpointHit, SearchResult } from "../../../src/search.ts";
 export type { ResponseTime } from "../../../src/stats.ts";
+/** `GET /api/export` and `POST /api/import`. */
+export type { CatalogDocument, ImportReport } from "../../../src/transfer.ts";
 export type {
 	AdapterDescription,
 	AddedItem,
