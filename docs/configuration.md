@@ -102,14 +102,14 @@ A deployment with Docker Compose has four more, which only the compose file read
 | `APP_PORT`             | The port on the host, `21489` by default, on `127.0.0.1` only                    |
 | `COMPOSE_PROJECT_NAME` | The name of the compose project. A second instance on one host needs another one |
 
-[`.env.example`](https://github.com/marianmeres/rollcall/blob/main/.env.example) has all of them
+[`.env.example`](https://github.com/marianmeres/rollcall/blob/master/.env.example) has all of them
 with a comment each.
 
 ## The config module
 
 A JavaScript file whose default export is the options. `ROLLCALL_CONFIG` is its path, and a
 relative one starts from the working directory. The repository has a longer
-[example](https://github.com/marianmeres/rollcall/blob/main/examples/config/rollcall.config.js).
+[example](https://github.com/marianmeres/rollcall/blob/master/examples/config/rollcall.config.js).
 
 ```js
 /** @type {import("@marianmeres/rollcall").RollcallOptions} */
@@ -149,7 +149,7 @@ rollcall, so only those who may do that should be able to change the file.
 People sign in through [idgate](https://github.com/marianmeres/idgate), which is a part of rollcall:
 nothing more has to be installed or started. It is on when `ROLLCALL_CONFIG_DIR` names a directory,
 and its page is at `/id/` below the address of rollcall. The directory has these files, and the
-repository has [one to copy from](https://github.com/marianmeres/rollcall/tree/main/examples/config):
+repository has [one to copy from](https://github.com/marianmeres/rollcall/tree/master/examples/config):
 
 | File            | What it is                                                            |
 | --------------- | --------------------------------------------------------------------- |
@@ -167,7 +167,7 @@ m-4t8w2n6c;petr@example.com;Petr Malý;
 
 **The id never changes.** It is what the catalog and the log keep of a person, so take one that has
 no reason to change, and never give it to somebody else. The name and the address may change, and
-rollcall shows the ones of today. idgate has more about [the columns](https://github.com/marianmeres/idgate/blob/main/docs/configuration.md#the-people).
+rollcall shows the ones of today. idgate has more about [the columns](https://github.com/marianmeres/idgate/blob/master/docs/configuration.md#the-people).
 
 Sign-ins need two more settings: `PUBLIC_URL`, with the path of `MOUNT_PATH` when there is one, and
 `SESSION_SECRET`, which `openssl rand -hex 32` makes.
@@ -206,7 +206,7 @@ well. Such an agent only reads, unless it is in one of `AGENT_WRITE_GROUPS`.
 
 ### More of idgate
 
-What else [idgate can be told](https://github.com/marianmeres/idgate/blob/main/docs/configuration.md#options) goes into the option `idgate` of the config
+What else [idgate can be told](https://github.com/marianmeres/idgate/blob/master/docs/configuration.md#options) goes into the option `idgate` of the config
 module, under the names that it has there: `sessionDays`, `limits`, `otp`, `languages`, or `identities`
 for people who are in a database of yours.
 

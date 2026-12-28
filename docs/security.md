@@ -23,7 +23,7 @@ only be added together with what it needs, and a test walks through all of them.
 Who a person is, [idgate](https://github.com/marianmeres/idgate) says, and rollcall asks it on every
 request. So somebody who is taken out of the people, or out of the groups that may use rollcall, is out at
 once. When idgate cannot answer, nobody is let in, and nobody is taken for signed out:
-[its security notes](https://github.com/marianmeres/idgate/blob/main/docs/security.md) have the rules that it keeps.
+[its security notes](https://github.com/marianmeres/idgate/blob/master/docs/security.md) have the rules that it keeps.
 
 Without a sign-in everyone is the person `local`. rollcall then starts only on a loopback address, unless
 `ROLLCALL_AUTH=none` says that this is wanted.
@@ -67,7 +67,7 @@ is `https`. A request with an agent's token has no cookie to misuse, so it needs
 ## 7. Signing in is limited
 
 In an hour there are 5 attempts with a password for each email address, and 30 for each address in the
-network. [Codes](https://github.com/marianmeres/idgate/blob/main/docs/security.md#signing-in) have limits of the same kind. Tokens that do not exist are counted
+network. [Codes](https://github.com/marianmeres/idgate/blob/master/docs/security.md#signing-in) have limits of the same kind. Tokens that do not exist are counted
 for each address in the network too. Behind a proxy this needs
 [`TRUST_PROXY` and the right headers](./deploy.md#the-reverse-proxy). An email address that nobody has gets the
 same answer as one that somebody has, after the same time. A sign-in that failed is in the log.

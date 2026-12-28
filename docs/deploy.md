@@ -33,7 +33,7 @@ deployment always says which version it runs. On another processor build it from
 
 **1. A directory on the host.** Take the three files from the repository, at the tag of the version
 that you deploy (`v0.1.0` for `0.1.0`), and make the two directories. `config/` is a copy of
-[`examples/config/`](https://github.com/marianmeres/rollcall/tree/main/examples/config):
+[`examples/config/`](https://github.com/marianmeres/rollcall/tree/master/examples/config):
 
 ```
 docker-compose.yaml
@@ -141,9 +141,9 @@ networks:
     external: true
 ```
 
-[The guide of idgate](https://github.com/marianmeres/idgate/blob/main/docs/deploy.md#the-identity-url-of-an-app) has the address for the other cases. When
+[The guide of idgate](https://github.com/marianmeres/idgate/blob/master/docs/deploy.md#the-identity-url-of-an-app) has the address for the other cases. When
 rollcall has a host name of its own, such as `rollcall.example.com` beside `example.com`, that idgate needs
-[two settings](https://github.com/marianmeres/idgate/blob/main/docs/deploy.md#apps-on-other-hosts-of-the-site) as well. Without them a person who has signed in
+[two settings](https://github.com/marianmeres/idgate/blob/master/docs/deploy.md#apps-on-other-hosts-of-the-site) as well. Without them a person who has signed in
 is still nobody in rollcall.
 
 **From an idgate of your own to the one of a site.** The site has to know the same people under the same ids,

@@ -100,7 +100,7 @@ needs the header `Origin` too, with the origin of the public URL: the scheme and
 A browser sends it by itself.
 
 This API has no route to sign in or out. idgate has them, below the address of its page:
-[its API](https://github.com/marianmeres/idgate/blob/main/docs/api.md). A script needs none of this, because it has a token.
+[its API](https://github.com/marianmeres/idgate/blob/master/docs/api.md). A script needs none of this, because it has a token.
 
 ### Without a sign-in
 

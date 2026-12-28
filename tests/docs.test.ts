@@ -72,7 +72,7 @@ function anchorsOf(markdown: string): Set<string> {
 const linksOf = (markdown: string): string[] =>
 	[...withoutBlocks(markdown).matchAll(/\]\(([^)\s]+)\)/g)].map((f) => f[1] ?? "");
 
-const REPOSITORY = "https://github.com/marianmeres/rollcall/blob/main/";
+const REPOSITORY = "https://github.com/marianmeres/rollcall/blob/master/";
 
 /** What is wrong with a link in a document, or `null`. Other sites are not asked. */
 function problemOf(from: string, link: string): string | null {
