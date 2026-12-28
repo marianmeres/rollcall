@@ -201,8 +201,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       '@marianmeres/idgate':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
       '@marianmeres/ntfy':
         specifier: ^0.3.0
         version: 0.3.0
@@ -253,14 +253,14 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       '@marianmeres/idgate':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
       '@marianmeres/simple-router':
         specifier: ^3.5.0
         version: 3.5.0
       '@marianmeres/stuic':
-        specifier: ^3.223.0
-        version: 3.223.0(@marianmeres/trend-chart@0.6.0)(svelte@5.63.0)
+        specifier: ^3.226.0
+        version: 3.226.0(@marianmeres/trend-chart@0.6.0)(svelte@5.63.0)
       '@marianmeres/trend-chart':
         specifier: ^0.6.0
         version: 0.6.0
@@ -433,9 +433,10 @@ packages:
   '@marianmeres/icons-fns@6.0.0':
     resolution: {integrity: sha512-JjoKbTeRrIMA3U2JGWOOvOjX2zlnEK/aTevyrSnE4+ABeODFssoBJW5Tds2cZ2BJcEp7qd/rlyV9ojnWSjgyvQ==}
 
-  '@marianmeres/idgate@0.2.0':
-    resolution: {integrity: sha512-HA/QGRBBc9qezYepWqU8sK5khGW9jIw6XhIF5TIlkYtccGeBU9LSTovxfKLHZwtIZ4PBavClXsY8FIVDug659A==}
+  '@marianmeres/idgate@0.3.0':
+    resolution: {integrity: sha512-BP7s1mXOMrYO4CCRtGdhfssdlpY2MQQsLkCKOkH79u1fDb910vhhtqylDUI57vE3SEOYU5LQ9sqQJzeRPfk4oA==}
     engines: {node: '>=24.12'}
+    hasBin: true
 
   '@marianmeres/item-collection@1.4.3':
     resolution: {integrity: sha512-/l2p8kwROXtNrj37DRL6V/1uoRBK89IFRiJNUJ4C1MV5I2Vp0VcQfj8wM+rRaJO8+ChP642028HzOSyXHPnu8A==}
@@ -492,8 +493,8 @@ packages:
   '@marianmeres/store@3.1.1':
     resolution: {integrity: sha512-oaUNTmTOjLIaa9An/zYyPkZFqwUj6ajdhv3v9069rH+o/d7PBb9a+V9Lvxxe9pjeKdYwnvpiR1j0NXk7MypVJg==}
 
-  '@marianmeres/stuic@3.223.0':
-    resolution: {integrity: sha512-gHu7lGJpjoKCLJ6PxFgUwvVEWn9ysAzvjuKtqbheM54I6LPMX9lV9lUChwLFZ2RKrfHHKeV9GSKn3gol2Gauhw==}
+  '@marianmeres/stuic@3.226.0':
+    resolution: {integrity: sha512-xOIQa9troa1ZUzVBb2UepSHUgkhLLksFxxn7ZLo4UhNqHmklBCVxa4n4bFKETCNp5YCqaBhqQBkkSI0e9qfE6g==}
     peerDependencies:
       '@codemirror/commands': ^6.0.0
       '@codemirror/lang-markdown': ^6.0.0
@@ -953,8 +954,8 @@ packages:
     resolution: {integrity: sha512-P7VMq265N8+Qgb8o6dPpyGgq4oPa8kLaLKOadQva5Tk+JwPALXRh9TIqN3U4moxXJIUFrMFbgqg9D54FuWpGgQ==}
     engines: {node: '>=20.19.0'}
 
-  cssomnom@0.1.12:
-    resolution: {integrity: sha512-nlsLjRxRN2RPomw3r+e+oD3KQBbEbKK0+oBUATbodf5N38FlOMg/5nqV0CdClNvpVsjFLikD63H6dgKTgeuuUg==}
+  cssomnom@0.1.13:
+    resolution: {integrity: sha512-vK9QTnTYcibHYRZACA+IQXonlEkhuEvngdSqKFS3h2ZWMlV83sgbUvLgFFC+sPq7MRCEi9JlYbFHgwTYK2oXUg==}
     engines: {node: '>=20.0.0'}
 
   detect-libc@2.1.2:
@@ -1440,7 +1441,7 @@ snapshots:
 
   '@marianmeres/icons-fns@6.0.0': {}
 
-  '@marianmeres/idgate@0.2.0':
+  '@marianmeres/idgate@0.3.0':
     dependencies:
       '@marianmeres/clog': 3.23.1
       '@marianmeres/demino': 2.2.0
@@ -1509,7 +1510,7 @@ snapshots:
     dependencies:
       '@marianmeres/pubsub': 3.1.0
 
-  '@marianmeres/stuic@3.223.0(@marianmeres/trend-chart@0.6.0)(svelte@5.63.0)':
+  '@marianmeres/stuic@3.226.0(@marianmeres/trend-chart@0.6.0)(svelte@5.63.0)':
     dependencies:
       '@marianmeres/calendar-utils': 2.1.0
       '@marianmeres/clog': 3.23.1
@@ -1774,7 +1775,7 @@ snapshots:
 
   css-what@8.1.0: {}
 
-  cssomnom@0.1.12: {}
+  cssomnom@0.1.13: {}
 
   detect-libc@2.1.2: {}
 
@@ -1911,7 +1912,7 @@ snapshots:
   linkedom@0.18.15:
     dependencies:
       css-select: 7.0.0
-      cssomnom: 0.1.12
+      cssomnom: 0.1.13
       html-escaper: 3.0.3
       htmlparser2: 10.1.0
       uhyphen: 0.2.0

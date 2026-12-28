@@ -46,6 +46,7 @@ export type OwnIdgateOptions = Partial<
 		| "allowedOrigins"
 		| "mainSiteUrl"
 		| "logDir"
+		| "logGroups"
 		| "logRetentionMonths"
 		| "onAccess"
 		| "logger"

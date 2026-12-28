@@ -204,7 +204,7 @@ tmp/             scratch, gitignored
    `expectReadable`, `expectNoSidewaysScroll` and `shot`. All specs share one instance and
    nothing is put back between them: change an entry of your own, or undo the change. A
    spec that says where the focus is waits for a dialog with `expectOpen` before it types
-   into it, because a dialog can be seen before it is open and takes the focus when it opens.
+   into it, because a dialog takes the focus when it opens.
 5. **Publishing** — `dist` and `docs` only (`files`), `exports` with `types` first, and
    `tests/package.test.ts` lists every name that the two entries export. After a change to any
    of these or to the dependencies run `pnpm run smoke:npm`, which needs the registry, and

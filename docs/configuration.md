@@ -181,18 +181,25 @@ There is no screen to manage people.
   of [the messages](#messages-through-ntfy-and-by-mail), and nothing more has to be set.
 - **Without one** a person signs in with a password. `PASSWORDS=true` allows it beside the code too.
 
-Only who runs rollcall sets a password. This command makes one, and prints it with its hash:
+Only who runs rollcall sets a password. Where Node is installed, this command gives somebody one. It
+finds the person in `people.csv`, puts the hash into `passwords.csv`, and prints the password this once:
 
 ```sh
-# with Docker Compose, in the directory of the deployment
-docker compose run --rm app node node_modules/@marianmeres/idgate/dist/cli/new-password.js
-
-# as an npm package
-node node_modules/@marianmeres/idgate/dist/cli/new-password.js
+npx @marianmeres/idgate set-password jana@example.com --config ./config
 ```
 
-The password goes to the person, and the hash into a row of `passwords.csv` with the person's id. With
-`--stdin` it prints the hash of a password that you type, of at least 12 characters.
+When it makes the file, only its owner can read it (mode `600`). The user that rollcall runs as has to be
+able to, and in the container that is uid 1000.
+
+Without Node, the container prints a password with its hash. It cannot write into `config/`, so put the
+hash into a row of `passwords.csv` yourself, with the person's id:
+
+```sh
+docker compose run --rm app node node_modules/@marianmeres/idgate/dist/cli/new-password.js
+```
+
+The password goes to the person. With `--stdin` both commands take one that you type, of at least 12
+characters.
 
 ### Groups
 

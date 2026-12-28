@@ -65,9 +65,9 @@ export async function signIn(page: Page, hash = "#/"): Promise<void> {
 }
 
 /**
- * Waits until a dialog is open. It can be seen one frame before that, and the browser moves
- * the focus when it opens. So a test that goes on at once does so on either side of that
- * move, and the focus is then where the test put it in one run and not in the next.
+ * Waits until a dialog is open. The browser moves the focus into it at that moment, and not
+ * when it can first be seen. So a test that goes on before could find the focus where it put
+ * it in one run and not in the next.
  */
 export async function expectOpen(dialog: Locator): Promise<void> {
 	await expect(dialog).toHaveJSProperty("open", true);
