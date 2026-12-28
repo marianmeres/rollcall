@@ -259,8 +259,8 @@ importers:
         specifier: ^3.5.0
         version: 3.5.0
       '@marianmeres/stuic':
-        specifier: ^3.226.0
-        version: 3.226.0(@marianmeres/trend-chart@0.6.0)(svelte@5.63.0)
+        specifier: ^3.227.0
+        version: 3.227.0(@marianmeres/trend-chart@0.6.0)(svelte@5.63.0)
       '@marianmeres/trend-chart':
         specifier: ^0.6.0
         version: 0.6.0
@@ -493,8 +493,8 @@ packages:
   '@marianmeres/store@3.1.1':
     resolution: {integrity: sha512-oaUNTmTOjLIaa9An/zYyPkZFqwUj6ajdhv3v9069rH+o/d7PBb9a+V9Lvxxe9pjeKdYwnvpiR1j0NXk7MypVJg==}
 
-  '@marianmeres/stuic@3.226.0':
-    resolution: {integrity: sha512-xOIQa9troa1ZUzVBb2UepSHUgkhLLksFxxn7ZLo4UhNqHmklBCVxa4n4bFKETCNp5YCqaBhqQBkkSI0e9qfE6g==}
+  '@marianmeres/stuic@3.227.0':
+    resolution: {integrity: sha512-L0/K0v79cZD0y7VLr784K9LbN/jq64z0eTHh6B/23hQ5CXKyjtU3zAqajFyTShSZk/SBppc2a6ndf6gj1MOydg==}
     peerDependencies:
       '@codemirror/commands': ^6.0.0
       '@codemirror/lang-markdown': ^6.0.0
@@ -1510,7 +1510,7 @@ snapshots:
     dependencies:
       '@marianmeres/pubsub': 3.1.0
 
-  '@marianmeres/stuic@3.226.0(@marianmeres/trend-chart@0.6.0)(svelte@5.63.0)':
+  '@marianmeres/stuic@3.227.0(@marianmeres/trend-chart@0.6.0)(svelte@5.63.0)':
     dependencies:
       '@marianmeres/calendar-utils': 2.1.0
       '@marianmeres/clog': 3.23.1
