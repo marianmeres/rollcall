@@ -3,6 +3,7 @@ import type { CatalogAnswer, EndpointAnswer } from "../src/lib/types.ts";
 import {
 	expect,
 	expectNoSidewaysScroll,
+	expectOpen,
 	expectReadable,
 	shot,
 	signIn,
@@ -57,7 +58,7 @@ async function openForm(page: Page, id: string, fields: object): Promise<Locator
 	await page.goto(`./#/endpoints/${id}`);
 	await page.getByRole("button", { name: "Edit", exact: true }).click();
 	const form = page.getByRole("dialog", { name: `Edit ${id}` });
-	await expect(form).toBeVisible();
+	await expectOpen(form);
 	return form;
 }
 
@@ -378,6 +379,7 @@ test("Escape asks before changes are lost", async ({ page }) => {
 	await expect(form).toBeHidden();
 
 	await page.getByRole("button", { name: "Edit", exact: true }).click();
+	await expectOpen(form);
 	await form.getByLabel("Name").fill("Changed");
 	await page.keyboard.press("Escape");
 	await expect(question).toBeVisible();

@@ -6,7 +6,7 @@
  */
 
 import { fileURLToPath } from "node:url";
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import { ANNA, MOUNT_PATH, origin, sessionCookie } from "./instance.ts";
 
 export { expect };
@@ -62,6 +62,15 @@ export async function signIn(page: Page, hash = "#/"): Promise<void> {
 	await expect(
 		page.getByRole("button", { name: `Account of ${ANNA.name}` }),
 	).toBeVisible();
+}
+
+/**
+ * Waits until a dialog is open. It can be seen one frame before that, and the browser moves
+ * the focus when it opens. So a test that goes on at once does so on either side of that
+ * move, and the focus is then where the test put it in one run and not in the next.
+ */
+export async function expectOpen(dialog: Locator): Promise<void> {
+	await expect(dialog).toHaveJSProperty("open", true);
 }
 
 /**
