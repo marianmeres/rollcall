@@ -7,6 +7,7 @@
 	import { endpoint } from "../lib/endpoint.svelte.ts";
 	import type { Suggestion } from "../lib/entries.ts";
 	import { confirm, noticeError } from "../lib/notices.ts";
+	import { session } from "../lib/session.svelte.ts";
 	import type { CatalogItem } from "../lib/types.ts";
 	import EditInPlace from "./EditInPlace.svelte";
 	import EndpointLink from "./EndpointLink.svelte";
@@ -133,7 +134,9 @@
 					</span>
 					{#if createdBy}
 						<span class="text-sm text-muted-foreground wrap-anywhere">
-							added by {createdBy}{source === "agent" ? " (agent)" : ""}
+							added by {session.nameOf(createdBy)}{source === "agent"
+								? " (agent)"
+								: ""}
 						</span>
 					{/if}
 				</div>

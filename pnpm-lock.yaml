@@ -200,6 +200,9 @@ importers:
       '@marianmeres/http-utils':
         specifier: ^3.0.0
         version: 3.0.0
+      '@marianmeres/idgate':
+        specifier: ^0.2.0
+        version: 0.2.0
       '@marianmeres/ntfy':
         specifier: ^0.3.0
         version: 0.3.0
@@ -249,6 +252,9 @@ importers:
       '@marianmeres/http-utils':
         specifier: ^3.0.0
         version: 3.0.0
+      '@marianmeres/idgate':
+        specifier: ^0.2.0
+        version: 0.2.0
       '@marianmeres/simple-router':
         specifier: ^3.5.0
         version: 3.5.0
@@ -427,6 +433,10 @@ packages:
   '@marianmeres/icons-fns@6.0.0':
     resolution: {integrity: sha512-JjoKbTeRrIMA3U2JGWOOvOjX2zlnEK/aTevyrSnE4+ABeODFssoBJW5Tds2cZ2BJcEp7qd/rlyV9ojnWSjgyvQ==}
 
+  '@marianmeres/idgate@0.2.0':
+    resolution: {integrity: sha512-HA/QGRBBc9qezYepWqU8sK5khGW9jIw6XhIF5TIlkYtccGeBU9LSTovxfKLHZwtIZ4PBavClXsY8FIVDug659A==}
+    engines: {node: '>=24.12'}
+
   '@marianmeres/item-collection@1.4.3':
     resolution: {integrity: sha512-/l2p8kwROXtNrj37DRL6V/1uoRBK89IFRiJNUJ4C1MV5I2Vp0VcQfj8wM+rRaJO8+ChP642028HzOSyXHPnu8A==}
 
@@ -451,6 +461,9 @@ packages:
     resolution: {integrity: sha512-nYcfw63FBZxZAh5uP5E/VQxLBQeF6zUOQuTfvcuGcZZw31jtvfv/YzRGleE5B5/zmCADwd1sre7lR1jNzcEeJg==}
     engines: {node: '>=24.12'}
     hasBin: true
+
+  '@marianmeres/parse-csv@1.4.0':
+    resolution: {integrity: sha512-oIMXu3olNW8XyeTkTK5ALhhzex2Py3C+mYGc68BBOhnJWNzyQhzcMSTC/CFsgfP31LcYNGxf0BaGNdtGoV7dbQ==}
 
   '@marianmeres/pubsub@3.1.0':
     resolution: {integrity: sha512-OBfz013de1eZihK6WWxTGd2qal/5GcLsaAsZs59L/sjyCgoRiHafb4s4WFvkFM/WdRWcpdp6U/RurLn+DL5mcA==}
@@ -1427,6 +1440,19 @@ snapshots:
 
   '@marianmeres/icons-fns@6.0.0': {}
 
+  '@marianmeres/idgate@0.2.0':
+    dependencies:
+      '@marianmeres/clog': 3.23.1
+      '@marianmeres/demino': 2.2.0
+      '@marianmeres/design-tokens': 1.33.0
+      '@marianmeres/http-utils': 3.0.0
+      '@marianmeres/parse-csv': 1.4.0
+      '@marianmeres/safe-html': 0.5.0
+      '@marianmeres/send-email': 1.5.0
+    transitivePeerDependencies:
+      - '@marianmeres/batch'
+      - ws
+
   '@marianmeres/item-collection@1.4.3':
     dependencies:
       '@marianmeres/pubsub': 3.1.0
@@ -1456,6 +1482,8 @@ snapshots:
       '@marianmeres/store': 3.1.1
 
   '@marianmeres/parse-boolean@2.2.0': {}
+
+  '@marianmeres/parse-csv@1.4.0': {}
 
   '@marianmeres/pubsub@3.1.0': {}
 

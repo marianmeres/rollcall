@@ -12,6 +12,11 @@ import { lookup as dnsLookup } from "node:dns/promises";
 import { isIPv4 } from "node:net";
 import { fileURLToPath } from "node:url";
 import { createClog, type Logger } from "@marianmeres/clog";
+import {
+	ConfigError as IdgateConfigError,
+	type IdgateOptions,
+	resolveOptions as resolveIdgateOptions,
+} from "@marianmeres/idgate";
 import type { EmailTransport } from "@marianmeres/send-email";
 import type { Driver } from "@marianmeres/sqlkit";
 import type { CheckAdapter } from "./probe/types.ts";
@@ -27,13 +32,26 @@ export type {
 } from "./probe/types.ts";
 export type { Timers } from "./time.ts";
 
-/** A person. The login is a username or an email address. */
-export interface UserOption {
-	login: string;
-	/** A scrypt hash, starting with `scrypt$`. Never the password itself. */
-	passwordHash: string;
-	name?: string;
-}
+/**
+ * The settings of rollcall's own idgate, as `createIdgate` takes them. Those that follow from
+ * rollcall's own options are not among them, and none is required by its type, because the
+ * environment and the config module can each bring a part.
+ */
+export type OwnIdgateOptions = Partial<
+	Omit<
+		IdgateOptions,
+		| "publicUrl"
+		| "cookiePath"
+		| "cookieDomain"
+		| "allowedOrigins"
+		| "mainSiteUrl"
+		| "logDir"
+		| "logRetentionMonths"
+		| "onAccess"
+		| "logger"
+		| "now"
+	>
+>;
 
 /** A lifecycle state. Code never tests a state by name, only by its two flags. */
 export interface LifecycleState {
@@ -55,12 +73,22 @@ export interface RollcallOptions {
 	/** Empty, or `/segment…` without a trailing slash. */
 	mountPath?: string;
 	trustProxy?: boolean | { allowedHosts?: string[] };
-	users?: UserOption[];
-	/** `"none"` runs without people on any address. */
+	/**
+	 * Where this server reaches the idgate of the site that rollcall is a part of. People sign
+	 * in there, and `idgate` counts for nothing.
+	 */
+	identityUrl?: string;
+	/** An idgate of rollcall's own, below its address at `/id`. `configDir` turns it on. */
+	idgate?: OwnIdgateOptions;
+	/** `"none"` runs without a sign-in on any address. */
 	auth?: "users" | "none";
-	/** Signs the session cookie. At least 32 characters; required when there are people. */
-	sessionSecret?: string;
-	sessionTtlHours?: number;
+	/** Only who is in one of these groups may use rollcall. Empty: everyone idgate knows. */
+	accessGroups?: string[];
+	/**
+	 * The agents idgate knows may write when they are in one of these groups, and else only
+	 * read. It is not about people, nor about the agents made in rollcall.
+	 */
+	agentWriteGroups?: string[];
 	/** Suggestions for an endpoint's kind; any other value is accepted too. */
 	kinds?: string[];
 	lifecycleStates?: LifecycleState[];
@@ -96,15 +124,6 @@ export interface RollcallOptions {
 	lookup?: (host: string) => Promise<string[]>;
 }
 
-/** A person after resolving: the login in lower case, and the mail address it implies. */
-export interface ResolvedUser {
-	login: string;
-	passwordHash: string;
-	name: string | null;
-	/** The login when it is an email address, else `null`. */
-	email: string | null;
-}
-
 /** A lifecycle state after resolving: the label falls back to the name. */
 export interface ResolvedLifecycleState {
 	name: string;
@@ -122,10 +141,14 @@ export interface ResolvedOptions {
 	publicUrl: string | null;
 	mountPath: string;
 	trustProxy: boolean | { allowedHosts?: string[] };
-	users: ResolvedUser[];
+	/** Without a trailing slash. */
+	identityUrl: string | null;
+	/** All that `createIdgate` needs, or `null` when rollcall runs none of its own. */
+	idgate: IdgateOptions | null;
 	auth: "users" | "none";
-	sessionSecret: string | null;
-	sessionTtlHours: number;
+	/** In lower case, as idgate gives them. */
+	accessGroups: string[];
+	agentWriteGroups: string[];
 	kinds: string[];
 	lifecycleStates: ResolvedLifecycleState[];
 	notesTemplate: string[];
@@ -220,12 +243,14 @@ const DEFAULT_NTFY_SERVER = "https://ntfy.sh";
 const MOUNT_PATH = /^(\/[A-Za-z0-9._~-]+)+$/;
 const NTFY_TOPIC = /^[A-Za-z0-9_-]{1,64}$/;
 const THEME = /^[a-z0-9-]+$/;
-const MIN_SESSION_SECRET = 32;
+const GROUP = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+/** Where rollcall's own idgate is, below the address of rollcall. */
+const IDGATE_PATH = "/id";
 
 /**
  * Applies every default and validates every value.
  *
- * An empty string counts as not set. Logins are kept in lower case.
+ * An empty string counts as not set.
  *
  * @throws {ConfigError} naming the first option that cannot be used.
  */
@@ -247,15 +272,6 @@ export function resolveOptions(options: RollcallOptions = {}): ResolvedOptions {
 		);
 	}
 
-	const users = resolveUsers(options.users);
-	const sessionSecret = optString(options.sessionSecret, "sessionSecret");
-	if (users.length > 0 && (sessionSecret?.length ?? 0) < MIN_SESSION_SECRET) {
-		throw new ConfigError(
-			`at least ${MIN_SESSION_SECRET} characters are required when people are configured`,
-			"sessionSecret",
-		);
-	}
-
 	const probe = section(options.probe, "probe");
 	const alerts = section(options.alerts, "alerts");
 	const freeze = section(options.freeze, "freeze");
@@ -270,17 +286,45 @@ export function resolveOptions(options: RollcallOptions = {}): ResolvedOptions {
 		);
 	}
 
+	const publicUrl = resolveHttpUrl(options.publicUrl, "publicUrl");
+	const trustProxy = resolveTrustProxy(options.trustProxy);
+	const email = resolveEmail(alerts.email);
+	const logger = options.logger ?? createClog("rollcall");
+	const now = fn(options.now, "now") ?? Date.now;
+
+	const auth = oneOf(options.auth, ["users", "none"] as const, "users", "auth");
+	const identityUrl = resolveHttpUrl(options.identityUrl, "identityUrl");
+	const idgate = identityUrl
+		? null
+		: resolveIdgate(options.idgate, {
+				publicUrl,
+				mountPath,
+				trustProxy,
+				email,
+				theme,
+				logger,
+				now,
+			});
+	if (auth === "none" && (identityUrl || idgate)) {
+		throw new ConfigError(
+			`"none" lets everyone in without signing in, so it goes with neither ` +
+				"identityUrl nor idgate.configDir",
+			"auth",
+		);
+	}
+
 	return {
 		dataDir,
 		db,
 		instanceName: optString(options.instanceName, "instanceName") ?? "rollcall",
-		publicUrl: resolvePublicUrl(options.publicUrl),
+		publicUrl,
 		mountPath,
-		trustProxy: resolveTrustProxy(options.trustProxy),
-		users,
-		auth: oneOf(options.auth, ["users", "none"] as const, "users", "auth"),
-		sessionSecret,
-		sessionTtlHours: positive(options.sessionTtlHours, 720, "sessionTtlHours"),
+		trustProxy,
+		identityUrl,
+		idgate,
+		auth,
+		accessGroups: groupList(options.accessGroups, "accessGroups"),
+		agentWriteGroups: groupList(options.agentWriteGroups, "agentWriteGroups"),
 		kinds: stringList(options.kinds, DEFAULT_KINDS, "kinds"),
 		lifecycleStates: resolveLifecycleStates(options.lifecycleStates),
 		notesTemplate: stringList(
@@ -311,7 +355,7 @@ export function resolveOptions(options: RollcallOptions = {}): ResolvedOptions {
 		alerts: {
 			settleSec: positive(alerts.settleSec, 60, "alerts.settleSec"),
 			ntfy: resolveNtfy(alerts.ntfy),
-			email: resolveEmail(alerts.email),
+			email,
 		},
 		freeze: { graceSec: positive(freeze.graceSec, 900, "freeze.graceSec") },
 		retention: {
@@ -323,11 +367,11 @@ export function resolveOptions(options: RollcallOptions = {}): ResolvedOptions {
 			theme,
 			themeCss: optString(ui.themeCss, "ui.themeCss"),
 		},
-		logger: options.logger ?? createClog("rollcall"),
+		logger,
 		clientDir:
 			optString(options.clientDir, "clientDir") ??
 			fileURLToPath(new URL("../dist/client/", import.meta.url)),
-		now: fn(options.now, "now") ?? Date.now,
+		now,
 		timers: options.timers ?? realTimers,
 		fetch:
 			fn(options.fetch, "fetch") ??
@@ -337,26 +381,37 @@ export function resolveOptions(options: RollcallOptions = {}): ResolvedOptions {
 }
 
 /**
+ * Whether everyone who reaches rollcall is the person `local`, because there is no idgate to
+ * sign in through.
+ */
+export function isOpen(
+	options: Pick<ResolvedOptions, "identityUrl" | "idgate">,
+): boolean {
+	return options.identityUrl === null && options.idgate === null;
+}
+
+/**
  * Refuses to serve an open instance on a reachable address (PRODUCT 3.2).
  *
- * With no people and `auth` not `"none"`, rollcall serves only when `host` is a loopback
- * address and `publicUrl`, when set, has a loopback host.
+ * When nobody has to sign in and `auth` is not `"none"`, rollcall serves only when `host` is
+ * a loopback address and `publicUrl`, when set, has a loopback host.
  *
  * @throws {ConfigError} when it may not serve.
  */
 export function assertMayServe(options: ResolvedOptions, host: string): void {
-	if (options.users.length > 0 || options.auth === "none") return;
+	if (!isOpen(options) || options.auth === "none") return;
+	const howTo = `set idgate.configDir or identityUrl for people to sign in`;
 	if (!isLoopbackHost(host)) {
 		throw new ConfigError(
-			`no people are configured, so rollcall listens only on a loopback address ` +
-				`(got "${host}"); configure people, or set auth to "none" to run open on purpose`,
+			`nobody has to sign in, so rollcall listens only on a loopback address ` +
+				`(got "${host}"); ${howTo}, or set auth to "none" to run open on purpose`,
 			"auth",
 		);
 	}
 	if (options.publicUrl && !isLoopbackHost(new URL(options.publicUrl).hostname)) {
 		throw new ConfigError(
-			`no people are configured, so the public URL must have a loopback host ` +
-				`(got "${options.publicUrl}"); configure people, or set auth to "none"`,
+			`nobody has to sign in, so the public URL must have a loopback host ` +
+				`(got "${options.publicUrl}"); ${howTo}, or set auth to "none"`,
 			"publicUrl",
 		);
 	}
@@ -394,43 +449,68 @@ export function isLoopbackHost(host: string): boolean {
 
 // --- the parts ------------------------------------------------------------------------
 
-function resolveUsers(value: unknown): ResolvedUser[] {
-	if (value === undefined || value === null) return [];
-	if (!Array.isArray(value)) throw new ConfigError("must be a list", "users");
-	const seen = new Map<string, number>();
-	return value.map((user: unknown, i) => {
-		const at = `users[${i}]`;
-		if (!isPlainObject(user)) throw new ConfigError("must be an object", at);
-		const login = user.login;
-		if (typeof login !== "string" || login === "") {
-			throw new ConfigError("must not be empty", `${at}.login`);
-		}
-		if (/\s/.test(login)) {
-			throw new ConfigError("must not contain a space", `${at}.login`);
-		}
-		const lower = login.toLowerCase();
-		const other = seen.get(lower);
-		if (other !== undefined) {
-			throw new ConfigError(
-				`equals users[${other}].login ignoring case ("${lower}")`,
-				`${at}.login`,
-			);
-		}
-		seen.set(lower, i);
-		const hash = user.passwordHash;
-		if (typeof hash !== "string" || !hash.startsWith("scrypt$")) {
-			throw new ConfigError(
-				'must be a scrypt hash starting with "scrypt$"',
-				`${at}.passwordHash`,
-			);
-		}
-		return {
-			login: lower,
-			passwordHash: hash,
-			name: optString(user.name, `${at}.name`),
-			email: isEmail(lower) ? lower : null,
-		};
-	});
+/**
+ * What rollcall's own idgate is made with: what was given, and what follows from rollcall's
+ * options. idgate checks all of it. `null` without a `configDir`.
+ */
+function resolveIdgate(
+	value: unknown,
+	{
+		publicUrl,
+		mountPath,
+		trustProxy,
+		email,
+		theme,
+		logger,
+		now,
+	}: Pick<
+		ResolvedOptions,
+		"publicUrl" | "mountPath" | "trustProxy" | "logger" | "now"
+	> & { email: ResolvedOptions["alerts"]["email"]; theme: string },
+): IdgateOptions | null {
+	const given: OwnIdgateOptions = section(value, "idgate");
+	const configDir = optString(given.configDir, "idgate.configDir");
+	if (configDir === null) return null;
+
+	const address = publicAddress({ publicUrl, mountPath });
+	if (address === null) {
+		throw new ConfigError("is required for people to sign in", "publicUrl");
+	}
+	const { pathname } = new URL(`${address}/`);
+	if (pathname !== `${mountPath}/`) {
+		// its cookies and its page would be for a path that never gets here
+		throw new ConfigError(
+			`its path must be the mount path when people sign in here (got "${publicUrl}")`,
+			"publicUrl",
+		);
+	}
+
+	const mail = given.mail === undefined ? email : given.mail;
+	const options: IdgateOptions = {
+		// the one that the rest of the UI is in
+		languages: ["en"],
+		theme,
+		// the first header that `trustProxy` believes, and the one the proxy is told to send
+		clientIpHeader: trustProxy ? "x-client-ip" : null,
+		// without mail there is no other way in
+		passwords: !mail,
+		...Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined)),
+		mail: mail && { transport: mail.transport, from: mail.from },
+		configDir,
+		sessionSecret: given.sessionSecret ?? "",
+		publicUrl: address + IDGATE_PATH,
+		cookiePath: mountPath || "/",
+		mainSiteUrl: `${address}/`,
+		logger,
+		now,
+	};
+	try {
+		resolveIdgateOptions(options);
+	} catch (e) {
+		if (e instanceof IdgateConfigError) throw new ConfigError(e.message, "idgate");
+		throw e;
+	}
+	return options;
 }
 
 function resolveLifecycleStates(value: unknown): ResolvedLifecycleState[] {
@@ -475,10 +555,10 @@ function resolveAdapters(value: unknown): Record<string, CheckAdapter> {
 	return out;
 }
 
-function resolvePublicUrl(value: unknown): string | null {
-	const url = optString(value, "publicUrl");
+function resolveHttpUrl(value: unknown, name: string): string | null {
+	const url = optString(value, name);
 	if (url === null) return null;
-	assertHttpUrl(url, "publicUrl");
+	assertHttpUrl(url, name);
 	return url.replace(/\/+$/, "");
 }
 
@@ -615,6 +695,20 @@ function stringList(value: unknown, fallback: readonly string[], name: string): 
 		throw new ConfigError("must be a list of text", name);
 	}
 	return [...value];
+}
+
+/** A name that idgate never gives would keep everyone out, so it is refused. */
+function groupList(value: unknown, name: string): string[] {
+	return stringList(value, [], name).map((entry) => {
+		const group = entry.trim().toLowerCase();
+		if (!GROUP.test(group)) {
+			throw new ConfigError(
+				`a group is 1 to 64 letters, digits, dashes and underscores (got "${entry}")`,
+				name,
+			);
+		}
+		return group;
+	});
 }
 
 function assertHttpUrl(url: string, name: string): void {

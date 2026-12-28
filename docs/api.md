@@ -52,9 +52,10 @@ refused it names the `field`.
 |        | `unknown_adapter`, `bad_settings`                                                              | A check                                                                                                   |
 |        | `bad_time`, `unknown_endpoint`                                                                 | A freeze: a time without an offset, an end before the start or in the past, an endpoint that is not there |
 |        | `bad_name`, `bad_access`                                                                       | An agent                                                                                                  |
-| `401`  | `unauthorized`                                                                                 | Nobody has signed in                                                                                      |
-|        | `unknown_token`, `bad_credentials`                                                             | The token, or the login and the password, are not right                                                   |
-| `403`  | `read_only`, `person_only`                                                                     | The agent may only read, or only a person may do this                                                     |
+| `401`  | `unauthorized`                                                                                 | Nobody has signed in. `details.loginUrl` is where to                                                      |
+|        | `unknown_token`                                                                                | The token is not right                                                                                    |
+| `403`  | `no_access`                                                                                    | Somebody has signed in who is in none of the [groups](./configuration.md#groups) that may use rollcall    |
+|        | `read_only`, `person_only`                                                                     | The agent may only read, or only a person may do this                                                     |
 |        | `bad_origin`                                                                                   | The request does not come from a page of rollcall: [signing in as a person](#as-a-person)                 |
 | `404`  | `not_found`                                                                                    | There is no such path                                                                                     |
 |        | `unknown_endpoint`, `unknown_freeze`, `unknown_agent`                                          | There is none with this id                                                                                |
@@ -62,13 +63,14 @@ refused it names the `field`.
 | `405`  | `method_not_allowed`                                                                           | The path has other methods, which the header `Allow` names                                                |
 | `409`  | `url_in_use`                                                                                   | Another endpoint has the URL of the new one. `details.existingId` is its id                               |
 |        | `confirm_required`                                                                             | A person changes the agents' metadata without `confirm`                                                   |
-|        | `freeze_ended`, `no_check`, `name_in_use`                                                      | The freeze is over, the endpoint has no check, an agent has or had the name                               |
+|        | `freeze_ended`, `no_check`, `name_in_use`                                                      | The freeze is over, the endpoint has no check, an agent has or had the name or a person has it as an id   |
 | `411`  | `length_required`                                                                              | The request does not say how long its body is                                                             |
 | `413`  | `payload_too_large`                                                                            | The body is too long                                                                                      |
 | `415`  | `unsupported_media_type`                                                                       | The body is not sent as `application/json`                                                                |
 | `423`  | `frozen`                                                                                       | A freeze is in the way. `details` has until when and why: [the guard](#deploy-scripts)                    |
-| `429`  | `rate_limited`                                                                                 | Too many attempts to sign in, or with a token that does not exist                                         |
+| `429`  | `rate_limited`                                                                                 | Too many attempts with a token that does not exist                                                        |
 | `500`  | `internal`                                                                                     | It went wrong on the server, and only its log says why                                                    |
+| `503`  | `identity_unavailable`                                                                         | The idgate that knows who you are does not answer. Try again in a moment                                  |
 
 A few codes are only in the report on a list, never an answer by themselves: `missing_id` and
 `id_in_use` where [several endpoints are created](#post-apiendpoints), `duplicate_id` and
@@ -89,22 +91,21 @@ curl -sS -H "Authorization: Bearer $ROLLCALL_TOKEN" "$ROLLCALL_URL/api/endpoints
 
 ### As a person
 
-`POST /api/login` answers with a session cookie. Whoever has it may change something only from
-rollcall's own pages. So every request but a `GET` needs the header `Origin` too, with the origin
-of the public URL: the scheme and the host, without a path. A browser sends it by itself.
+People sign in on a page of [idgate](https://github.com/marianmeres/idgate), which gives the browser a
+session cookie. That page is a part of rollcall, at `/id/`, or [of the site](./configuration.md#as-a-part-of-a-site).
+[`GET /api/boot`](#get-apiboot) says where it is. An answer of rollcall may renew the cookie.
 
-```sh
-curl -sS -c cookies.txt -H "Content-Type: application/json" \
-	-d '{"login":"jana","password":"correct horse"}' "$ROLLCALL_URL/api/login"
+Whoever has the cookie may change something only from rollcall's own pages. So every request but a `GET`
+needs the header `Origin` too, with the origin of the public URL: the scheme and the host, without a path.
+A browser sends it by itself.
 
-curl -sS -b cookies.txt -H "Origin: https://rollcall.acme.example" \
-	-X DELETE "$ROLLCALL_URL/api/endpoints/acme-demo-api"
-```
+This API has no route to sign in or out. idgate has them, below the address of its page:
+[its API](https://github.com/marianmeres/idgate/blob/main/docs/api.md). A script needs none of this, because it has a token.
 
-### Without people
+### Without a sign-in
 
-An instance that has no people configured takes every request without a token for the person
-`local`, who may do everything.
+An instance where [nobody signs in](./configuration.md#without-a-sign-in) takes every request without a
+token for the person `local`, who may do everything.
 
 ## Who may do what
 
@@ -158,8 +159,16 @@ GET /theme.css
 #### `GET /api/boot`
 
 Needs nothing. Who you are, and what this instance has: its kinds, its lifecycle states and the
-[actions of its log](#the-log). Somebody who is not known gets the first two fields only. `auth` is
-`users`, or `open` for an instance without people.
+[actions of its log](#the-log).
+
+- `auth` is `users`, or `open` for an instance without a sign-in, which has no `loginUrl` and no `logoutUrl`.
+- `loginUrl` is the page to sign in at. It takes the address to come back to as the parameter `return`. A page
+  sends a `POST` to `logoutUrl` to sign the person out.
+- `actor.name` is the id of a person or the name of an agent, which is also what the rest of the API has as
+  `createdBy`, `updatedBy` and so on. `people` has the names behind the ids. In it, `current` is `false` for
+  somebody who is not in the list of people any more.
+- Somebody who is not known gets the first four fields only. Who has signed in and may not use rollcall gets
+  `refused` as well, with their `name` and `email`.
 
 ```http
 GET /api/boot
@@ -169,13 +178,23 @@ GET /api/boot
 {
 	"instanceName": "rollcall",
 	"auth": "users",
+	"loginUrl": "https://rollcall.acme.example/id/",
+	"logoutUrl": "https://rollcall.acme.example/id/api/logout",
 	"actor": {
 		"kind": "agent",
 		"name": "deploy-bot",
 		"displayName": null,
+		"email": null,
 		"access": "write"
 	},
-	"people": [{ "login": "jana", "displayName": "Jana Nová" }],
+	"people": [
+		{
+			"id": "m-7k3q9x2a",
+			"name": "Jana Nová",
+			"email": "jana@example.com",
+			"current": true
+		}
+	],
 	"options": {
 		"kinds": ["api", "ui", "app", "host"],
 		"lifecycleStates": [
@@ -198,40 +217,6 @@ GET /api/boot
 		"version": "0.1.0"
 	}
 }
-```
-
-#### `POST /api/login`
-
-Needs nothing. Signs a person in: the answer sets the session cookie. After 5 attempts with one
-login, or 10 from one address, it answers `429` for a while.
-
-```http
-POST /api/login
-
-{ "login": "jana", "password": "correct horse" }
-```
-
-```json
-{
-	"actor": {
-		"kind": "user",
-		"name": "jana",
-		"displayName": "Jana Nová",
-		"access": "write"
-	}
-}
-```
-
-#### `POST /api/logout`
-
-Needs nothing. Signs the person out: the answer takes the cookie away.
-
-```http
-POST /api/logout
-```
-
-```json
-{ "ok": true }
 ```
 
 ### Endpoints
@@ -286,20 +271,20 @@ GET /api/endpoints/acme-demo-api
 	"lifecycle": "live",
 	"group": "acme",
 	"tags": ["demo"],
-	"appOwners": ["jana"],
+	"appOwners": ["jana@example.com"],
 	"deployOwners": ["ops@acme.example"],
 	"hosting": "acme-host-1, Docker Compose",
 	"links": [{ "label": "Repository", "url": "https://git.acme.example/demo-api" }],
 	"notes": "# Deploy\n\n`make deploy`",
 	"createdAt": "2026-12-01T09:00:00.000Z",
-	"createdBy": "jana",
+	"createdBy": "m-7k3q9x2a",
 	"updatedAt": "2026-12-20T15:30:00.000Z",
 	"updatedBy": "deploy-bot",
 	"meta": {
 		"region": {
 			"value": "eu-1",
 			"updatedAt": "2026-12-01T09:00:00.000Z",
-			"updatedBy": "jana",
+			"updatedBy": "m-7k3q9x2a",
 			"updatedByKind": "user"
 		}
 	},
@@ -311,7 +296,7 @@ GET /api/endpoints/acme-demo-api
 			"updatedByKind": "agent"
 		}
 	},
-	"ownerLinks": { "jana": "Jana Nová" },
+	"ownerLinks": { "jana@example.com": "Jana Nová" },
 	"dependsOn": [
 		{
 			"from": "acme-demo-api",
@@ -319,7 +304,7 @@ GET /api/endpoints/acme-demo-api
 			"to": "acme-db",
 			"required": true,
 			"source": "user",
-			"createdBy": "jana"
+			"createdBy": "m-7k3q9x2a"
 		}
 	],
 	"neededBy": [],
@@ -370,7 +355,7 @@ GET /api/endpoints/acme-demo-api
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id` to `notes`       | What [was written](#put-apiendpointsid). What is not set is `null`, or an empty list                                                                     |
 | `meta`, `agentMeta`   | [The two kinds of metadata](#metadata), each key with who set it last                                                                                    |
-| `ownerLinks`          | The owners that are a person's login, with the name of the person                                                                                        |
+| `ownerLinks`          | The owners that are the email address of a person, with their name                                                                                       |
 | `dependsOn`           | [What it depends on](#dependencies). `ref` is what was written, and `to` the id of the endpoint that it means, or `null` when that is not in the catalog |
 | `neededBy`            | The same the other way: what depends on it                                                                                                               |
 | `inCycle`             | Whether its dependencies lead back to it                                                                                                                 |
@@ -773,7 +758,7 @@ GET /api/freezes
 			"forWhom": "Jana (sales)",
 			"reason": "client demo",
 			"createdAt": "2026-12-23T13:11:00.000Z",
-			"createdBy": "jana",
+			"createdBy": "m-7k3q9x2a",
 			"createdByKind": "user",
 			"endedAt": null,
 			"endedBy": null,
@@ -847,7 +832,7 @@ POST /api/freezes/019b5a3c-7d10-7f3a-8b62-5e4d9c7a1b20/end
 	"freeze": {
 		"id": "019b5a3c-7d10-7f3a-8b62-5e4d9c7a1b20",
 		"endedAt": "2026-12-23T13:11:00.000Z",
-		"endedBy": "jana"
+		"endedBy": "m-7k3q9x2a"
 	}
 }
 ```
@@ -1012,7 +997,8 @@ GET /api/log?endpoint=acme-demo-api&action=endpoint.&limit=20
 			"id": "019b7ca9-8c88-79f9-902c-132ad2c6e578",
 			"at": "2026-12-23T13:11:00.000Z",
 			"actorKind": "user",
-			"actor": "jana",
+			"actor": "m-7k3q9x2a",
+			"actorName": "Jana Nová",
 			"source": "ui",
 			"action": "endpoint.created",
 			"endpointId": "acme-demo-api",
@@ -1026,7 +1012,7 @@ GET /api/log?endpoint=acme-demo-api&action=endpoint.&limit=20
 
 | Parameter  | Finds                                                                                    |
 | ---------- | ---------------------------------------------------------------------------------------- |
-| `actor`    | what one person or agent did, by the exact name                                          |
+| `actor`    | what one person or agent did, by the exact name or the id                                |
 | `action`   | an action of the list below. The beginning is enough: `freeze.`                          |
 | `group`    | the actions of one group                                                                 |
 | `endpoint` | what is about one endpoint, by its id                                                    |
@@ -1034,7 +1020,8 @@ GET /api/log?endpoint=acme-demo-api&action=endpoint.&limit=20
 | `limit`    | so many rows: 1 to 200, by default 50                                                    |
 | `before`   | the next page: `nextBefore` of the last one, which is `null` when there are no more rows |
 
-`actorKind` is `user`, `agent` or `system`, which is rollcall itself. `source` is `ui`, `api` or
+`actorKind` is `user`, `agent` or `system`, which is rollcall itself. `actor` is the id of a person or the
+name of an agent, and `actorName` is what to call them today. `source` is `ui`, `api` or
 `system`. `data` depends on the action, and for a change it has the values before and after.
 
 | Action                | Group    | What happened                                                         |
@@ -1066,6 +1053,7 @@ GET /api/log?endpoint=acme-demo-api&action=endpoint.&limit=20
 | `freeze.ended`        | Freezes  | A person ended or cancelled it. One that runs to its end has no row   |
 | `message.sent`        | Messages | A message went out through a channel                                  |
 | `message.failed`      | Messages | It did not, and why                                                   |
+| `auth.code_requested` | Access   | Somebody asked for a code to sign in with                             |
 | `auth.login`          | Access   | A person signed in                                                    |
 | `auth.login_failed`   | Access   | Somebody tried to                                                     |
 | `auth.logout`         | Access   | A person signed out                                                   |
@@ -1076,7 +1064,8 @@ GET /api/log?endpoint=acme-demo-api&action=endpoint.&limit=20
 | `backup.failed`       | Upkeep   | A copy of the database could not be written                           |
 
 Reading is not logged, except for the export. A single result of a check is not a row either:
-[one endpoint](#get-apiendpointsid) has the newest ones.
+[one endpoint](#get-apiendpointsid) has the newest ones. The four actions about signing in are there only when
+people sign in at rollcall itself: the idgate of a site has a log of its own.
 
 ### Export and import
 
@@ -1182,9 +1171,9 @@ GET /api/agents
 			"id": "019b5a3c-7d10-7c4e-9a51-3f2b8c6d7e80",
 			"name": "ci-bot",
 			"access": "write",
-			"tokenHint": "rc_wfdn",
+			"tokenHint": "idg_wfdn",
 			"createdAt": "2026-12-01T09:00:00.000Z",
-			"createdBy": "jana",
+			"createdBy": "m-7k3q9x2a",
 			"revokedAt": null,
 			"revokedBy": null,
 			"lastSeenAt": "2026-12-23T13:11:00.000Z"
@@ -1196,7 +1185,7 @@ GET /api/agents
 #### `POST /api/agents`
 
 Needs a person. Creates an agent (`201`). The name is 1 to 64 lower-case letters, digits, `.`, `_`
-and `-`, and one that an agent has or had is refused. `access` is `read` or `write`. **No other
+and `-`. One that an agent has or had is refused, and so is the id of a person. `access` is `read` or `write`. **No other
 answer has the token**: rollcall keeps only its hash.
 
 ```http
@@ -1212,7 +1201,7 @@ POST /api/agents
 		"name": "deploy-bot",
 		"access": "write"
 	},
-	"token": "rc_…"
+	"token": "idg_…"
 }
 ```
 
@@ -1230,7 +1219,7 @@ POST /api/agents/019b5a3c-7d10-7c4e-9a51-3f2b8c6d7e80/revoke
 		"id": "019b5a3c-7d10-7c4e-9a51-3f2b8c6d7e80",
 		"name": "ci-bot",
 		"revokedAt": "2026-12-23T13:11:00.000Z",
-		"revokedBy": "jana"
+		"revokedBy": "m-7k3q9x2a"
 	}
 }
 ```

@@ -4,7 +4,7 @@
 #     .env                   made from `.env.example`
 #     scripts/deploy.sh      starts the version that `.env` names
 #     data/                  the database and its backups; writable for uid 1000
-#     config/                the config module, see `examples/rollcall.config.js`
+#     config/                the people and the config module, from `examples/config/`
 #
 # There is no database service here, and no network to reach one, on purpose. The database is
 # a SQLite file in `data/`, so rollcall still answers when a shared database is down, which is
@@ -19,7 +19,6 @@ services:
     env_file: .env
     environment:
       PUBLIC_URL: "${PUBLIC_URL:?set it in .env to the address that people open}"
-      SESSION_SECRET: "${SESSION_SECRET:?set it in .env, from openssl rand -hex 32}"
       # The image has the same values. They are repeated to win over `.env`, because the port
       # and the directory below depend on them.
       HOST: "0.0.0.0"
@@ -28,8 +27,8 @@ services:
     # loopback only: a reverse proxy on the host is what others reach
     ports:
       - "127.0.0.1:${APP_PORT:-21489}:21489"
-    # The config module is read when rollcall starts: `docker compose restart app` after a
-    # change, or deploy again.
+    # The people are read all the time. The config module is read when rollcall starts:
+    # `docker compose restart app` after a change, or deploy again.
     volumes:
       - "./data:/data"
       - "./config:/config:ro"

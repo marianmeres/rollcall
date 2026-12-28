@@ -58,7 +58,6 @@ const REQUIRED = [
 	"dist/kit.d.ts",
 	"dist/main.js",
 	"dist/healthcheck.js",
-	"dist/cli/hash-password.js",
 	"dist/client/index.html",
 ];
 

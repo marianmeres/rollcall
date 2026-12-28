@@ -21,7 +21,6 @@ publishing.
 | `pnpm run lint`                     | `biome check .` — format, lint and import order, read-only           |
 | `pnpm run check:client`             | `svelte-check` over `client`, and the format of its `.svelte` files  |
 | `pnpm run format`                   | fixes format, lint and import order, in `.svelte` files the format   |
-| `pnpm run hash-password`            | reads a password from standard input and prints its hash             |
 | `pnpm run dev:client`               | the web UI's dev server, see below                                   |
 | `pnpm run test:e2e`                 | builds the client and tests it in a browser, see below               |
 | `pnpm run ci`                       | typecheck + lint + test + `check:client` + `test:e2e`, what CI runs  |
@@ -46,8 +45,14 @@ pnpm run dev:client   # in another terminal, then open http://localhost:21481
 ```
 
 The dev server passes what it does not have on to port 21480, the program's default.
-`PUBLIC_URL` has to be the dev server's address, because signing in is refused from any other
-origin.
+`PUBLIC_URL` has to be the dev server's address, because a change is refused from any other
+origin. That is without a sign-in. With one, there are people in the fixtures of the tests, such as
+`jana@example.com` with the password `correct horse`:
+
+```sh
+ROLLCALL_CONFIG_DIR=tests/fixtures/config SESSION_SECRET="$(openssl rand -hex 32)" \
+	PUBLIC_URL=http://localhost:21481 node src/main.ts
+```
 
 ### The browser tests
 
@@ -81,8 +86,11 @@ src/client-assets.ts
                  routes outside the manifest, because anyone may have them. Tests use the
                  client in `tests/fixtures/client/`, never a build
 src/theme.ts     `/theme.css`: the bundled theme that `ui.theme` names, then `ui.themeCss`
-src/auth/        password hashes, the session cookie, agents' tokens, and the guards that
-                 run before a route: who calls, from which site, and whether they may
+src/auth/        how people sign in: sign-in.ts makes rollcall's own idgate, which is served at `/id`
+                 beside the app, or the kit that asks the one of a site; guard.ts has what runs
+                 before a route: who calls, from which site, and whether they may
+src/people.ts    the names behind the ids, for whatever shows a person; from `people.csv` and from
+                 the table `person`, which has everyone who was here (db/people.ts)
 src/db/          the tables: every write checks its input and logs itself in one transaction
 src/probe/       health checks: a request goes out only through `createProbe` (fetch.ts), which
                  applies the address rule (target-guard.ts), the time limit and the size limit;
@@ -115,7 +123,6 @@ src/script-events.ts
 src/log-actions.ts
                  every action the log can hold; an `appendLog` call needs its entry here
 src/quick-add.ts many endpoints at once, from pasted URLs and names
-src/cli/         commands a person runs, such as `pnpm run hash-password`
 src/             library source, run by Node straight from `.ts`
 client/          the web UI, a private workspace member; its dependencies are bundled, so they
                  are never the published package's
@@ -164,7 +171,8 @@ Dockerfile, docker-compose.yaml, .env.example
                  `ci.yml` runs `pnpm run ci` for every push, and `build-image.yml` pushes the image
                  of a version when its tag is pushed. Neither needs a secret to be set up.
                  `tests/workflows.test.ts` holds their steps, in order
-examples/        a config module as a deployment has one; the image's smoke test runs with it
+examples/        `config/` as a deployment has one: the people, their passwords and a config module;
+                 the image's smoke test runs with it
 dist/            `tsc -p tsconfig.build.json` output, and the client's build in `dist/client/`;
                  gitignored; published
 docs/            the documents for those who use it; published as well, so nothing of a plan or
@@ -231,7 +239,7 @@ tmp/             scratch, gitignored
    dependency that is public.
 8. **Settings and output** — `process.env` is read only in `src/main.ts` and `src/healthcheck.ts`;
    everything else takes options. Output goes through `options.logger`, and `console` is only for
-   those two files and `src/cli/`.
+   those two files.
 9. **Database** — a change and its log row are one transaction. No request is awaited inside a
    transaction, and an event goes on the bus after the commit. One process has the database, so
    what is in memory (the bus, the limits, the search index) needs no other place.
@@ -242,6 +250,13 @@ tmp/             scratch, gitignored
 11. **Dependencies** — the ones of the ecosystem first (`@marianmeres/*`), after reading their own
     documents in `node_modules/`. A new one needs a reason, and in the client it is a
     `devDependency`, because it is bundled.
+
+12. **People** — `@marianmeres/idgate` owns signing in: the page, the session, the codes, the
+    passwords and the limits. Nothing of that is made here, and what is missing is added there.
+    rollcall keeps the agents that are created in it, and decides who may do what. What is stored of
+    a person is the id (`created_by`, `actor`), which nobody should have to read: show the name,
+    with `session.nameOf` in the client and `namer` on the server. A route that anyone may call asks
+    nobody who is calling, unless it says `tellsCaller`, so that it works while idgate does not.
 
 ## The Route Manifest
 
@@ -299,7 +314,7 @@ into the header, its link, with a look at `collapseThreshold`. The address goes 
 
 - [README.md](./README.md) — what it is, the quick start
 - [docs/configuration.md](./docs/configuration.md) — every option and environment variable, the
-  config module, people, messages, themes
+  config module, people and groups, messages, themes
 - [docs/deploy.md](./docs/deploy.md) — the image, compose, the reverse proxy, backups, upgrades
 - [docs/agents.md](./docs/agents.md) — for who wires a deploy script or an AI agent
 - [docs/contract.md](./docs/contract.md) — how a service takes part: its health endpoint, the

@@ -36,8 +36,13 @@ export const ENV_VARS: readonly string[] = Object.freeze([
 	"PUBLIC_URL",
 	"MOUNT_PATH",
 	"TRUST_PROXY",
-	"ROLLCALL_AUTH",
+	"IDENTITY_URL",
+	"ROLLCALL_CONFIG_DIR",
 	"SESSION_SECRET",
+	"PASSWORDS",
+	"ACCESS_GROUPS",
+	"AGENT_WRITE_GROUPS",
+	"ROLLCALL_AUTH",
 	"ROLLCALL_PROBE_TARGETS",
 	"ROLLCALL_THEME",
 	"NTFY_SERVER",
@@ -99,8 +104,22 @@ export function resolveEnvOptions(env: EnvGetter): EnvSettings {
 	if (trustProxy) options.trustProxy = bool(trustProxy, "TRUST_PROXY");
 	const auth = get("ROLLCALL_AUTH");
 	if (auth) options.auth = oneOf(auth, ["users", "none"] as const, "ROLLCALL_AUTH");
-	const secret = get("SESSION_SECRET");
-	if (secret) options.sessionSecret = secret;
+	const identityUrl = get("IDENTITY_URL");
+	if (identityUrl) options.identityUrl = identityUrl;
+	const configDir = get("ROLLCALL_CONFIG_DIR");
+	const sessionSecret = get("SESSION_SECRET");
+	const passwords = get("PASSWORDS");
+	if (configDir || sessionSecret || passwords) {
+		options.idgate = {
+			...(configDir ? { configDir } : {}),
+			...(sessionSecret ? { sessionSecret } : {}),
+			...(passwords ? { passwords: bool(passwords, "PASSWORDS") } : {}),
+		};
+	}
+	const accessGroups = list(get("ACCESS_GROUPS"));
+	if (accessGroups.length > 0) options.accessGroups = accessGroups;
+	const agentWriteGroups = list(get("AGENT_WRITE_GROUPS"));
+	if (agentWriteGroups.length > 0) options.agentWriteGroups = agentWriteGroups;
 	const targets = get("ROLLCALL_PROBE_TARGETS");
 	if (targets) {
 		options.probe = {
@@ -133,11 +152,6 @@ export function resolveEnvOptions(env: EnvGetter): EnvSettings {
 	if (smtp && !mailFrom) {
 		throw new ConfigError("SMTP_HOST is set, so a sender is required", "MAIL_FROM");
 	}
-	const mailTo = (get("MAIL_TO") ?? "")
-		.split(",")
-		.map((s) => s.trim())
-		.filter(Boolean);
-
 	return {
 		options,
 		host: get("HOST") ?? DEFAULT_HOST,
@@ -145,8 +159,16 @@ export function resolveEnvOptions(env: EnvGetter): EnvSettings {
 		configPath: get("ROLLCALL_CONFIG"),
 		smtp,
 		mailFrom,
-		mailTo,
+		mailTo: list(get("MAIL_TO")),
 	};
+}
+
+/** What is between the commas. */
+function list(value: string | null): string[] {
+	return (value ?? "")
+		.split(",")
+		.map((s) => s.trim())
+		.filter(Boolean);
 }
 
 function bool(value: string, name: string): boolean {

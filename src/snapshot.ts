@@ -17,6 +17,7 @@ import {
 	withProtects,
 } from "./freeze-state.ts";
 import type { Health } from "./graph.ts";
+import { namer } from "./people.ts";
 import { oneLine } from "./text.ts";
 import type { CatalogCounts, CatalogItem, CatalogView } from "./view.ts";
 
@@ -73,7 +74,8 @@ export function snapshotMarkdown(
 	freezes: Freeze[],
 	meta: SnapshotMeta,
 ): string {
-	const { items, graph } = view;
+	const { items, graph, people } = view;
+	const nameOf = namer(people);
 	const upcoming = freezes
 		.filter((freeze) => phase(freeze, meta.generatedAt) === "upcoming")
 		// what each of them covers once it has started
@@ -99,7 +101,7 @@ export function snapshotMarkdown(
 		const ahead = upcoming.flatMap(({ freeze, covers }) =>
 			(covers.get(item.id) ?? []).map((by) => `from ${freeze.from} ${span(by)}`),
 		);
-		lines.push("", `## ${item.id}`, "", ...endpointLines(item, ahead));
+		lines.push("", `## ${item.id}`, "", ...endpointLines(item, ahead, nameOf));
 	}
 	return `${lines.join("\n")}\n`;
 }
@@ -167,7 +169,11 @@ const rootCauses = (ids: string[]): string =>
 	`root ${ids.length === 1 ? "cause" : "causes"}: ${ids.join(", ")}`;
 
 /** All that is known about one endpoint. Its fields have the names they have in the API. */
-function endpointLines(item: CatalogItem, upcomingFreezes: string[]): string[] {
+function endpointLines(
+	item: CatalogItem,
+	upcomingFreezes: string[],
+	nameOf: (who: string) => string,
+): string[] {
 	const field = (name: string, value: string | null) =>
 		value === null || value === "" ? [] : [bullet(`${name}: ${value}`)];
 	return [
@@ -204,8 +210,8 @@ function endpointLines(item: CatalogItem, upcomingFreezes: string[]): string[] {
 		),
 		...nested("meta:", metaTexts(item.meta)),
 		...nested("agentMeta:", metaTexts(item.agentMeta)),
-		bullet(`created: ${item.createdAt} by ${item.createdBy}`),
-		bullet(`updated: ${item.updatedAt} by ${item.updatedBy}`),
+		bullet(`created: ${item.createdAt} by ${nameOf(item.createdBy)}`),
+		bullet(`updated: ${item.updatedAt} by ${nameOf(item.updatedBy)}`),
 		...noteLines(item.notes),
 	];
 }

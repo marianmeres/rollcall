@@ -58,15 +58,14 @@ export function registerThemeRoute(app: Demino, ctx: AppContext, css: string): v
 			needs: "none",
 			summary: "The colours of the web UI, light and dark, as a stylesheet",
 		},
-		withETag((_req, _info, c) => {
-			// a cache may keep the answer for others, so it must not renew the caller's session
-			c.headers.delete("set-cookie");
-			return new Response(css, {
-				headers: {
-					"content-type": "text/css; charset=utf-8",
-					"cache-control": "no-cache",
-				},
-			});
-		}),
+		withETag(
+			() =>
+				new Response(css, {
+					headers: {
+						"content-type": "text/css; charset=utf-8",
+						"cache-control": "no-cache",
+					},
+				}),
+		),
 	);
 }

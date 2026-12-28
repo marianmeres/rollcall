@@ -45,7 +45,7 @@ describe("startServer", () => {
 		await server.close();
 	});
 
-	test("with no people it refuses a host that is not loopback", async () => {
+	test("without a sign-in it refuses a host that is not loopback", async () => {
 		const { rollcall, ctx } = await makeApp();
 		ctx.onStart(() => assert.fail("it started"));
 		await assert.rejects(
@@ -55,7 +55,7 @@ describe("startServer", () => {
 		await rollcall.close();
 	});
 
-	test("with no people it refuses a public URL that is not loopback", async () => {
+	test("without a sign-in it refuses a public URL that is not loopback", async () => {
 		const { rollcall } = await makeApp({ publicUrl: "https://ops.example.com" });
 		await assert.rejects(startServer(rollcall, LOOPBACK), refusedFor("publicUrl"));
 		await rollcall.close();

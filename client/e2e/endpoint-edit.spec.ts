@@ -193,7 +193,7 @@ test("keys of the metadata are added, changed and removed together", async ({ pa
 		values: { region: "eu-1", release: "2.10\nsecond line" },
 	});
 	await expect(edit).toBeFocused();
-	await expect(metadata).toContainText(/region\s*eu-1\s*anna@example\.com, now/);
+	await expect(metadata).toContainText(/region\s*eu-1\s*Anna Nová, now/);
 	await expect(metadata).toContainText(/release\s*2\.10\s*second line/);
 
 	// another person adds a key while the form is open
@@ -299,7 +299,7 @@ test("the agents' metadata is changed only by who was told whose it is", async (
 	const write = nextWrite(page);
 	await button(metadata, "Save").click();
 	expect(await write).toEqual({ values: { runtime: "node 26" }, confirm: true });
-	await expect(metadata).toContainText(/runtime\s*node 26\s*anna@example\.com, now/);
+	await expect(metadata).toContainText(/runtime\s*node 26\s*Anna Nová, now/);
 
 	await expect(section(page, "Recent log").getByRole("listitem").first()).toContainText(
 		`Changed agents' metadata of ${id}: runtime`,
@@ -308,7 +308,7 @@ test("the agents' metadata is changed only by who was told whose it is", async (
 	expect(items).toMatchObject([
 		{
 			action: "agentmeta.set",
-			actor: ANNA.login,
+			actor: ANNA.id,
 			data: {
 				confirmed: true,
 				changes: { runtime: { before: "node 24", after: "node 26" } },
@@ -350,7 +350,7 @@ test("a dependency is added, changed and removed", async ({ page }) => {
 	await expect(field).toHaveCount(0);
 	await expect(add).toBeFocused();
 	await expect(row("acme-demo-api")).toContainText(
-		/● up\s*Acme demo API\s*acme-demo-api\s*\(required\)\s*added by anna@example\.com/,
+		/● up\s*Acme demo API\s*acme-demo-api\s*\(required\)\s*added by Anna Nová/,
 	);
 
 	// by the URL of one that is in the catalog

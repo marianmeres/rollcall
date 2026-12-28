@@ -203,7 +203,7 @@ test("an agent leads to the agents, and an entry to the log", async ({ page }) =
 	const entry = page.locator("[data-entry]");
 	await expect(entry).toHaveCount(1);
 	await expect(entry).toContainText(summary);
-	await expect(entry).toContainText(ANNA.login);
+	await expect(entry).toContainText(ANNA.name);
 });
 
 test("the screen that a hit leads to starts at its top", async ({ page }) => {

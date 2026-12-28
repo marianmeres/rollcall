@@ -43,25 +43,27 @@ everything, which is fine here: the port is open to this machine only.
 
 ### For a team
 
-People sign in with a password, and scripts with a token. [Deploying rollcall](./docs/deploy.md) goes
-through it, from the first start to the backups.
+People sign in with a code that they get by mail, or with a password, and scripts with a token. A list of
+your people in a file is enough for it. When your site has an [idgate](https://github.com/marianmeres/idgate)
+already, rollcall uses that one. [Deploying rollcall](./docs/deploy.md) goes through it, from the first start
+to the backups.
 
 ## Documents
 
-| Document                                  | What is in it                                                                 |
-| ----------------------------------------- | ----------------------------------------------------------------------------- |
-| [Configuration](./docs/configuration.md)  | Every option and environment variable, people and passwords, messages, themes |
-| [Deploying](./docs/deploy.md)             | Docker Compose, the reverse proxy, backups and how to restore one, upgrades   |
-| [Scripts and AI agents](./docs/agents.md) | Ask before a deploy, report it, stop on a freeze, read the whole catalog      |
-| [The contract](./docs/contract.md)        | How a service takes part: its health endpoint, its reports, the kit for Node  |
-| [The HTTP API](./docs/api.md)             | Every route with an example, the errors, the rights, the actions of the log   |
-| [Security](./docs/security.md)            | The rules that rollcall keeps, and what they do not cover                     |
+| Document                                  | What is in it                                                                |
+| ----------------------------------------- | ---------------------------------------------------------------------------- |
+| [Configuration](./docs/configuration.md)  | Every option and environment variable, people and groups, messages, themes   |
+| [Deploying](./docs/deploy.md)             | Docker Compose, the reverse proxy, backups and how to restore one, upgrades  |
+| [Scripts and AI agents](./docs/agents.md) | Ask before a deploy, report it, stop on a freeze, read the whole catalog     |
+| [The contract](./docs/contract.md)        | How a service takes part: its health endpoint, its reports, the kit for Node |
+| [The HTTP API](./docs/api.md)             | Every route with an example, the errors, the rights, the actions of the log  |
+| [Security](./docs/security.md)            | The rules that rollcall keeps, and what they do not cover                    |
 
 A running rollcall also has a page for agents about itself, at `/api/guide.md`.
 
 ## Security in short
 
-- Without people configured, only the machine that rollcall runs on can reach it, unless you say
+- Without a sign-in configured, only the machine that rollcall runs on can reach it, unless you say
   otherwise.
 - All people have the same rights. An agent has fewer: it cannot end a freeze or delete an endpoint.
 - Everyone who signs in reads everything, and the log keeps every value. **Never put a secret into the

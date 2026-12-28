@@ -6,14 +6,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { createNoopClog } from "@marianmeres/clog";
+import { loadPasswords, loadPeople } from "@marianmeres/idgate";
 import { resolveSmtpOptions } from "@marianmeres/send-email";
 import { loadConfigModule } from "../src/config-module.ts";
 import { ENV_VARS, resolveEnvOptions } from "../src/env.ts";
-import {
-	type ConfigError,
-	DEFAULT_LIFECYCLE_STATES,
-	resolveOptions,
-} from "../src/options.ts";
+import { DEFAULT_LIFECYCLE_STATES, resolveOptions } from "../src/options.ts";
 import { runCheck } from "../src/probe/adapters.ts";
 import type { CheckAdapter, ProbeResponse } from "../src/probe/types.ts";
 
@@ -44,7 +41,10 @@ const PORT = "21489";
 const FIXED = { HOST: "0.0.0.0", PORT, ROLLCALL_DATA_DIR: "/data" };
 
 /** What compose refuses to start without. */
-const REQUIRED = ["APP_IMAGE", "APP_IMAGE_TAG", "PUBLIC_URL", "SESSION_SECRET"];
+const REQUIRED = ["APP_IMAGE", "APP_IMAGE_TAG", "PUBLIC_URL"];
+
+/** What the example leaves empty. The secret only rollcall can miss: a site's idgate needs none. */
+const TO_FILL_IN = ["APP_IMAGE_TAG", "PUBLIC_URL", "SESSION_SECRET"];
 
 /** What only compose reads. */
 const FOR_COMPOSE = ["APP_IMAGE", "APP_IMAGE_TAG", "APP_PORT", "COMPOSE_PROJECT_NAME"];
@@ -161,7 +161,7 @@ describe(".env.example", () => {
 		const empty = [...example].filter(([, v]) => v.isSet && v.value === "");
 		assert.deepEqual(
 			empty.map(([name]) => name),
-			REQUIRED.filter((name) => name !== "APP_IMAGE"),
+			TO_FILL_IN,
 		);
 	});
 
@@ -174,38 +174,50 @@ describe(".env.example", () => {
 		const env = (name: string) => filled[name] ?? example.get(name)?.value;
 		const { options, port } = resolveEnvOptions(env);
 		assert.equal(String(port), PORT);
-		resolveOptions({ ...options, logger: createNoopClog() });
+		const { auth, identityUrl, ...own } = options;
+		resolveOptions({ ...own, logger: createNoopClog() });
+		resolveOptions({ ...own, identityUrl, logger: createNoopClog() });
+		assert.equal(auth, "users");
 		resolveSmtpOptions(env);
 	});
 });
 
-describe("the example of a config module", () => {
+describe("the example of a config directory", () => {
+	const DIR = join(ROOT, "examples/config");
 	const load = () =>
-		loadConfigModule(join(ROOT, "examples/rollcall.config.js"), {
-			sessionSecret: "a secret for the tests, long enough",
-			logger: createNoopClog(),
-		});
+		loadConfigModule(join(DIR, "rollcall.config.js"), { logger: createNoopClog() });
 
-	test("cannot be used before the hashes are in it", async () => {
-		const options = await load();
-		assert.throws(
-			() => resolveOptions(options),
-			(e: ConfigError) => e.option === "users[0].passwordHash",
+	test("lets nobody in before the hashes are in it, and then everyone", async () => {
+		const warnings: unknown[] = [];
+		const logger = {
+			...createNoopClog(),
+			warn: (line: unknown) => warnings.push(line),
+		};
+		const people = await loadPeople(DIR, logger);
+		assert.deepEqual(
+			people.map(({ email }) => email),
+			["jana@example.com", "petr@example.com"],
+		);
+		assert.deepEqual(warnings, []);
+		const ids = people.map(({ id }) => id);
+		assert.equal((await loadPasswords(DIR, logger)).length, 0);
+		assert.equal(warnings.length, 1);
+
+		const rows = read("examples/config/passwords.csv").trim().split("\n").slice(1);
+		assert.deepEqual(
+			rows,
+			ids.map((id) => `${id};PUT A HASH HERE`),
 		);
 	});
 
-	test("has two people, and the lifecycle states that are the default", async () => {
-		const options = await load();
-		const users = options.users?.map((u) => ({ ...u, passwordHash: "scrypt$" }));
-		const resolved = resolveOptions({ ...options, users });
-		assert.deepEqual(
-			resolved.users.map(({ login, email }) => ({ login, email })),
-			[
-				{ login: "jana@example.com", email: "jana@example.com" },
-				{ login: "petr", email: null },
-			],
-		);
-		assert.deepEqual(resolved.lifecycleStates, DEFAULT_LIFECYCLE_STATES);
+	test("calls the page to sign in by the name of the program", () => {
+		const texts = JSON.parse(read("examples/config/lang/en.json"));
+		assert.deepEqual(texts, { "app.title": "rollcall" });
+	});
+
+	test("has the lifecycle states that are the default", async () => {
+		const { lifecycleStates } = resolveOptions(await load());
+		assert.deepEqual(lifecycleStates, DEFAULT_LIFECYCLE_STATES);
 	});
 
 	test("has an adapter that works", async () => {

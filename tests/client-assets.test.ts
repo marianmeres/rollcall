@@ -50,8 +50,8 @@ function assertRefused(res: CallResult, status: number, code: string): void {
 }
 
 /** Sends a path as it is, which `call` does too, but outside the mount path. */
-const get = (path: string): Promise<Response> =>
-	t.rollcall.app(new Request(ORIGIN + path));
+const get = async (path: string): Promise<Response> =>
+	await t.rollcall.app(new Request(ORIGIN + path));
 
 describe("the page", () => {
 	test("is the client's index.html, with the policy", async () => {
@@ -289,7 +289,7 @@ describe("every response", () => {
 			assert.equal(headers.get("referrer-policy"), "same-origin", path);
 			assert.equal(headers.get("x-frame-options"), "DENY", path);
 		}
-		assert.deepEqual(seen, [200, 301, 200, 200, 200, 404, 503, 500, 404]);
+		assert.deepEqual(seen, [200, 301, 200, 200, 500, 404, 503, 500, 404]);
 	});
 });
 

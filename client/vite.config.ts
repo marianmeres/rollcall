@@ -17,7 +17,7 @@ import { defineConfig } from "vite";
 const SERVER = "http://127.0.0.1:21480";
 
 /** What the server answers also in development. */
-const SERVER_PATHS = ["/api", "/health", "/theme.css"];
+const SERVER_PATHS = ["/api", "/health", "/id", "/theme.css"];
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 

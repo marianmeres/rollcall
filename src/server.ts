@@ -5,7 +5,7 @@
  */
 
 import { serve } from "@marianmeres/demino/node";
-import { assertMayServe } from "./options.ts";
+import { assertMayServe, isOpen } from "./options.ts";
 import type { Rollcall } from "./rollcall.ts";
 
 export interface RollcallServer {
@@ -30,9 +30,9 @@ export async function startServer(
 ): Promise<RollcallServer> {
 	const { options } = rollcall;
 	assertMayServe(options, host);
-	if (options.users.length === 0 && options.auth === "none") {
+	if (isOpen(options) && options.auth === "none") {
 		options.logger.warn(
-			`no people are configured and auth is "none": ` +
+			`nobody has to sign in, because auth is "none": ` +
 				`whoever reaches ${host} may read and change everything`,
 		);
 	}

@@ -5,10 +5,11 @@
  */
 
 import {
-	cookies,
 	type Demino,
 	type DeminoResponseHook,
+	type DeminoServeHandler,
 	demino,
+	deminoCompose,
 } from "@marianmeres/demino";
 import type { Driver } from "@marianmeres/sqlkit";
 import { createAlertEngine } from "./alerts/engine.ts";
@@ -20,7 +21,8 @@ import {
 	ntfyNotifier,
 	verifyMail,
 } from "./alerts/notifiers.ts";
-import { agentByToken, identify, ownOrigin } from "./auth/guard.ts";
+import { identify, ownOrigin } from "./auth/guard.ts";
+import { createSignIn, type SignIn } from "./auth/sign-in.ts";
 import { createBus } from "./bus.ts";
 import { registerClientRoutes } from "./client-assets.ts";
 import type { AppContext } from "./context.ts";
@@ -28,7 +30,7 @@ import { openDatabase } from "./db/open.ts";
 import { type ResolvedOptions, type RollcallOptions, resolveOptions } from "./options.ts";
 import { createScheduler } from "./probe/scheduler.ts";
 import { registerAgentRoutes } from "./routes/agents.ts";
-import { registerAuthRoutes } from "./routes/auth.ts";
+import { registerBootRoute } from "./routes/boot.ts";
 import { registerCheckRoutes } from "./routes/checks.ts";
 import { registerDependencyRoutes } from "./routes/dependencies.ts";
 import { registerEndpointRoutes } from "./routes/endpoints.ts";
@@ -46,8 +48,11 @@ import { buildTheme, registerThemeRoute } from "./theme.ts";
 import { createUpkeep } from "./upkeep.ts";
 
 export interface Rollcall {
-	/** The request handler: `app(request, info)` answers without a server. */
-	app: Demino;
+	/**
+	 * The request handler: `app(request, info)` answers without a server. rollcall's own
+	 * idgate is in it, when there is one.
+	 */
+	app: DeminoServeHandler;
 	options: ResolvedOptions;
 	db: Driver;
 	/** Begins the background work. Nothing runs before it, and a second call does nothing. */
@@ -66,15 +71,25 @@ export async function createRollcall(options?: RollcallOptions): Promise<Rollcal
 	return (await buildRollcall(options)).rollcall;
 }
 
-/** `createRollcall` for the package's own tests, which also need the context. */
-export async function buildRollcall(
-	input?: RollcallOptions,
-): Promise<{ rollcall: Rollcall; ctx: AppContext }> {
+/** `createRollcall` for the package's own tests, which also need what is inside it. */
+export async function buildRollcall(input?: RollcallOptions): Promise<{
+	rollcall: Rollcall;
+	ctx: AppContext;
+	/** rollcall's own routes, without those of an idgate. */
+	api: Demino;
+}> {
 	const options = resolveOptions(input);
 	const { logger, now, trustProxy } = options;
 	// before the database is open, so that a theme that is refused leaves nothing to close
 	const themeCss = await buildTheme(options.ui);
 	const { db, close: closeDatabase } = await openDatabase(options);
+	let signIn: SignIn;
+	try {
+		signIn = await createSignIn({ db, options, now });
+	} catch (e) {
+		await closeDatabase();
+		throw e;
+	}
 
 	const onStart: Parameters<AppContext["onStart"]>[0][] = [];
 	const onClose: Parameters<AppContext["onClose"]>[0][] = [];
@@ -111,33 +126,35 @@ export async function buildRollcall(
 	ctx.onStart(upkeep.start);
 	ctx.onClose(upkeep.stop);
 
-	const beforeEveryRoute = [
-		cookies(),
-		identify(ctx, agentByToken(ctx)),
-		ownOrigin(options),
-	];
-	const app = demino(options.mountPath, beforeEveryRoute, {
+	const beforeEveryRoute = [identify(ctx, signIn.kit), ownOrigin(options)];
+	const api = demino(options.mountPath, beforeEveryRoute, {
 		logger,
 		errorHandler,
 		onResponse: [noStoreJson, securityHeaders],
 		noXPoweredBy: true,
 		trustProxy,
 	});
-	registerHealthRoute(app, ctx);
-	registerAuthRoutes(app, ctx);
-	registerAgentRoutes(app, ctx);
-	registerEndpointRoutes(app, ctx);
-	registerMetadataRoutes(app, ctx);
-	registerDependencyRoutes(app, ctx);
-	registerCheckRoutes(app, ctx);
-	registerFreezeRoutes(app, ctx);
-	registerEventRoutes(app, ctx);
-	registerLogRoute(app, ctx);
-	registerSnapshotRoutes(app, ctx);
-	registerSearchRoute(app, ctx);
-	registerTransferRoutes(app, ctx);
-	registerThemeRoute(app, ctx, themeCss);
-	registerClientRoutes(app, ctx);
+	registerHealthRoute(api, ctx);
+	registerBootRoute(api, ctx);
+	registerAgentRoutes(api, ctx);
+	registerEndpointRoutes(api, ctx);
+	registerMetadataRoutes(api, ctx);
+	registerDependencyRoutes(api, ctx);
+	registerCheckRoutes(api, ctx);
+	registerFreezeRoutes(api, ctx);
+	registerEventRoutes(api, ctx);
+	registerLogRoute(api, ctx);
+	registerSnapshotRoutes(api, ctx);
+	registerSearchRoute(api, ctx);
+	registerTransferRoutes(api, ctx);
+	registerThemeRoute(api, ctx, themeCss);
+	registerClientRoutes(api, ctx);
+
+	// idgate answers its paths alone: nothing that is before or after a route of rollcall is
+	// before or after one of idgate
+	const { idgate } = signIn;
+	const app = idgate ? deminoCompose([api, idgate.app], api) : api;
+	if (idgate) ctx.onClose(() => idgate.close());
 
 	const stop = async (): Promise<void> => {
 		for (const fn of onClose.reverse()) {
@@ -166,7 +183,7 @@ export async function buildRollcall(
 			return closing;
 		},
 	};
-	return { rollcall, ctx };
+	return { rollcall, ctx, api };
 }
 
 /** The channels that are configured. */

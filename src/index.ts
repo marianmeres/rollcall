@@ -4,13 +4,12 @@ export type {
 	CheckContext,
 	CheckResult,
 	LifecycleState,
+	OwnIdgateOptions,
 	ProbeResponse,
 	ResolvedLifecycleState,
 	ResolvedOptions,
-	ResolvedUser,
 	RollcallOptions,
 	Timers,
-	UserOption,
 } from "./options.ts";
 export { ConfigError } from "./options.ts";
 export { createRollcall, type Rollcall } from "./rollcall.ts";

@@ -342,11 +342,11 @@
 
 {#snippet recentLog(item: EndpointAnswer)}
 	<ol class="mb-3 flex flex-col gap-3">
-		{#each item.recentLog as { id, at, actor, action, summary } (id)}
+		{#each item.recentLog as { id, at, actorName, action, summary } (id)}
 			<li>
 				<p class="wrap-anywhere">{summary}</p>
 				<p class="text-sm text-muted-foreground wrap-anywhere">
-					{session.actionLabel(action)} · {actor} · <Time iso={at} />
+					{session.actionLabel(action)} · {actorName} · <Time iso={at} />
 				</p>
 			</li>
 		{/each}

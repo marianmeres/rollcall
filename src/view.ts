@@ -22,7 +22,7 @@ import {
 	type ResolvedEdge,
 } from "./graph.ts";
 import { listCheckStates, ownStates, type Sample } from "./health.ts";
-import type { ResolvedUser } from "./options.ts";
+import { listPeople, type Person } from "./people.ts";
 
 export interface ItemHealth {
 	/** Its own state, or `impaired` when it is up and something it requires is down. */
@@ -44,8 +44,8 @@ export interface ItemHealth {
 
 export interface CatalogItem extends Endpoint, EndpointMetadata {
 	/**
-	 * The owner entries that are a person's login, as they are written, each with the
-	 * person's display name, or the login when there is none.
+	 * The owner entries that are a person's address, as they are written, each with the
+	 * person's name.
 	 */
 	ownerLinks: Record<string, string>;
 	dependsOn: ResolvedEdge[];
@@ -84,6 +84,8 @@ export interface CatalogView {
 	items: CatalogItem[];
 	counts: CatalogCounts;
 	graph: Graph;
+	/** Whose names are behind the ids. */
+	people: Person[];
 }
 
 /** Reads the whole catalog. It is small, so nothing is cached between two calls. */
@@ -92,6 +94,8 @@ export async function buildView({
 	options,
 	now,
 }: Pick<AppContext, "db" | "options" | "now">): Promise<CatalogView> {
+	// not in the transaction, which would wait for a file
+	const people = await listPeople({ db, options });
 	// from one moment, so that no endpoint is shown up with the result that took it down
 	const { endpoints, edges, metadata, checks, own, states, freezes } =
 		await db.transaction(
@@ -129,7 +133,7 @@ export async function buildView({
 			...endpoint,
 			meta,
 			agentMeta,
-			ownerLinks: linkOwners(owners, options.users),
+			ownerLinks: linkOwners(owners, people),
 			dependsOn: graph.dependsOn(id),
 			neededBy: graph.neededBy(id),
 			inCycle: graph.inCycle(id),
@@ -153,7 +157,7 @@ export async function buildView({
 			},
 		};
 	});
-	return { items, counts: countItems(items), graph };
+	return { items, counts: countItems(items), graph, people };
 }
 
 function countItems(items: CatalogItem[]): CatalogCounts {
@@ -169,12 +173,16 @@ function countItems(items: CatalogItem[]): CatalogCounts {
 	};
 }
 
-/** A login is kept in lower case, and an owner entry as it was written. */
-function linkOwners(owners: string[], users: ResolvedUser[]): Record<string, string> {
+/**
+ * An address is kept in lower case, and an owner entry as it was written. Who is not there any
+ * more is no link: the address may be somebody else's by now, or nobody's.
+ */
+function linkOwners(owners: string[], people: Person[]): Record<string, string> {
 	const links: [string, string][] = [];
 	for (const owner of owners) {
-		const user = users.find(({ login }) => login === owner.toLowerCase());
-		if (user) links.push([owner, user.name ?? user.login]);
+		const address = owner.toLowerCase();
+		const person = people.find((one) => one.current && one.email === address);
+		if (person) links.push([owner, person.name]);
 	}
 	return Object.fromEntries(links);
 }

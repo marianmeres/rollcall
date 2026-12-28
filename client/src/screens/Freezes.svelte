@@ -103,11 +103,13 @@
 				: ""}{freeze.reason ? `: ${freeze.reason}` : ""}
 		</p>
 		<p class="text-sm text-muted-foreground wrap-anywhere">
-			created by {freeze.createdBy}{freeze.createdByKind === "agent"
+			created by {session.nameOf(freeze.createdBy)}{freeze.createdByKind === "agent"
 				? " (agent)"
 				: ""}, <Time iso={freeze.createdAt} />
 			{#if freeze.endedAt !== null}
-				· {freeze.endedAt < freeze.from ? "cancelled" : "ended"} by {freeze.endedBy},
+				· {freeze.endedAt < freeze.from ? "cancelled" : "ended"} by {session.nameOf(
+					freeze.endedBy ?? "",
+				)},
 				<Time iso={freeze.endedAt} absolute />
 			{/if}
 		</p>

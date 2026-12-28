@@ -14,7 +14,7 @@
 	import SearchBox from "./components/SearchBox.svelte";
 	import UserMenu from "./components/UserMenu.svelte";
 	import { catalog } from "./lib/catalog.svelte.ts";
-	import { dialogs, notices } from "./lib/notices.ts";
+	import { dialogs, noticeError, notices } from "./lib/notices.ts";
 	import { route } from "./lib/route.svelte.ts";
 	import type { Screen } from "./lib/routes.ts";
 	import { session } from "./lib/session.svelte.ts";
@@ -25,7 +25,6 @@
 	import Freezes from "./screens/Freezes.svelte";
 	import Log from "./screens/Log.svelte";
 	import Overview from "./screens/Overview.svelte";
-	import SignIn from "./screens/SignIn.svelte";
 	import Transfer from "./screens/Transfer.svelte";
 
 	const TITLES: Record<Screen, string> = {
@@ -65,6 +64,12 @@
 		return session.actor ? `${id ?? TITLES[screen]} · ${name}` : name;
 	});
 
+	/** Who is signed in without access: the name, with the address where there is one. */
+	const refused = $derived.by(() => {
+		const { name, email } = session.boot?.refused ?? {};
+		return email ? `${name} (${email})` : name;
+	});
+
 	// the catalog is asked for only while somebody is signed in, and is forgotten after that
 	const refreshSec = $derived(session.options?.refreshSec);
 	$effect(() => {
@@ -102,6 +107,22 @@
 	</Header>
 {/snippet}
 
+<!-- What there is instead of the screens, and the one thing to do about it. -->
+{#snippet instead(
+	title: string,
+	description: string,
+	action: string,
+	onclick: () => unknown,
+)}
+	<main class="grid min-h-dvh place-items-center p-4">
+		<EmptyState {title} {description}>
+			{#snippet actions()}
+				<Button {onclick}>{action}</Button>
+			{/snippet}
+		</EmptyState>
+	</main>
+{/snippet}
+
 {#if session.actor}
 	<AppShellSimple {header} mainClass="mx-auto w-full max-w-7xl min-w-0 p-4 md:p-6">
 		{#if catalog.error}
@@ -136,16 +157,21 @@
 			</EmptyState>
 		{/if}
 	</AppShellSimple>
+{:else if refused && session.boot}
+	{@render instead(
+		`You may not use ${session.boot.instanceName}`,
+		`You are signed in as ${refused}, who has no access to it.`,
+		"Sign out",
+		() => void session.signOut().catch(noticeError),
+	)}
 {:else if session.boot}
-	<SignIn />
-{:else if session.error}
 	<main class="grid min-h-dvh place-items-center p-4">
-		<EmptyState title="rollcall cannot be opened" description={session.error}>
-			{#snippet actions()}
-				<Button onclick={() => session.start()}>Try again</Button>
-			{/snippet}
-		</EmptyState>
+		<EmptyState title="Taking you to the sign-in page" />
 	</main>
+{:else if session.error}
+	{@render instead("rollcall cannot be opened", session.error, "Try again", () =>
+		session.start(),
+	)}
 {/if}
 
 <!-- At the bottom, because at the top they would cover the header. -->

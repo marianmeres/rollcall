@@ -10,12 +10,7 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import {
-	type Demino,
-	type DeminoContext,
-	type ServeStaticOptions,
-	serveStatic,
-} from "@marianmeres/demino";
+import { type Demino, type ServeStaticOptions, serveStatic } from "@marianmeres/demino";
 import { createHttpError } from "@marianmeres/http-utils";
 import type { AppContext } from "./context.ts";
 import { notFound } from "./errors.ts";
@@ -72,8 +67,8 @@ export function registerClientRoutes(
 	};
 
 	// it also redirects the mount path without the final slash, which the page's links need
-	app.get("/", async (req, _info, c) => {
-		const response = await serve(req, c, top);
+	app.get("/", async (req) => {
+		const response = await serveStatic(req, top);
 		if (response.status === 404) {
 			throw notFound(
 				"client_missing",
@@ -82,26 +77,12 @@ export function registerClientRoutes(
 		}
 		return orThrow(response);
 	});
-	app.get("/assets/*", (req, _info, c) => serveFile(req, c, assets));
-	app.get("/[file(.+\\..+)]", (req, _info, c) => serveFile(req, c, top));
+	app.get("/assets/*", (req) => serveFile(req, assets));
+	app.get("/[file(.+\\..+)]", (req) => serveFile(req, top));
 }
 
-function serve(
-	req: Request,
-	c: DeminoContext,
-	options: ServeStaticOptions,
-): Promise<Response> {
-	// a cache may keep the answer for others, so it must not renew the caller's session
-	c.headers.delete("set-cookie");
-	return serveStatic(req, options);
-}
-
-async function serveFile(
-	req: Request,
-	c: DeminoContext,
-	options: ServeStaticOptions,
-): Promise<Response> {
-	const response = await serve(req, c, options);
+async function serveFile(req: Request, options: ServeStaticOptions): Promise<Response> {
+	const response = await serveStatic(req, options);
 	// It would lead to the same path without its `..` or to a directory. Neither is a file.
 	if (response.status === 301) throw createHttpError(404);
 	return orThrow(response);

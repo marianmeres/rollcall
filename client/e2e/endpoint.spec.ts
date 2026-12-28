@@ -48,7 +48,7 @@ test("every section shows what there is to know", async ({ page }) => {
 			[/Kind\s*api/, /Group\s*acme/, /Tags\s*demo\s*acme/, "Hetzner, fsn1"],
 		],
 		["Owners", [/App\s*Anna Nová/, /Deploy\s*ops@acme\.example/]],
-		["Metadata", [/region\s*eu-1\s*anna@example\.com, (now|\d+ \w+ ago)/]],
+		["Metadata", [/region\s*eu-1\s*Anna Nová, (now|\d+ \w+ ago)/]],
 		[
 			"Agent metadata",
 			[
@@ -86,7 +86,7 @@ test("every section shows what there is to know", async ({ page }) => {
 			"Recent log",
 			[
 				"Added optional dependency of acme-demo-api on acme-cache",
-				/Dependency added · anna@example\.com · /,
+				/Dependency added · Anna Nová · /,
 			],
 		],
 	];
@@ -281,7 +281,7 @@ test("what others wrote is only text, however long", async ({ page }) => {
 			"a.key": {
 				value: `<i>${long}</i>`,
 				updatedAt: new Date().toISOString(),
-				updatedBy: ANNA.login,
+				updatedBy: ANNA.id,
 				updatedByKind: "user",
 			},
 		},

@@ -102,8 +102,8 @@ test("pasted lines are shown first, and then created", async ({ page }) => {
 	await page.getByRole("textbox", { name: "Tags" }).fill("Demo, new");
 	await expect(pillsOf(page, "Tags")).toHaveText(["Demo"]);
 	await page.getByRole("textbox", { name: "Deploy owners" }).fill("ann");
-	await page.getByRole("button", { name: `${ANNA.name} (${ANNA.login})` }).click();
-	await expect(pillsOf(page, "Deploy owners")).toHaveText([ANNA.login]);
+	await page.getByRole("button", { name: `${ANNA.name} (${ANNA.email})` }).click();
+	await expect(pillsOf(page, "Deploy owners")).toHaveText([ANNA.email]);
 
 	await expect(create(page, "Create 2 endpoints")).toBeEnabled();
 	await expectReadable(page);
@@ -136,7 +136,7 @@ test("pasted lines are shown first, and then created", async ({ page }) => {
 		group: "acme",
 		tags: ["demo", "new"],
 		appOwners: [],
-		deployOwners: [ANNA.login],
+		deployOwners: [ANNA.email],
 	});
 	expect(shop.check?.adapter).toBe("http");
 
@@ -290,7 +290,7 @@ test("the edit form changes what was changed, and nothing else", async ({ page }
 	await form.getByRole("button", { name: "Remove old" }).click();
 	await form.getByRole("textbox", { name: "Tags" }).fill("fresh");
 	await form.getByRole("textbox", { name: "App owners" }).fill("anna");
-	await form.getByRole("button", { name: ANNA.login }).click();
+	await form.getByRole("button", { name: ANNA.email }).click();
 	await form.getByRole("button", { name: "Add a link" }).click();
 	await expect(form.getByLabel("Label of link 2")).toBeFocused();
 	await page.keyboard.type("logs");
@@ -305,7 +305,7 @@ test("the edit form changes what was changed, and nothing else", async ({ page }
 		name: "After",
 		lifecycle: null,
 		tags: ["kept", "fresh"],
-		appOwners: ["petr", ANNA.login],
+		appOwners: ["petr", ANNA.email],
 		links: [{ label: "logs", url: "https://logs.acme.example/edit" }],
 	});
 	await expect(form).toBeHidden();

@@ -23,7 +23,7 @@ const FREEZE_ID = "019b5a3c-7d10-7f3a-8b62-5e4d9c7a1b20";
  */
 export async function seed(t: TestApp): Promise<void> {
 	const { db } = t.ctx;
-	const jana = person(JANA.login, "ui");
+	const jana = person(JANA.id, "ui");
 
 	const { agent } = await addAgent(t, "write", "ci-bot");
 	await db.query(update("agent", { id: AGENT_ID }, { id: agent.id }));

@@ -4,6 +4,7 @@ import type { Driver } from "@marianmeres/sqlkit";
 import { type Actor, HEALTH_CHECK, ROLLCALL } from "../src/actor.ts";
 import * as log from "../src/db/log.ts";
 import { type OpenedDatabase, openDatabase } from "../src/db/open.ts";
+import { rememberPerson } from "../src/db/people.ts";
 import { resolveOptions } from "../src/options.ts";
 
 const { appendLog, queryLog } = log;
@@ -31,7 +32,7 @@ async function add(
 	summary: string,
 	entry: Partial<log.NewLogEntry> = {},
 	actor: Readonly<Actor> = ANNA,
-): Promise<log.LogEntry> {
+): Promise<Omit<log.LogEntry, "actorName">> {
 	time += 1000;
 	return await appendLog(db, now, actor, { action: "test.row", ...entry, summary });
 }
@@ -60,7 +61,8 @@ describe("appendLog", () => {
 			summary: "Changed the name",
 			data: { name: { before: null, after: "Shop" }, tags: ["a", "b"] },
 		});
-		assert.deepEqual((await queryLog(db)).items, [entry]);
+		const read = (await queryLog(db)).items;
+		assert.deepEqual(read, [{ ...entry, actorName: "deploy-bot" }]);
 	});
 
 	test("the endpoint and the data may be left out", async () => {
@@ -107,6 +109,27 @@ describe("queryLog", () => {
 		await add("by rollcall", {}, ROLLCALL);
 		assert.deepEqual(await find({ actor: "deploy-bot" }), ["by the bot"]);
 		assert.deepEqual(await find({ actor: "deploy" }), []);
+	});
+
+	test("a person has the name they have now, and is found by it", async () => {
+		await add("by anna");
+		await rememberPerson(db, { id: "anna", name: "Anna", email: "a@example.com" });
+		await rememberPerson(db, { id: "anna", name: "Anna Malá", email: null });
+		// an agent and a person can have one name, and are two all the same
+		await add("by a bot called anna", {}, { ...BOT, name: "anna" });
+		await add("by one nobody knows", {}, { ...ANNA, name: "p-2" });
+		const { items } = await queryLog(db);
+		assert.deepEqual(
+			items.map(({ actor, actorName }) => [actor, actorName]),
+			[
+				["p-2", "p-2"],
+				["anna", "anna"],
+				["anna", "Anna Malá"],
+			],
+		);
+		assert.deepEqual(await find({ actor: "Anna Malá" }), ["by anna"]);
+		assert.deepEqual(await find({ actor: "Anna" }), []);
+		assert.deepEqual(await find({ q: "malá" }), ["by anna"]);
 	});
 
 	test("action matches as a prefix", async () => {

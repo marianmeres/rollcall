@@ -17,7 +17,6 @@ import {
 	ident,
 	inList,
 	insert,
-	join,
 	json,
 	or,
 	type Row,
@@ -32,8 +31,10 @@ export interface LogEntry {
 	/** When, as an ISO string in UTC. */
 	at: string;
 	actorKind: Actor["kind"];
-	/** The actor's name. */
+	/** A person's id, an agent's name, or the part of rollcall that acted. */
 	actor: string;
+	/** What to call the actor: a person's name as it is now, and else the same as `actor`. */
+	actorName: string;
 	source: Actor["source"];
 	action: string;
 	endpointId: string | null;
@@ -54,7 +55,7 @@ export interface NewLogEntry {
 
 /** Every key narrows the result. One that is missing or empty does not. */
 export interface LogFilter {
-	/** The actor's exact name. */
+	/** The exact `actor`, or the exact name of a person. */
 	actor?: string;
 	/** The start of the action: `freeze.` finds every freeze action. */
 	action?: string;
@@ -62,7 +63,7 @@ export interface LogFilter {
 	actions?: readonly string[];
 	/** The exact endpoint id. */
 	endpoint?: string;
-	/** Text to find in the summary, the actor, the action or the endpoint id. */
+	/** Text to find in the summary, the actor and their name, the action or the endpoint id. */
 	q?: string;
 	/** The id of a row: only rows older than it. An id no row has finds nothing. */
 	before?: string;
@@ -80,22 +81,14 @@ export interface LogPage {
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 
-const COLUMNS = join(
-	[
-		"id",
-		"at",
-		"actor_kind",
-		"actor",
-		"source",
-		"action",
-		"endpoint_id",
-		"summary",
-		"data",
-	].map((name) => ident(name)),
-);
+const COLUMNS = sql`log.id, at, actor_kind, actor, person.name as actor_name, source, action,
+	endpoint_id, summary, data`;
+
+/** The log with the names of people. An agent can be called what a person has as an id. */
+const NAMED_LOG = sql`log left join person on person.id = actor and actor_kind = 'user'`;
 
 /**
- * Adds one row and returns it as `queryLog` would.
+ * Adds one row and returns it, without the name of the actor.
  *
  * Call it inside the transaction of the change it records, so that neither is kept
  * without the other.
@@ -105,7 +98,7 @@ export async function appendLog(
 	now: () => number,
 	actor: Readonly<Actor>,
 	entry: NewLogEntry,
-): Promise<LogEntry> {
+): Promise<Omit<LogEntry, "actorName">> {
 	const time = now();
 	const { rows } = await db.query(
 		insert(
@@ -131,25 +124,32 @@ export async function appendLog(
 export async function queryLog(db: Driver, filter: LogFilter = {}): Promise<LogPage> {
 	const limit = clampLimit(filter.limit);
 	const where = and(
-		filter.actor ? sql`actor = ${filter.actor}` : EMPTY,
+		filter.actor
+			? or(sql`actor = ${filter.actor}`, sql`person.name = ${filter.actor}`)
+			: EMPTY,
 		filter.action ? startsWith("action", filter.action) : EMPTY,
 		filter.actions ? isOneOf("action", filter.actions) : EMPTY,
 		filter.endpoint ? sql`endpoint_id = ${filter.endpoint}` : EMPTY,
 		filter.q
-			? contains(["summary", "actor", "action", "endpoint_id"], filter.q)
+			? contains(["summary", "actor", "name", "action", "endpoint_id"], filter.q)
 			: EMPTY,
 		// the row's place, not its id: ids made in the same millisecond have no order
 		filter.before
-			? sql`(at, rowid) < (select at, rowid from log where id = ${filter.before})`
+			? sql`(at, log.rowid) <
+				(select at, rowid from log where id = ${filter.before})`
 			: EMPTY,
 	);
 	// One row more than the page tells whether there is a next one. `rowid` puts rows of
 	// the same millisecond in the order they were written.
 	const { rows } = await db.query(
-		sql`select ${COLUMNS} from log ${where === EMPTY ? EMPTY : sql`where ${where}`}
-			order by at desc, rowid desc limit ${limit + 1}`,
+		sql`select ${COLUMNS} from ${NAMED_LOG}
+			${where === EMPTY ? EMPTY : sql`where ${where}`}
+			order by at desc, log.rowid desc limit ${limit + 1}`,
 	);
-	const items = rows.slice(0, limit).map(toEntry);
+	const items = rows.slice(0, limit).map((row) => ({
+		...toEntry(row),
+		actorName: (row.actor_name ?? row.actor) as string,
+	}));
 	return {
 		items,
 		nextBefore: rows.length > limit ? (items.at(-1)?.id ?? null) : null,
@@ -168,7 +168,7 @@ export async function newestLogId(db: Driver): Promise<string | null> {
 	return rows[0]?.id ?? null;
 }
 
-function toEntry(row: Row): LogEntry {
+function toEntry(row: Row): Omit<LogEntry, "actorName"> {
 	const r = decodeRow(row, { data: decode.json });
 	return {
 		id: r.id as string,

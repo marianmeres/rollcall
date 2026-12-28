@@ -49,6 +49,7 @@ const entry = (id: string, summary: string): LogEntry => ({
 	at: "2026-12-23T08:00:00.000Z",
 	actorKind: "agent",
 	actor: "deploy-bot",
+	actorName: "deploy-bot",
 	source: "api",
 	action: "script.deploy",
 	endpointId: "acme-demo-api",

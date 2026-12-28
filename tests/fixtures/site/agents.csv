@@ -1,0 +1,4 @@
+id;name;groups;token_hash
+site-deployer;Deployer;ops deployers;d83f58fd11c314ae6917d7e4956e274862cb0d31d6cf498a3318301bd10cbb41
+site-reader;Reader;ops;24ca8247e08d8ff2dc7a453b8c595ccbb72958adda22d67ba61bfea7099ba3ee
+site-other;Other;board;3f92b60c0e4224838271bc2a76f18b7b57773841739f64bd514b1586055ab668

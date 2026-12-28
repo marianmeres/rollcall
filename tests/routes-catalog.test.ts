@@ -411,7 +411,7 @@ describe("GET /api/endpoints", () => {
 	test("has every endpoint with all that belongs to it", async () => {
 		await put("shop", {
 			lifecycle: "live",
-			appOwners: ["Jana", "somebody"],
+			appOwners: ["Jana@example.com", "somebody"],
 			deployOwners: ["Petr@example.com", "ops@acme.example"],
 		});
 		await put("db", {});
@@ -456,10 +456,9 @@ describe("GET /api/endpoints", () => {
 		});
 		assert.equal(shop.id, "shop");
 		assert.equal(shop.meta.region.value, "eu-1");
-		// petr has no display name
 		assert.deepEqual(shop.ownerLinks, {
-			Jana: "Jana Nová",
-			"Petr@example.com": "petr@example.com",
+			"Jana@example.com": "Jana Nová",
+			"Petr@example.com": "Petr Malý",
 		});
 		assert.deepEqual(shop.dependsOn, [edge]);
 		assert.deepEqual(shop.flags, {

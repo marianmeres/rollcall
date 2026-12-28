@@ -7,8 +7,9 @@ machine, with the catalog in memory. Everything else is an option.
 - [Options](#options)
 - [The other environment variables](#the-other-environment-variables)
 - [The config module](#the-config-module)
-- [People and password hashes](#people-and-password-hashes)
-- [Without people](#without-people)
+- [People](#people)
+- [As a part of a site](#as-a-part-of-a-site)
+- [Without a sign-in](#without-a-sign-in)
 - [Messages through ntfy and by mail](#messages-through-ntfy-and-by-mail)
 - [A check of your own](#a-check-of-your-own)
 - [Themes, light and dark](#themes-light-and-dark)
@@ -20,12 +21,12 @@ The program is `dist/main.js`, which the Docker image runs too. It puts the opti
 two places:
 
 1. **the environment**, for the secrets and for what differs from one host to another;
-2. **[a config module](#the-config-module)**, for what a variable has no room for, such as the
-   people. What is set there wins over the environment.
+2. **[a config module](#the-config-module)**, for what a variable has no room for, such as a check
+   of your own. What is set there wins over the environment.
 
 What neither of them sets has the default below. All of it is read once, when rollcall starts, so
 a change needs a restart. A setting that cannot be used ends the start, with a message that begins
-with its name.
+with its name. [The people](#people) are no setting: they are in files that are read all the time.
 
 A variable that is empty counts as not set. A yes or no is `true` or `false`; `yes`, `no`, `on`,
 `off`, `1` and `0` work too, and any other word is refused.
@@ -35,40 +36,41 @@ is asked to: `node --env-file=.env …/dist/main.js`.
 
 ## Options
 
-| Option                 | Variable                                  | Default                       | What it is                                                                                                                             |
-| ---------------------- | ----------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `dataDir`              | `ROLLCALL_DATA_DIR`                       | none: in memory               | The directory of the database and its backups. It is created when it is missing. The image sets `/data`                                |
-| `db`                   |                                           | none                          | In place of `dataDir`, a SQLite driver of `@marianmeres/sqlkit` that your code has opened                                              |
-| `instanceName`         | `ROLLCALL_NAME`                           | `rollcall`                    | What this instance is called, in the UI and in the documents for agents                                                                |
-| `publicUrl`            | `PUBLIC_URL`                              | none                          | The address that people open, `http` or `https`. Signing in works only from there, and the links in messages lead there                |
-| `mountPath`            | `MOUNT_PATH`                              | none                          | The path that rollcall is served below, such as `/rollcall`, without a slash at the end                                                |
-| `trustProxy`           | `TRUST_PROXY`                             | `false`                       | Whether to believe the headers of a reverse proxy about the caller: [what the proxy has to send](./deploy.md#the-reverse-proxy)        |
-| `users`                |                                           | none                          | [The people](#people-and-password-hashes): `{ login, passwordHash, name }`                                                             |
-| `auth`                 | `ROLLCALL_AUTH`                           | `users`                       | `none` runs [without people](#without-people) on any address                                                                           |
-| `sessionSecret`        | `SESSION_SECRET`                          | none                          | Signs the session cookies, at least 32 characters. Needed when there are people. A new one signs everyone out                          |
-| `sessionTtlHours`      |                                           | `720`                         | How long a person stays signed in after the last visit: 30 days. The time is renewed once a day                                        |
-| `kinds`                |                                           | `api`, `ui`, `app`, `host`    | The kinds that are suggested for an endpoint. Any other is accepted too                                                                |
-| `lifecycleStates`      |                                           | `live`, `retiring`, `retired` | The list of `{ name, label, alertWhenDown, zombieWhenUp }`. It replaces the default one, which is in the [example](#the-config-module) |
-| `notesTemplate`        |                                           | five headings                 | The headings that the notes of a new endpoint start from                                                                               |
-| `adapters`             |                                           | none                          | [Checks of your own](#a-check-of-your-own), by name                                                                                    |
-| `probe.intervalSec`    |                                           | `60`                          | How often an endpoint is checked, unless its check says otherwise, as for the next two                                                 |
-| `probe.timeoutSec`     |                                           | `10`                          | How long a check may take                                                                                                              |
-| `probe.downAfter`      |                                           | `3`                           | How many failures in a row mean that an endpoint is down                                                                               |
-| `probe.concurrency`    |                                           | `8`                           | How many checks may run at once                                                                                                        |
-| `probe.targets`        | `ROLLCALL_PROBE_TARGETS`                  | `any`                         | `public` refuses checks of loopback and private addresses: [which ones](./security.md#4-a-check-reaches-only-what-it-may)              |
-| `probe.maxBodyBytes`   |                                           | `1048576`                     | How much of an answer a check reads. A longer one fails                                                                                |
-| `probe.userAgent`      |                                           | `rollcall/<version>`          | The `User-Agent` that a check sends                                                                                                    |
-| `alerts.settleSec`     |                                           | `60`                          | How long an endpoint has to be down before people are told, so that what fails together is told together                               |
-| `alerts.ntfy`          | `NTFY_TOPIC`, `NTFY_SERVER`, `NTFY_TOKEN` | none                          | `{ topic, server, token }`: [messages through ntfy](#messages-through-ntfy-and-by-mail)                                                |
-| `alerts.email`         | `MAIL_FROM`, `MAIL_TO` and `SMTP_…` below | none                          | `{ transport, from, to }`: [messages by mail](#messages-through-ntfy-and-by-mail)                                                      |
-| `freeze.graceSec`      |                                           | `900`                         | How long after an announced deploy a boot, or a new version, of a frozen endpoint is no surprise                                       |
-| `retention.sampleDays` |                                           | `30`                          | How long each result of a check is kept. The changes of state and the log are kept for good                                            |
-| `backup`               |                                           | `{ everyHours: 24, keep: 7 }` | [Copies of the database](./deploy.md#backups) in `dataDir`, or `false` for none                                                        |
-| `ui.refreshSec`        |                                           | `15`                          | How often an open page asks for news                                                                                                   |
-| `ui.theme`             | `ROLLCALL_THEME`                          | `zinc`                        | [The colours of the web UI](#themes-light-and-dark), by name                                                                           |
-| `ui.themeCss`          |                                           | none                          | CSS of your own after the theme                                                                                                        |
-| `clientDir`            |                                           | the client in the package     | The directory of another build of the web UI                                                                                           |
-| `logger`               |                                           | the console                   | An object with `debug`, `log`, `warn` and `error`                                                                                      |
+| Option                 | Variable                                             | Default                       | What it is                                                                                                                             |
+| ---------------------- | ---------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `dataDir`              | `ROLLCALL_DATA_DIR`                                  | none: in memory               | The directory of the database and its backups. It is created when it is missing. The image sets `/data`                                |
+| `db`                   |                                                      | none                          | In place of `dataDir`, a SQLite driver of `@marianmeres/sqlkit` that your code has opened                                              |
+| `instanceName`         | `ROLLCALL_NAME`                                      | `rollcall`                    | What this instance is called, in the UI and in the documents for agents                                                                |
+| `publicUrl`            | `PUBLIC_URL`                                         | none                          | The address that people open, `http` or `https`. Signing in works only from there, and the links in messages lead there                |
+| `mountPath`            | `MOUNT_PATH`                                         | none                          | The path that rollcall is served below, such as `/rollcall`, without a slash at the end                                                |
+| `trustProxy`           | `TRUST_PROXY`                                        | `false`                       | Whether to believe the headers of a reverse proxy about the caller: [what the proxy has to send](./deploy.md#the-reverse-proxy)        |
+| `idgate`               | `ROLLCALL_CONFIG_DIR`, `SESSION_SECRET`, `PASSWORDS` | none                          | `{ configDir, sessionSecret, passwords, … }`: [the people, and how they sign in](#people)                                              |
+| `identityUrl`          | `IDENTITY_URL`                                       | none                          | People sign in at the idgate of [a site](#as-a-part-of-a-site), and `idgate` does not count                                            |
+| `auth`                 | `ROLLCALL_AUTH`                                      | `users`                       | `none` runs [without a sign-in](#without-a-sign-in) on any address                                                                     |
+| `accessGroups`         | `ACCESS_GROUPS`                                      | everyone                      | Only who is in one of these [groups](#groups) may use rollcall                                                                         |
+| `agentWriteGroups`     | `AGENT_WRITE_GROUPS`                                 | none                          | [The groups](#groups) in which an agent of idgate may write                                                                            |
+| `kinds`                |                                                      | `api`, `ui`, `app`, `host`    | The kinds that are suggested for an endpoint. Any other is accepted too                                                                |
+| `lifecycleStates`      |                                                      | `live`, `retiring`, `retired` | The list of `{ name, label, alertWhenDown, zombieWhenUp }`. It replaces the default one, which is in the [example](#the-config-module) |
+| `notesTemplate`        |                                                      | five headings                 | The headings that the notes of a new endpoint start from                                                                               |
+| `adapters`             |                                                      | none                          | [Checks of your own](#a-check-of-your-own), by name                                                                                    |
+| `probe.intervalSec`    |                                                      | `60`                          | How often an endpoint is checked, unless its check says otherwise, as for the next two                                                 |
+| `probe.timeoutSec`     |                                                      | `10`                          | How long a check may take                                                                                                              |
+| `probe.downAfter`      |                                                      | `3`                           | How many failures in a row mean that an endpoint is down                                                                               |
+| `probe.concurrency`    |                                                      | `8`                           | How many checks may run at once                                                                                                        |
+| `probe.targets`        | `ROLLCALL_PROBE_TARGETS`                             | `any`                         | `public` refuses checks of loopback and private addresses: [which ones](./security.md#4-a-check-reaches-only-what-it-may)              |
+| `probe.maxBodyBytes`   |                                                      | `1048576`                     | How much of an answer a check reads. A longer one fails                                                                                |
+| `probe.userAgent`      |                                                      | `rollcall/<version>`          | The `User-Agent` that a check sends                                                                                                    |
+| `alerts.settleSec`     |                                                      | `60`                          | How long an endpoint has to be down before people are told, so that what fails together is told together                               |
+| `alerts.ntfy`          | `NTFY_TOPIC`, `NTFY_SERVER`, `NTFY_TOKEN`            | none                          | `{ topic, server, token }`: [messages through ntfy](#messages-through-ntfy-and-by-mail)                                                |
+| `alerts.email`         | `MAIL_FROM`, `MAIL_TO` and `SMTP_…` below            | none                          | `{ transport, from, to }`: [messages by mail](#messages-through-ntfy-and-by-mail)                                                      |
+| `freeze.graceSec`      |                                                      | `900`                         | How long after an announced deploy a boot, or a new version, of a frozen endpoint is no surprise                                       |
+| `retention.sampleDays` |                                                      | `30`                          | How long each result of a check is kept. The changes of state and the log are kept for good                                            |
+| `backup`               |                                                      | `{ everyHours: 24, keep: 7 }` | [Copies of the database](./deploy.md#backups) in `dataDir`, or `false` for none                                                        |
+| `ui.refreshSec`        |                                                      | `15`                          | How often an open page asks for news                                                                                                   |
+| `ui.theme`             | `ROLLCALL_THEME`                                     | `zinc`                        | [The colours of the web UI](#themes-light-and-dark), by name                                                                           |
+| `ui.themeCss`          |                                                      | none                          | CSS of your own after the theme                                                                                                        |
+| `clientDir`            |                                                      | the client in the package     | The directory of another build of the web UI                                                                                           |
+| `logger`               |                                                      | the console                   | An object with `debug`, `log`, `warn` and `error`                                                                                      |
 
 ## The other environment variables
 
@@ -107,12 +109,11 @@ with a comment each.
 
 A JavaScript file whose default export is the options. `ROLLCALL_CONFIG` is its path, and a
 relative one starts from the working directory. The repository has a longer
-[example](https://github.com/marianmeres/rollcall/blob/main/examples/rollcall.config.js).
+[example](https://github.com/marianmeres/rollcall/blob/main/examples/config/rollcall.config.js).
 
 ```js
 /** @type {import("@marianmeres/rollcall").RollcallOptions} */
 export default {
-	users: [{ login: "jana@example.com", name: "Jana Nová", passwordHash: "scrypt$…" }],
 	// the default ones
 	lifecycleStates: [
 		{ name: "live", label: "Live", alertWhenDown: true, zombieWhenUp: false },
@@ -128,8 +129,8 @@ export default {
 };
 ```
 
-It wins over the environment, one option at a time: `probe`, `alerts`, `freeze`, `retention` and
-`ui` are merged with what the environment sets in them, and any other option replaces it.
+It wins over the environment, one option at a time: `idgate`, `probe`, `alerts`, `freeze`,
+`retention` and `ui` are merged with what the environment sets in them, and any other option replaces it.
 
 The export may also be a function. It gets the options that the environment sets, and returns its
 own. This one names the test instance after its address:
@@ -143,49 +144,116 @@ export default (env) => ({
 Keep the secrets in the environment. The config module is code that runs with all the rights of
 rollcall, so only those who may do that should be able to change the file.
 
-## People and password hashes
+## People
 
-The people are the list `users` in the config module. There is no screen to manage them.
+People sign in through [idgate](https://github.com/marianmeres/idgate), which is a part of rollcall:
+nothing more has to be installed or started. It is on when `ROLLCALL_CONFIG_DIR` names a directory,
+and its page is at `/id/` below the address of rollcall. The directory has these files, and the
+repository has [one to copy from](https://github.com/marianmeres/rollcall/tree/main/examples/config):
 
-| Field          | What it is                                                                         |
-| -------------- | ---------------------------------------------------------------------------------- |
-| `login`        | A username or an email address, without spaces. Upper and lower case do not matter |
-| `passwordHash` | The hash that the command below prints. Never the password                         |
-| `name`         | The name that is shown. Optional                                                   |
+| File            | What it is                                                            |
+| --------------- | --------------------------------------------------------------------- |
+| `people.csv`    | Who can sign in: `id;email;name;groups`. Any spreadsheet can write it |
+| `passwords.csv` | `id;password_hash`, when people sign in with a password               |
+| `lang/en.json`  | The texts of the sign-in page. Without it the page is called "idgate" |
+| `theme.css`     | More CSS for that page, which has the theme of rollcall               |
+| `public/`       | A logo and an icon for it. Everyone can fetch what is there           |
 
-The command asks for a password, which it does not show, and prints the hash. Where it is depends
-on how rollcall is installed:
+```csv
+id;email;name;groups
+m-7k3q9x2a;jana@example.com;Jana Nová;ops
+m-4t8w2n6c;petr@example.com;Petr Malý;
+```
+
+**The id never changes.** It is what the catalog and the log keep of a person, so take one that has
+no reason to change, and never give it to somebody else. The name and the address may change, and
+rollcall shows the ones of today. idgate has more about [the columns](https://github.com/marianmeres/idgate/blob/main/docs/configuration.md#the-people).
+
+Sign-ins need two more settings: `PUBLIC_URL`, with the path of `MOUNT_PATH` when there is one, and
+`SESSION_SECRET`, which `openssl rand -hex 32` makes.
+
+A change in the files counts from the next request. Who is taken out of `people.csv` is out at once.
+There is no screen to manage people.
+
+### A code or a password
+
+- **With a mail server** a person signs in with a code that is sent to their address. It is the server
+  of [the messages](#messages-through-ntfy-and-by-mail), and nothing more has to be set.
+- **Without one** a person signs in with a password. `PASSWORDS=true` allows it beside the code too.
+
+Only who runs rollcall sets a password. This command makes one, and prints it with its hash:
 
 ```sh
 # with Docker Compose, in the directory of the deployment
-docker compose run --rm app node dist/cli/hash-password.js
+docker compose run --rm app node node_modules/@marianmeres/idgate/dist/cli/new-password.js
 
 # as an npm package
-node node_modules/@marianmeres/rollcall/dist/cli/hash-password.js
+node node_modules/@marianmeres/idgate/dist/cli/new-password.js
 ```
 
-It takes the password from standard input too, but not as an argument, where the history of the
-shell would keep it. `SESSION_SECRET` is needed as soon as there are people;
-`openssl rand -hex 32` makes one.
+The password goes to the person, and the hash into a row of `passwords.csv` with the person's id. With
+`--stdin` it prints the hash of a password that you type, of at least 12 characters.
 
-What follows from the list:
+### Groups
 
-- All people have the same rights. For a program, create [an agent](./agents.md).
-- An owner of an endpoint that is written like a login is shown by the person's name.
-- Mail about an endpoint goes to those of its deploy owners that are email addresses. Somebody who
-  signs in with a username gets it only when their address is written there as well.
-- Who is taken out of the list is signed out with the restart. A new password alone signs nobody
-  out: see [the limits](./security.md#known-limits).
+All people have the same rights. A group only decides who gets in: with `ACCESS_GROUPS=ops`, somebody
+who is in `people.csv` without the group `ops` can sign in, and is then told that rollcall is not for
+them.
 
-## Without people
+For a program, create [an agent](./agents.md) in rollcall. Groups are not about these agents. But idgate
+can have agents too, in `agents.csv` or in the idgate of a site, and their tokens work in rollcall as
+well. Such an agent only reads, unless it is in one of `AGENT_WRITE_GROUPS`.
 
-When there are no `users`, everyone who reaches rollcall is the person `local` and may do
-everything. So it then starts only on a loopback address, and refuses any other `HOST` and a
+### More of idgate
+
+What else [idgate can be told](https://github.com/marianmeres/idgate/blob/main/docs/configuration.md#options) goes into the option `idgate` of the config
+module, under the names that it has there: `sessionDays`, `limits`, `otp`, `languages`, or `identities`
+for people who are in a database of yours.
+
+```js
+export default {
+	idgate: { sessionDays: 7, languages: ["en", "sk"] },
+};
+```
+
+What follows from rollcall's own options cannot be set there, such as its address, its cookie and its log.
+
+### What follows from the list
+
+- An owner of an endpoint that is written as the email address of somebody in the list is shown by the name.
+- Mail about an endpoint goes to those of its deploy owners that are email addresses.
+- The log and the catalog go on saying who did what by name, also when that person has left the list.
+
+## As a part of a site
+
+A site with several apps can have one idgate for all of them, and then people sign in once. When rollcall
+is one of these apps, `IDENTITY_URL` is all it needs: the address at which **the server** of rollcall
+reaches the idgate of the site, such as `http://127.0.0.1:21499/id`.
+
+rollcall then has no people and no sign-in page of its own, so `ROLLCALL_CONFIG_DIR`, `SESSION_SECRET` and
+`PASSWORDS` do not count.
+
+- **Set `ACCESS_GROUPS`**, unless everybody who can sign in to the site may use rollcall and change what is
+  in it.
+- The agents that you create in rollcall work as before. The agents of the site only read, unless
+  `AGENT_WRITE_GROUPS` has a group of theirs.
+- Sign-ins are in the access log of the idgate, and not in the log of rollcall.
+- Whom the idgate knows it does not tell. So rollcall suggests as owners only people who have used it.
+- While the idgate does not answer, people cannot use rollcall: they get a `503`. Health checks, messages
+  and the agents of rollcall go on.
+
+[Deploying](./deploy.md#as-a-part-of-a-site) has the rest: the network between two containers, and how to
+move from an idgate of your own to the one of a site.
+
+## Without a sign-in
+
+Without `ROLLCALL_CONFIG_DIR` and `IDENTITY_URL`, everyone who reaches rollcall is the person `local` and
+may do everything. So it then starts only on a loopback address, and refuses any other `HOST` and a
 `PUBLIC_URL` that is not on the same machine.
 
 `ROLLCALL_AUTH=none` lifts that. Whoever reaches rollcall can then read and change everything, and
 rollcall says so in a warning when it starts. Agents and their tokens work here too, so that the
-log tells who did what.
+log tells who did what. It cannot be combined with either of the two.
 
 ## Messages through ntfy and by mail
 
@@ -322,7 +390,7 @@ await server.close();
 
 `rollcall.app` answers a `Request` with a `Response`, for a server of your own. Then three things
 are yours to do: call `rollcall.start()`, without which nothing is checked and nobody is told of
-anything; call `rollcall.close()` at the end; and keep an instance without people away from others,
+anything; call `rollcall.close()` at the end; and keep an instance without a sign-in away from others,
 because only `startServer` refuses that.
 
 A database that you pass as `db` is brought up to date and used, but never closed, and rollcall

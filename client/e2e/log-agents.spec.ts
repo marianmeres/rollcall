@@ -80,7 +80,7 @@ test.describe("the log", () => {
 		await page.goto("./#/log?endpoint=acme-sales-deck&group=Freezes");
 		const freeze = entries(page).last();
 		await expect(freeze).toContainText("Freeze created");
-		await expect(freeze).toContainText(ANNA.login);
+		await expect(freeze).toContainText(ANNA.name);
 		await expect(freeze).toContainText("Jana (sales)");
 		await expect(
 			freeze.getByRole("link", { name: "acme-sales-deck", exact: true }),
@@ -146,7 +146,7 @@ test.describe("the log", () => {
 				[...(input.list?.options ?? [])].map(({ value }) => value),
 			);
 		await expect.poll(() => offered("Actor")).toContain("deploy-bot");
-		expect(await offered("Actor")).toContain(ANNA.login);
+		expect(await offered("Actor")).toContain(ANNA.name);
 		await expect.poll(() => offered("Endpoint")).toContain("acme-db");
 		const groups = field(page, "Action").getByRole("option");
 		await expect(groups).toHaveText([
@@ -332,7 +332,7 @@ test.describe("the agents", () => {
 		const bot = agent(page, "deploy-bot");
 		await expect(bot).toHaveCount(1);
 		await expect(bot).toContainText("write");
-		await expect(bot).toContainText(new RegExp(`${ANNA.login}, \\w{3} \\d+ \\w{3} `));
+		await expect(bot).toContainText(new RegExp(`${ANNA.name}, \\w{3} \\d+ \\w{3} `));
 		// it has written its metadata
 		await expect(bot).toContainText(/now|ago/);
 		await expect(button(bot, "Revoke deploy-bot")).toBeVisible();
@@ -350,7 +350,7 @@ test.describe("the agents", () => {
 		const dialog = tokenDialog(page, name);
 		await expect(dialog).toContainText("cannot be shown again");
 		const token = (await dialog.locator("[data-token]").innerText()).trim();
-		expect(token).toMatch(/^rc_[\w-]{43}$/);
+		expect(token).toMatch(/^idg_[\w-]{43}$/);
 		await expect(dialog).toContainText("Authorization: Bearer $ROLLCALL_TOKEN");
 		await expect(dialog).toContainText(`${origin()}${MOUNT_PATH}/api/guide.md`);
 		await expectWellShown(page, "agents-token");
@@ -390,7 +390,7 @@ test.describe("the agents", () => {
 		expect(await statusWith(token)).toBe(200);
 		await revoke.click();
 		await button(sure, "Revoke").click();
-		await expect(agent(page, name)).toContainText(`revoked by ${ANNA.login}, `);
+		await expect(agent(page, name)).toContainText(`revoked by ${ANNA.name}, `);
 		await expect(revoke).toHaveCount(0);
 		await expect(page.getByRole("heading", { name: "Agents" })).toBeFocused();
 		expect(await statusWith(token)).toBe(401);

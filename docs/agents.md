@@ -43,6 +43,10 @@ This one tells whether they are right. It answers with the name and the access o
 curl -sS --fail-with-body -H "Authorization: Bearer $ROLLCALL_TOKEN" "$ROLLCALL_URL/api/boot"
 ```
 
+When your site has an [idgate](./configuration.md#as-a-part-of-a-site) with agents of its own, their tokens
+work here too. Such an agent only reads, unless the one who runs rollcall has given one of its groups `write`
+access.
+
 ## What to tell an AI agent
 
 Each rollcall has a page for agents, at `/api/guide.md`, with the rules and with a command for every

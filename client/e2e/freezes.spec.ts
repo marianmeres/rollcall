@@ -141,7 +141,7 @@ test("the running and the upcoming freezes are listed", async ({ page }) => {
 	await expect(running).toContainText(
 		/until \w{3} \d+ \w{3} (\d{4} )?\d\d:\d\d, for Jana \(sales\): client demo/,
 	);
-	await expect(running).toContainText(`created by ${ANNA.login}`);
+	await expect(running).toContainText(`created by ${ANNA.name}`);
 	await expect(running.getByRole("link", { name: "acme-db" })).toHaveAttribute(
 		"href",
 		"#/endpoints/acme-db",
@@ -278,7 +278,7 @@ test("a freeze for today is created, extended and ended", async ({
 	await expect(running).toHaveCount(0);
 	const past = freezeOf(page, "Past", deck);
 	await expect(past).toContainText(/for Jana \(sales\): client demo/);
-	await expect(past).toContainText(`· ended by ${ANNA.login}, `);
+	await expect(past).toContainText(`· ended by ${ANNA.name}, `);
 	await expect(page.getByRole("heading", { name: "Freezes" })).toBeFocused();
 	await expect(past.getByRole("button")).toHaveCount(0);
 
@@ -371,7 +371,7 @@ test("an upcoming freeze is edited, and cancelled", async ({ page }) => {
 	await expect(upcoming).toHaveCount(0);
 	await expect(freezeOf(page, "Past", api)).toContainText("· cancelled by ");
 	const { past } = await readFreezes(page);
-	expect(past.find((freeze) => freeze.id === id)?.endedBy).toBe(ANNA.login);
+	expect(past.find((freeze) => freeze.id === id)?.endedBy).toBe(ANNA.id);
 });
 
 test("what is refused is explained at its field", async ({ page, pageErrors }) => {
@@ -449,7 +449,7 @@ test("what others wrote is only text, however long", async ({ page }) => {
 	const running = section(page, "Frozen now");
 	await expect(running).toContainText("<img src=x onerror=alert(1)>");
 	await expect(running).toContainText("Its endpoints are no longer in the catalog");
-	await expect(running).toContainText(`created by ${ANNA.login} (agent)`);
+	await expect(running).toContainText(`created by ${ANNA.name} (agent)`);
 	await expect(section(page, "Upcoming")).toContainText("—");
 	await expect(section(page, "Past")).toContainText("—");
 	await expect(page.locator("main").locator("img, b")).toHaveCount(0);

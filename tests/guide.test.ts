@@ -15,7 +15,7 @@ let t: TestApp;
 
 afterEach(() => t.rollcall.close());
 
-async function start(options: RollcallOptions = PEOPLE): Promise<void> {
+async function start(options: RollcallOptions = {}): Promise<void> {
 	t = await makeApp(options);
 }
 
@@ -132,7 +132,7 @@ describe("the guide", () => {
 				body: { text: 'it\'s `id` $HOME \\ "x"\n!' },
 			},
 		};
-		register(t.rollcall.app, t.ctx, def, () => ({}));
+		register(t.api, t.ctx, def, () => ({}));
 		assertDescribed(await readGuide(), def);
 	});
 
@@ -175,14 +175,14 @@ describe("the guide", () => {
 		for (const route of named) assert.ok(routes.includes(route ?? ""), route);
 	});
 
-	test("tells of the person local only where no people are configured", async () => {
-		await start({});
+	test("tells of the person local only where nobody signs in", async () => {
+		await start();
 		assert.match(
 			await readGuide(),
 			/without a token is taken for the person\s+`local`/,
 		);
 		await t.rollcall.close();
-		await start();
+		await start(PEOPLE);
 		assert.doesNotMatch(await readGuide(), /`local`/);
 	});
 });
@@ -190,7 +190,7 @@ describe("the guide", () => {
 describe("the address in the guide", () => {
 	/** What the shell has in `$ROLLCALL_URL` after the first block. */
 	async function address(options: RollcallOptions): Promise<string> {
-		await start({ ...PEOPLE, ...options });
+		await start(options);
 		const [exports = ""] = shellBlocks(await readGuide());
 		return shell(`${exports}\nprintf %s "$ROLLCALL_URL"`);
 	}

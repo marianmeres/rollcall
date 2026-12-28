@@ -10,8 +10,10 @@ import type { AppContext } from "../context.ts";
 import { listEdges } from "../db/dependencies.ts";
 import { type Endpoint, listEndpoints } from "../db/endpoints.ts";
 import { type Freeze, takeStarted } from "../db/freezes.ts";
+import { listKnownPeople } from "../db/people.ts";
 import { phase } from "../freeze-state.ts";
 import { buildGraph, protectedBy } from "../graph.ts";
+import { namer } from "../people.ts";
 import type { TimerHandle } from "../time.ts";
 import {
 	freezeNotice,
@@ -80,10 +82,11 @@ export function createFreezeWatch(
 		frozen: { by },
 	}: BusEvents["freeze.violation"]): Promise<Touch> {
 		const through = new Set(by.flatMap(({ via }) => via ?? []));
+		const nameOf = namer(await listKnownPeople(db));
 		return {
 			affected: named([...through], await listEndpoints(db)),
 			frozenFor: [...new Set(by.flatMap(({ forWhom }) => forWhom ?? []))],
-			by: actor.kind === "system" ? `the ${actor.name}` : actor.name,
+			by: actor.kind === "system" ? `the ${actor.name}` : nameOf(actor.name),
 		};
 	}
 

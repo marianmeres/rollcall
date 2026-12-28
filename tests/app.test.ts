@@ -23,9 +23,9 @@ beforeEach(async () => {
 afterEach(() => t.rollcall.close());
 
 /** Adds a route that throws what it is given. */
-function throwing(error: unknown, { rollcall, ctx } = t): void {
+function throwing(error: unknown, { api, ctx } = t): void {
 	register(
-		rollcall.app,
+		api,
 		ctx,
 		{ method: "GET", path: "/api/throws", needs: "none", summary: "Throws" },
 		() => {
@@ -98,7 +98,7 @@ describe("errors", () => {
 
 	test("an ApiError that is returned is answered like a thrown one", async () => {
 		register(
-			t.rollcall.app,
+			t.api,
 			t.ctx,
 			{ method: "GET", path: "/api/returns", needs: "none", summary: "Returns" },
 			() => conflict("url_in_use", "Another endpoint has it"),
@@ -127,13 +127,15 @@ describe("errors", () => {
 		});
 	}
 
-	test("an ApiError of 500 or more keeps only its code", async () => {
-		throwing(new ApiError(503, "busy", "the secret is 42", { secret: 42 }));
+	test("an ApiError of 500 or more says what it has to say", async () => {
+		throwing(new ApiError(503, "busy", "Try again in a moment"));
 		const { status, json } = await t.call("GET", "/api/throws");
 		assert.equal(status, 503);
-		assert.equal(json.error.code, "busy");
-		assert.doesNotMatch(JSON.stringify(json), /secret|42/);
-		assert.match(JSON.stringify(t.logs), /the secret is 42/);
+		assert.deepEqual(json.error, {
+			code: "busy",
+			message: "Try again in a moment",
+			details: null,
+		});
 	});
 
 	const codes = {
@@ -170,7 +172,7 @@ describe("a JSON body", () => {
 
 	beforeEach(() => {
 		register(
-			t.rollcall.app,
+			t.api,
 			t.ctx,
 			{
 				method: "POST",
@@ -288,7 +290,7 @@ describe("the route manifest", () => {
 	const outside = ["GET /", "GET /assets/*", "GET /[file(.+\\..+)]"];
 
 	test("holds every route of the app but the client's files", () => {
-		const inApp = t.rollcall.app
+		const inApp = t.api
 			.routes()
 			.filter((r) => r.method !== "HEAD")
 			.map((r) => `${r.method} ${r.route}`);
@@ -307,7 +309,7 @@ describe("the route manifest", () => {
 				summary: "Says which method it is",
 				sample: { params: { id: "one" } },
 			};
-			register(t.rollcall.app, t.ctx, def, (_req, _info, ctx) => ({
+			register(t.api, t.ctx, def, (_req, _info, ctx) => ({
 				method,
 				id: ctx.params.id,
 			}));

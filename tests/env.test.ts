@@ -48,8 +48,13 @@ describe("resolveEnvOptions", () => {
 				PUBLIC_URL: "https://ops.example.com",
 				MOUNT_PATH: "/rollcall",
 				TRUST_PROXY: "yes",
-				ROLLCALL_AUTH: "none",
+				IDENTITY_URL: "http://idgate:21499/id",
+				ROLLCALL_CONFIG_DIR: "/config",
 				SESSION_SECRET: "s".repeat(40),
+				PASSWORDS: "on",
+				ACCESS_GROUPS: "ops, board",
+				AGENT_WRITE_GROUPS: "deployers",
+				ROLLCALL_AUTH: "none",
 				ROLLCALL_PROBE_TARGETS: "public",
 				ROLLCALL_THEME: "slate",
 				NTFY_SERVER: "https://ntfy.example.com",
@@ -68,7 +73,14 @@ describe("resolveEnvOptions", () => {
 				mountPath: "/rollcall",
 				trustProxy: true,
 				auth: "none",
-				sessionSecret: "s".repeat(40),
+				identityUrl: "http://idgate:21499/id",
+				idgate: {
+					configDir: "/config",
+					sessionSecret: "s".repeat(40),
+					passwords: true,
+				},
+				accessGroups: ["ops", "board"],
+				agentWriteGroups: ["deployers"],
 				probe: { targets: "public" },
 				ui: { theme: "slate" },
 				alerts: {
@@ -133,6 +145,12 @@ describe("resolveEnvOptions", () => {
 			false,
 		);
 		refuses({ TRUST_PROXY: "maybe" }, "TRUST_PROXY");
+	});
+
+	test("PASSWORDS is parsed strictly", () => {
+		const { idgate } = resolveEnvOptions(envOf({ PASSWORDS: "off" })).options;
+		assert.deepEqual(idgate, { passwords: false });
+		refuses({ PASSWORDS: "maybe" }, "PASSWORDS");
 	});
 
 	test("ROLLCALL_AUTH is users or none", () => {

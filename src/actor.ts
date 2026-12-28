@@ -7,7 +7,10 @@
 
 export interface Actor {
 	kind: "user" | "agent" | "system";
-	/** The person's login, the agent's name, or the part of rollcall that acts. */
+	/**
+	 * What is stored of the actor, and never changes: the person's id in idgate, the agent's
+	 * name, or the part of rollcall that acts. What a person is called is in `people.ts`.
+	 */
 	name: string;
 	/** What the actor came through. `system` is rollcall itself, through neither. */
 	source: "ui" | "api" | "system";

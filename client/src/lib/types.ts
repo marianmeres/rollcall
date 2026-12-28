@@ -13,6 +13,7 @@ import type { LogEntry } from "../../../src/db/log.ts";
 import type { CoveringFreeze } from "../../../src/freeze-state.ts";
 import type { LogAction } from "../../../src/log-actions.ts";
 import type { ResolvedLifecycleState, ResolvedOptions } from "../../../src/options.ts";
+import type { Person } from "../../../src/people.ts";
 import type { AdapterDescription } from "../../../src/probe/adapters.ts";
 import type { AddedItem } from "../../../src/quick-add.ts";
 import type { EndpointStats } from "../../../src/routes/endpoints.ts";
@@ -49,6 +50,7 @@ export type {
 	CoveringFreeze,
 	Freeze,
 	LogEntry,
+	Person,
 };
 
 /** `GET /api/endpoints`. */
@@ -127,14 +129,22 @@ export interface EndpointAnswer extends CatalogItem {
 	recentLog: LogEntry[];
 }
 
-/** `GET /api/boot`. All but the first two is only for somebody who is signed in. */
+/** `GET /api/boot`. The parts that can be missing are only for somebody who may use rollcall. */
 export interface Boot {
 	instanceName: string;
-	/** `open` is an instance without people: everyone is the person `local`. */
+	/** `open` is an instance without a sign-in: everyone is the person `local`. */
 	auth: "users" | "open";
-	actor?: Pick<Actor, "kind" | "name" | "access"> & { displayName: string | null };
-	/** Everyone who can sign in. */
-	people?: { login: string; displayName: string | null }[];
+	/** The page to sign in at, which takes the address to come back to. `null` when open. */
+	loginUrl: string | null;
+	logoutUrl: string | null;
+	/** Who is signed in and may not use rollcall. */
+	refused?: { name: string; email: string | null };
+	actor?: Pick<Actor, "kind" | "name" | "access"> & {
+		displayName: string | null;
+		email: string | null;
+	};
+	/** Everyone who can be named. */
+	people?: Person[];
 	options?: {
 		kinds: string[];
 		lifecycleStates: ResolvedLifecycleState[];

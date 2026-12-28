@@ -52,13 +52,12 @@ describe("every route that changes something logs who did it", () => {
 
 				const added = (await newest(t)).filter(({ id }) => !before.has(id));
 				const byJana = added.filter(
-					({ actorKind, actor }) =>
-						actorKind === "user" && actor === JANA.login,
+					({ actorKind, actor }) => actorKind === "user" && actor === JANA.id,
 				);
 				assert.ok(
 					byJana.length > 0,
 					`its sample was answered ${status} ${json?.error?.code ?? ""} and ` +
-						`logged nothing in the name of ${JANA.login}`,
+						`logged nothing in the name of ${JANA.id}`,
 				);
 			} finally {
 				await t.rollcall.close();

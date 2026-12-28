@@ -130,6 +130,6 @@ describe("the program", () => {
 	test("a setting that cannot be used ends it with one line and no stack", async () => {
 		const { seen, exited } = run({ PORT: "0", HOST: "0.0.0.0" });
 		assert.equal(await exited, 1);
-		assert.match(seen.err, /^auth: no people are configured[^\n]*\n$/);
+		assert.match(seen.err, /^auth: nobody has to sign in[^\n]*\n$/);
 	});
 });

@@ -139,9 +139,9 @@
 		const people = session.boot?.people ?? [];
 		const entries = found?.items ?? [];
 		return new Set([
-			...people.map(({ login }) => login),
+			...people.map(({ name }) => name),
 			...agentNames,
-			...entries.map(({ actor }) => actor),
+			...entries.map(({ actorName }) => actorName),
 		]);
 	});
 
@@ -165,8 +165,8 @@
 	/>
 {/snippet}
 
-{#snippet actor({ actor, actorKind }: LogEntry)}
-	{actor}
+{#snippet actor({ actorName, actorKind }: LogEntry)}
+	{actorName}
 	{#if actorKind === "agent"}<span class="text-muted-foreground">(agent)</span>{/if}
 {/snippet}
 

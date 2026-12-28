@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, test } from "node:test";
 import { type Actor, HEALTH_CHECK } from "../src/actor.ts";
 import { person } from "../src/auth/guard.ts";
 import { appendLog, type LogEntry, type NewLogEntry } from "../src/db/log.ts";
+import { rememberPerson } from "../src/db/people.ts";
+import * as people from "./helpers.ts";
 import { addAgent, makeApp, PEOPLE, START, type TestApp } from "./helpers.ts";
 
-const JANA = person("jana", "ui");
+const JANA = person(people.JANA.id, "ui");
 const BOT: Actor = { kind: "agent", name: "deploy-bot", source: "api", access: "write" };
 
 let t: TestApp;
@@ -24,7 +26,7 @@ async function add(
 	summary: string,
 	actor: Readonly<Actor> = JANA,
 	entry: Partial<NewLogEntry> = {},
-): Promise<LogEntry> {
+): Promise<Omit<LogEntry, "actorName">> {
 	t.clock.advance(1000);
 	const row = { action: "endpoint.updated", ...entry, summary };
 	return await appendLog(t.ctx.db, t.clock, actor, row);
@@ -45,6 +47,7 @@ const find = async (query?: Record<string, string>): Promise<string[]> =>
 
 describe("GET /api/log", () => {
 	test("answers whole rows, newest first", async () => {
+		await rememberPerson(t.ctx.db, people.JANA);
 		const data = { name: { before: null, after: "Shop" } };
 		const row = await add("Changed shop: name", JANA, { endpointId: "shop", data });
 		const { items, nextBefore } = await page();
@@ -55,6 +58,7 @@ describe("GET /api/log", () => {
 			at: new Date(START + 1000).toISOString(),
 			actorKind: "user",
 			actor: "jana",
+			actorName: "Jana Nová",
 			source: "ui",
 			action: "endpoint.updated",
 			endpointId: "shop",

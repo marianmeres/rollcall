@@ -12,15 +12,15 @@ import { pathToFileURL } from "node:url";
 import { ConfigError, type RollcallOptions } from "./options.ts";
 
 /** The sections merged one level deep; every other key replaces. */
-const NESTED = ["probe", "alerts", "freeze", "retention", "ui"] as const;
+const NESTED = ["idgate", "probe", "alerts", "freeze", "retention", "ui"] as const;
 
 /**
  * Loads the config module at `path` and merges its options over `fromEnv`.
  *
- * Top-level keys replace, `probe`, `alerts`, `freeze`, `retention` and `ui` merge one
- * level deep, and a key whose value is `undefined` changes nothing, at either level. With no path (or an
- * empty one) there is no config module and `fromEnv` comes back as it is. A relative path
- * is resolved against the working directory.
+ * Top-level keys replace, `idgate`, `probe`, `alerts`, `freeze`, `retention` and `ui` merge
+ * one level deep, and a key whose value is `undefined` changes nothing, at either level.
+ * With no path (or an empty one) there is no config module and `fromEnv` comes back as it
+ * is. A relative path is resolved against the working directory.
  *
  * @throws {ConfigError} when the path is set and the file does not exist, when the module
  *   does not load, or when its default export is neither an options object nor a function

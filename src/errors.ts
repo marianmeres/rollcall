@@ -49,3 +49,6 @@ export const conflict = withStatus(409);
 
 /** 423: a freeze is in the way. */
 export const locked = withStatus(423);
+
+/** 503: something that rollcall relies on does not answer, and may do so in a moment. */
+export const unavailable = withStatus(503);

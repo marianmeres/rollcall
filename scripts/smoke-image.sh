@@ -85,7 +85,7 @@ sed -e 's/^APP_IMAGE_TAG=$/&0.1.0/' \
 	-e 's/^SESSION_SECRET=$/&not-a-secret-but-long-enough-for-one/' \
 	.env.example >"$work/filled.env"
 
-for name in APP_IMAGE APP_IMAGE_TAG PUBLIC_URL SESSION_SECRET; do
+for name in APP_IMAGE APP_IMAGE_TAG PUBLIC_URL; do
 	sed "s/^$name=.*/$name=/" "$work/filled.env" >"$deployment/.env"
 	refuses "variable $name is missing" docker compose config
 	refuses "variable $name is missing" sh scripts/deploy.sh
@@ -137,6 +137,7 @@ assert.partialDeepStrictEqual(app.environment, {
 	PORT: "21489",
 	ROLLCALL_DATA_DIR: "/data",
 	ROLLCALL_CONFIG: "/config/rollcall.config.js",
+	ROLLCALL_CONFIG_DIR: "/config",
 	PUBLIC_URL: "https://rollcall.example.com",
 });
 assert.equal(withoutConfig.services.app.environment.ROLLCALL_CONFIG, "");
@@ -155,11 +156,22 @@ password="correct horse"
 public_url="https://rollcall.example.com"
 
 # The example says to put a hash in, and the image has the command that makes one.
-hash="$(echo "$password" |
-	docker run --rm --interactive "$image" node dist/cli/hash-password.js)"
-mkdir "$work/data" "$work/config"
-sed "s|PUT A HASH HERE|$hash|" examples/rollcall.config.js \
-	>"$work/config/rollcall.config.js"
+hash="$(echo "$password" | docker run --rm --interactive "$image" \
+	node node_modules/@marianmeres/idgate/dist/cli/new-password.js --stdin |
+	sed 's/^password_hash: //')"
+mkdir "$work/data"
+cp -R examples/config "$work/config"
+sed "s|PUT A HASH HERE|$hash|" examples/config/passwords.csv >"$work/config/passwords.csv"
+
+# compose cannot tell that the secret is missing, because the idgate of a site needs none
+if docker run --rm --volume "$work/config:/config:ro" --env ROLLCALL_CONFIG_DIR=/config \
+	--env PUBLIC_URL="$public_url" "$image" >"$work/output" 2>&1; then
+	fail "it must not start without SESSION_SECRET"
+fi
+grep -q sessionSecret "$work/output" || {
+	cat "$work/output" >&2
+	fail "it does not say that the session secret is missing"
+}
 
 # As the user who runs this, because the directories belong to them. Docker picks the port.
 echo "starting a container"
@@ -169,6 +181,7 @@ container="$(docker run --detach \
 	--volume "$work/data:/data" \
 	--volume "$work/config:/config:ro" \
 	--env ROLLCALL_CONFIG=/config/rollcall.config.js \
+	--env ROLLCALL_CONFIG_DIR=/config \
 	--env PUBLIC_URL="$public_url" \
 	--env SESSION_SECRET=not-a-secret-but-long-enough-for-one \
 	"$image")"
@@ -220,12 +233,16 @@ assert.notEqual((await send("GET", asset)).text, "");
 assert.match((await send("GET", "/theme.css")).text, /--stuic-color-background:/);
 assert.partialDeepStrictEqual((await send("GET", "/health")).json(), { status: "ok", version });
 
-// people are configured, so nobody gets in without signing in
-assert.equal((await send("GET", "/api/boot")).json().auth, "users");
+// there are people, so nobody gets in without signing in
+assert.partialDeepStrictEqual((await send("GET", "/api/boot")).json(), {
+	auth: "users",
+	loginUrl: `${publicUrl}/id/`,
+});
+assert.match((await send("GET", "/id/")).text, /<!doctype html>/i);
 await send("GET", "/api/endpoints", { status: 401 });
 
-const login = { login: "jana@example.com", password };
-const { headers } = await send("POST", "/api/login", { body: login });
+const login = { email: "jana@example.com", password };
+const { headers } = await send("POST", "/id/api/password/verify", { body: login });
 const cookie = headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
 
 // without a URL it gets no check, so nothing here asks another host

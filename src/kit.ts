@@ -23,7 +23,7 @@ export interface HealthInfo {
 export interface ReporterOptions {
 	/** The address of rollcall, with its mount path when it has one. */
 	url: string;
-	/** An agent's token, with write access. A rollcall without people needs none. */
+	/** An agent's token, with write access. A rollcall without a sign-in needs none. */
 	token?: string;
 	/** The id in rollcall of the service that reports. */
 	id: string;

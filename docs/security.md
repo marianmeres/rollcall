@@ -9,25 +9,31 @@ These are the ten rules that every version keeps, each with how it is done, and 
 
 ## 1. A secret is not stored in readable form
 
-A password is only in the options, as a scrypt hash (N 32768, r 8, p 1) with a salt of its own. An
-agent's token is only in the database, as a SHA-256 hash: it is random and long, so nobody can guess it
-from the hash. It is shown once, when the agent is created. After that the API has only its first seven
-characters, by which you can recognize it.
+A password is only in `passwords.csv`, as a scrypt hash with a salt of its own. An agent's token is only
+in the database, as a SHA-256 hash: it is random and long, so nobody can guess it from the hash. It is
+shown once, when the agent is created. After that the API has only its first eight characters, by which you
+can recognize it.
 
 ## 2. Every route needs somebody who is known
 
-The exceptions are `/health`, `/theme.css`, the files of the web UI, signing in and out, and
-`/api/boot`, which tells somebody unknown only the name of the instance and whether there are people to
-sign in. A route can only be added together with what it needs, and a test walks through all of them.
+The exceptions are `/health`, `/theme.css`, the files of the web UI, the page to sign in at, and
+`/api/boot`, which tells somebody unknown only the name of the instance and where to sign in. A route can
+only be added together with what it needs, and a test walks through all of them.
 
-Without people everyone is the person `local`. rollcall then starts only on a loopback address, unless
+Who a person is, [idgate](https://github.com/marianmeres/idgate) says, and rollcall asks it on every
+request. So somebody who is taken out of the people, or out of the groups that may use rollcall, is out at
+once. When idgate cannot answer, nobody is let in, and nobody is taken for signed out:
+[its security notes](https://github.com/marianmeres/idgate/blob/main/docs/security.md) have the rules that it keeps.
+
+Without a sign-in everyone is the person `local`. rollcall then starts only on a loopback address, unless
 `ROLLCALL_AUTH=none` says that this is wanted.
 
 ## 3. An agent has fewer rights than a person
 
 [The table](./api.md#who-may-do-what) holds for every route. An agent never ends or shortens a freeze,
 deletes an endpoint, imports, manages agents or writes the people's metadata. One with `read` access
-changes nothing at all.
+changes nothing at all. An agent that idgate knows has `read` access, unless `AGENT_WRITE_GROUPS` has a group
+of it.
 
 ## 4. A check reaches only what it may
 
@@ -60,11 +66,11 @@ is `https`. A request with an agent's token has no cookie to misuse, so it needs
 
 ## 7. Signing in is limited
 
-There are 5 attempts for each login and 10 for each address, which come back over 5 minutes. Tokens that
-do not exist are counted for each address too. Behind a proxy this needs
-[`TRUST_PROXY` and the right headers](./deploy.md#the-reverse-proxy). A password and the signature of a
-session are compared in constant time, and a token is found by its hash. A login that does not exist takes
-as long as one that does. A wrong login or password is in the log.
+In an hour there are 5 attempts with a password for each email address, and 30 for each address in the
+network. [Codes](https://github.com/marianmeres/idgate/blob/main/docs/security.md#signing-in) have limits of the same kind. Tokens that do not exist are counted
+for each address in the network too. Behind a proxy this needs
+[`TRUST_PROXY` and the right headers](./deploy.md#the-reverse-proxy). An email address that nobody has gets the
+same answer as one that somebody has, after the same time. A sign-in that failed is in the log.
 
 ## 8. A message says little
 
@@ -100,11 +106,15 @@ the API are not to be stored.
   includes your internal network. `public` closes it, and with it the checks of internal services.
 - **The limit for signing in is kept in memory, for each process.** A restart forgets it. Only one
   rollcall runs on a database, so there is no second one with a count of its own.
-- **A session cannot be ended from the server.** Signing out takes the cookie out of the browser, and no
-  more. A new password does not end the sessions of that person. Taking the person out of the list does,
-  and a new `SESSION_SECRET` ends all of them. Either one needs a restart.
+- **One session cannot be ended from the server.** Signing out takes the cookie out of the browser, and no
+  more. A new password does not end the sessions of that person. Taking the person out of `people.csv` does,
+  at once, and a new `SESSION_SECRET` with a restart ends the sessions of everybody.
+- **In a site, the other apps of the host get the session too.** The browser sends the cookie of a shared
+  idgate to all of them, so each of them could use rollcall as the person. Put only apps that you trust on
+  the host.
 - **A freeze stops nobody by itself.** It is an answer to those who ask. A script that does not ask can
   deploy, and people are alerted only when it, the service or a health check tells rollcall.
-- **The config module is code.** Who may change the file can do everything that rollcall can.
+- **The config module is code.** Who may change the file can do everything that rollcall can. Who may change
+  `people.csv` and `passwords.csv` can sign in as anybody.
 - **The database is not encrypted.** Neither are its backups. Who can read the data directory reads the
   whole catalog.

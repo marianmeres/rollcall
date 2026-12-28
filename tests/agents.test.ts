@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, test } from "node:test";
 import { inspect } from "node:util";
-import { hashToken, newToken, tokenHint } from "../src/auth/tokens.ts";
+import { hashToken, newToken } from "@marianmeres/idgate";
+import { sql } from "@marianmeres/sqlkit";
 import { type LogEntry, queryLog } from "../src/db/log.ts";
 import type { RollcallOptions } from "../src/options.ts";
 import {
@@ -54,18 +55,15 @@ async function logged(t: TestApp): Promise<LogEntry[]> {
 }
 
 describe("a token", () => {
-	test("is rc_ and 32 bytes in base64url, another one each time", () => {
-		const tokens = Array.from({ length: 50 }, newToken);
-		for (const token of tokens) assert.match(token, /^rc_[\w-]{43}$/);
-		assert.equal(new Set(tokens).size, tokens.length);
-	});
-
-	test("is stored as its SHA-256, and told apart by its first 7 characters", () => {
-		assert.equal(
-			hashToken("abc"),
-			"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+	test("is one of idgate's, kept as its hash and its first 8 characters", async () => {
+		const t = await make();
+		const { agent, token } = await addAgent(t, "read");
+		assert.match(token, /^idg_[\w-]{43}$/);
+		assert.equal(agent.tokenHint, token.slice(0, 8));
+		const { rows } = await t.ctx.db.query(
+			sql`select token_hash from agent where id = ${agent.id}`,
 		);
-		assert.equal(tokenHint("rc_abcdefgh"), "rc_abcd");
+		assert.deepEqual(rows, [{ token_hash: hashToken(token) }]);
 	});
 });
 
@@ -75,12 +73,12 @@ describe("creating an agent", () => {
 		const made = await create(t, person, { name: "deploy-bot", access: "write" });
 		assert.equal(made.status, 201);
 		const { agent, token } = made.json;
-		assert.match(token, /^rc_[\w-]{43}$/);
+		assert.match(token, /^idg_[\w-]{43}$/);
 		assert.deepEqual(agent, {
 			id: agent.id,
 			name: "deploy-bot",
 			access: "write",
-			tokenHint: token.slice(0, 7),
+			tokenHint: token.slice(0, 8),
 			createdAt: AT,
 			createdBy: "jana",
 			revokedAt: null,
@@ -104,6 +102,7 @@ describe("creating an agent", () => {
 			at: AT,
 			actorKind: "user",
 			actor: "jana",
+			actorName: "Jana Nová",
 			source: "ui",
 			action: "agent.created",
 			endpointId: null,
@@ -135,6 +134,12 @@ describe("creating an agent", () => {
 			assert.deepEqual(details, { field: "access", allowed: ["read", "write"] });
 		}
 		assert.deepEqual(await logged(t), []);
+	});
+
+	test("the id of a person is no name for an agent", async () => {
+		const { t, person } = await makeSignedIn();
+		const answer = await create(t, person, { name: "jana", access: "read" });
+		assert.deepEqual(refused(answer), [409, "name_in_use"]);
 	});
 
 	test("a name is taken for good, also after a revoke", async () => {
@@ -181,6 +186,7 @@ describe("signing in with a token", () => {
 				kind: "agent",
 				name: `${access}-bot`,
 				displayName: null,
+				email: null,
 				access,
 			});
 		}
@@ -201,7 +207,7 @@ describe("signing in with a token", () => {
 		assert.equal((await logged(t)).length, 1);
 	});
 
-	test("works also when no people are configured", async () => {
+	test("works also when nobody signs in", async () => {
 		const t = await make({});
 		const body = { name: "reader", access: "read" };
 		const { status, json } = await create(t, {}, body);

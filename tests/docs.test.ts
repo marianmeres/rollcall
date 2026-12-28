@@ -343,6 +343,7 @@ function codesIn(dir: string): string[] {
 		notFound: "404",
 		conflict: "409",
 		locked: "423",
+		unavailable: "503",
 	};
 	const names = Object.keys(statuses).join("|");
 	const found = new Set<string>();

@@ -232,5 +232,16 @@ export async function migrateDatabase(db: Driver): Promise<number> {
 		`),
 	);
 
+	// what is behind an id that `created_by`, `actor` and the like hold for a person
+	migrate.addVersion("1.9.0", ({ db }) =>
+		db.exec(`
+			create table person (
+				id text primary key,
+				name text not null,
+				email text not null
+			);
+		`),
+	);
+
 	return await migrate.up();
 }

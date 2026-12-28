@@ -65,6 +65,6 @@ function freezeLabel({ endpoints, forWhom }: Freeze): string {
 }
 
 /** The action as it is written in the log, because that is what the search looks at. */
-function logLabel({ actor, action, summary }: LogEntry): string {
-	return `${actor} ${action}: ${summary}`;
+function logLabel({ actorName, action, summary }: LogEntry): string {
+	return `${actorName} ${action}: ${summary}`;
 }

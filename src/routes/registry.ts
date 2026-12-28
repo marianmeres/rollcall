@@ -7,8 +7,8 @@
  * @module
  */
 
-import type { Demino, DeminoHandler } from "@marianmeres/demino";
-import { requires } from "../auth/guard.ts";
+import { type Demino, type DeminoHandler, withMeta } from "@marianmeres/demino";
+import { requires, routeMeta } from "../auth/guard.ts";
 import type { AppContext } from "../context.ts";
 import { jsonBody } from "./body.ts";
 
@@ -20,6 +20,8 @@ export interface RouteDef {
 	/** Below the mount path: `/api/endpoints/[id]`. */
 	path: string;
 	needs: Needs;
+	/** Set when anyone may call it, and the answer depends on who it is. */
+	tellsCaller?: true;
 	/** One line that says what the route does. */
 	summary: string;
 	/** Set when the route takes a JSON object: the most bytes it may have. */
@@ -52,6 +54,6 @@ export function register(
 		PATCH: app.patch,
 		DELETE: app.delete,
 	}[def.method];
-	add(def.path, before, handler);
+	add(def.path, before, withMeta(routeMeta(def), handler));
 	ctx.routes.push(def);
 }

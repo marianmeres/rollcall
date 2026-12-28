@@ -11,6 +11,7 @@ import {
 	makeApp,
 	ORIGIN,
 	PEOPLE,
+	SECRETS,
 	START,
 	signIn,
 	type TestApp,
@@ -436,13 +437,7 @@ describe("neither form", () => {
 			sql`select token_hash from agent`,
 		);
 		assert.equal(rows.length, 1);
-		const { users, sessionSecret } = t.rollcall.options;
-		const secrets = [
-			token,
-			...rows.map((row) => row.token_hash),
-			...users.map((user) => user.passwordHash),
-			sessionSecret,
-		];
+		const secrets = [token, ...rows.map((row) => row.token_hash), ...SECRETS];
 		for (const path of ["/api/snapshot", "/api/snapshot.md"]) {
 			const { text } = await t.call("GET", path, agent);
 			// the name of the agent is in it, as the one who wrote the entries

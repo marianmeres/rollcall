@@ -1,4 +1,4 @@
-<!-- Who is signed in, and the way out. An instance without people has nothing to sign out of. -->
+<!-- Who is signed in, and the way out. An open instance has nothing to sign out of. -->
 <script lang="ts">
 	import {
 		Button,
@@ -10,11 +10,10 @@
 	import { noticeError } from "../lib/notices.ts";
 	import { session } from "../lib/session.svelte.ts";
 
-	const login = $derived(session.actor?.name ?? "");
-	const name = $derived(session.actor?.displayName ?? login);
+	const name = $derived(session.actor?.displayName ?? session.actor?.name ?? "");
 
 	const items: DropdownMenuItem[] = $derived([
-		{ type: "header", label: login },
+		{ type: "header", label: session.actor?.email ?? name },
 		{
 			type: "action",
 			id: "sign-out",

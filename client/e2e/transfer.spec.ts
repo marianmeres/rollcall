@@ -103,7 +103,7 @@ test("the download holds the catalog, and can be imported", async ({ page }) => 
 	expect(text, "a person can read it").toContain('\n  "endpoints": [\n    {\n');
 
 	const { items }: LogPage = await send(page, "GET", "log?limit=1");
-	expect(items[0]).toMatchObject({ action: "transfer.export", actor: ANNA.login });
+	expect(items[0]).toMatchObject({ action: "transfer.export", actor: ANNA.id });
 
 	// the same catalog again changes nothing, so there is nothing to apply
 	const chosen = page.waitForEvent("filechooser");

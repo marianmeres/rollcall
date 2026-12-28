@@ -257,6 +257,7 @@ describe("an app", () => {
 				{
 					actorKind: "system",
 					actor: "rollcall",
+					actorName: "rollcall",
 					source: "system",
 					action: "message.sent",
 					endpointId: "api",
@@ -271,6 +272,7 @@ describe("an app", () => {
 				{
 					actorKind: "system",
 					actor: "rollcall",
+					actorName: "rollcall",
 					source: "system",
 					action: "message.sent",
 					endpointId: "api",

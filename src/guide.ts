@@ -7,6 +7,7 @@
  */
 
 import type { AppContext } from "./context.ts";
+import { isOpen } from "./options.ts";
 import type { Needs, RouteDef } from "./routes/registry.ts";
 import { oneLine } from "./text.ts";
 import { VERSION } from "./version.ts";
@@ -16,7 +17,6 @@ export function guideMarkdown(
 	{ options, routes }: Pick<AppContext, "options" | "routes">,
 	baseUrl: string,
 ): string {
-	const isOpen = options.users.length === 0;
 	return `# ${oneLine(options.instanceName)}: guide for agents
 
 This is rollcall ${VERSION}, a catalog of deployed endpoints: APIs, UIs, apps, hosts, anything.
@@ -28,7 +28,7 @@ records and answers.
 ## Sign in
 
 Send your token with every request. A person creates it for you, with \`read\` or \`write\`
-access, and it is shown only once. What you change is logged under your name.${isOpen ? OPEN : ""}
+access, and it is shown only once. What you change is logged under your name.${isOpen(options) ? OPEN : ""}
 
 ${sh(`export ROLLCALL_URL=${quote(baseUrl)}\nexport ROLLCALL_TOKEN='<your token>'`)}
 
@@ -48,7 +48,7 @@ ${routes.map(describeRoute).join("\n\n")}
 }
 
 const OPEN = `
-This instance runs without people, so a request without a token is taken for the person
+This instance runs without a sign-in, so a request without a token is taken for the person
 \`local\`. Send your token all the same.`;
 
 const RULES = `## Rules

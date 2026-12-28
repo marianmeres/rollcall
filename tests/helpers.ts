@@ -1,9 +1,10 @@
 // An app to test against: in memory, called in process, with its clock and logger in hand.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Logger } from "@marianmeres/clog";
+import type { Demino } from "@marianmeres/demino";
 import type { Actor } from "../src/actor.ts";
-import { hashPassword } from "../src/auth/password.ts";
 import type { AppContext } from "../src/context.ts";
 import { type Agent, createAgent } from "../src/db/agents.ts";
 import type { RollcallOptions } from "../src/options.ts";
@@ -19,25 +20,43 @@ export const ORIGIN = "http://localhost";
 /** Stands for the built client, which no test needs. */
 export const CLIENT_DIR = fileURLToPath(new URL("./fixtures/client/", import.meta.url));
 
-/** What signs in to an app made with `PEOPLE`. The sample of the sign-in route is the same. */
-export const JANA = { login: "jana", password: "correct horse" };
+/** The people files of an app made with `PEOPLE`. */
+export const CONFIG_DIR = fileURLToPath(new URL("./fixtures/config/", import.meta.url));
 
-/** The options of an app with people: `jana`, and `petr@example.com` without a name. */
-export const PEOPLE: RollcallOptions = {
-	sessionSecret: "a secret for the tests, long enough",
-	users: [
-		{
-			login: JANA.login,
-			// a low cost, so that signing in takes no time
-			passwordHash: await hashPassword(JANA.password, { N: 1024 }),
-			name: "Jana Nová",
-		},
-		{
-			login: "petr@example.com",
-			passwordHash: await hashPassword("battery staple", { N: 1024 }),
-		},
-	],
+/** Those of the idgate of a site, with the same people under ids of its own, and with agents. */
+export const SITE_DIR = fileURLToPath(new URL("./fixtures/site/", import.meta.url));
+
+/** Who is in them, with what each signs in with. */
+export const JANA = {
+	id: "jana",
+	name: "Jana Nová",
+	email: "jana@example.com",
+	password: "correct horse",
 };
+export const PETR = {
+	id: "petr",
+	name: "Petr Malý",
+	email: "petr@example.com",
+	password: "battery staple",
+};
+
+/** The options of an app with people, who sign in with a password at its own idgate. */
+export const PEOPLE = {
+	publicUrl: ORIGIN,
+	idgate: {
+		configDir: CONFIG_DIR,
+		sessionSecret: "a secret for the tests, long enough",
+	},
+} satisfies RollcallOptions;
+
+/** What neither an answer nor the log may ever have in it, besides the tokens. */
+export const SECRETS: string[] = [
+	PEOPLE.idgate.sessionSecret,
+	...[JANA, PETR].map(({ password }) => password),
+	...readFileSync(new URL("./fixtures/config/passwords.csv", import.meta.url), "utf8")
+		.split("\n")
+		.flatMap((line) => line.match(/scrypt:.*/) ?? []),
+];
 
 export interface LogLine {
 	level: keyof Logger;
@@ -72,6 +91,8 @@ export interface CallResult {
 export interface TestApp {
 	rollcall: Rollcall;
 	ctx: AppContext;
+	/** Takes more routes. Those of an idgate are not in it. */
+	api: Demino;
 	/** Sends one request. The path is below the mount path. */
 	call(method: string, path: string, init?: CallInit): Promise<CallResult>;
 	/** The app's `now`. It moves only by `advance`. */
@@ -106,7 +127,7 @@ export async function makeApp(overrides: RollcallOptions = {}): Promise<TestApp>
 		error: record("error"),
 	};
 
-	const { rollcall, ctx } = await buildRollcall({
+	const { rollcall, ctx, api } = await buildRollcall({
 		now: clock,
 		logger,
 		fetch: offline,
@@ -149,12 +170,16 @@ export async function makeApp(overrides: RollcallOptions = {}): Promise<TestApp>
 		};
 	};
 
-	return { rollcall, ctx, call, clock, logs };
+	return { rollcall, ctx, api, call, clock, logs };
 }
 
-/** Signs in and returns the cookie to send from then on. */
+/** Signs in at rollcall's own idgate and returns the cookie to send from then on. */
 export async function signIn(t: TestApp, who = JANA): Promise<string> {
-	const { status, headers } = await t.call("POST", "/api/login", { body: who });
+	const { email, password } = who;
+	const { status, headers } = await t.call("POST", "/id/api/password/verify", {
+		body: { email, password },
+		origin: new URL(t.rollcall.options.publicUrl ?? ORIGIN).origin,
+	});
 	assert.equal(status, 200);
 	return cookieFrom(headers);
 }
@@ -172,7 +197,7 @@ export function addAgent(
 	access: Agent["access"],
 	name = `${access}-bot`,
 ): Promise<{ agent: Agent; token: string }> {
-	const jana: Actor = { kind: "user", name: "jana", source: "ui", access: "write" };
+	const jana: Actor = { kind: "user", name: JANA.id, source: "ui", access: "write" };
 	return createAgent(t.ctx.db, t.ctx, jana, { name, access });
 }
 

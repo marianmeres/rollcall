@@ -16,9 +16,14 @@ import {
 import { isEmail } from "../src/text.ts";
 import { realTimers } from "../src/time.ts";
 
-const HASH = "scrypt$16384$8$1$c2FsdA$aGFzaA";
 const SECRET = "s".repeat(32);
 const logger = createNoopClog();
+
+/** What it takes at least for people to sign in at an idgate of rollcall's own. */
+const signIn = {
+	publicUrl: "https://ops.example.com",
+	idgate: { configDir: "/config", sessionSecret: SECRET },
+};
 
 function resolve(options: Record<string, unknown> = {}): ResolvedOptions {
 	return resolveOptions({ logger, ...options } as RollcallOptions);
@@ -40,12 +45,6 @@ function refuses(options: Record<string, unknown>, option: string): void {
 	);
 }
 
-const person = (login: string, extra: Record<string, unknown> = {}) => ({
-	login,
-	passwordHash: HASH,
-	...extra,
-});
-
 describe("resolveOptions defaults", () => {
 	test("an empty object gets every default of the specification", () => {
 		const o = resolve();
@@ -55,10 +54,11 @@ describe("resolveOptions defaults", () => {
 		assert.equal(o.publicUrl, null);
 		assert.equal(o.mountPath, "");
 		assert.equal(o.trustProxy, false);
-		assert.deepEqual(o.users, []);
+		assert.equal(o.identityUrl, null);
+		assert.equal(o.idgate, null);
 		assert.equal(o.auth, "users");
-		assert.equal(o.sessionSecret, null);
-		assert.equal(o.sessionTtlHours, 720);
+		assert.deepEqual(o.accessGroups, []);
+		assert.deepEqual(o.agentWriteGroups, []);
 		assert.deepEqual(o.kinds, ["api", "ui", "app", "host"]);
 		assert.deepEqual(
 			o.lifecycleStates.map((s) => [s.name, s.alertWhenDown, s.zombieWhenUp]),
@@ -175,20 +175,15 @@ describe("resolveOptions defaults", () => {
 		assert.equal(o.ui.theme, "zinc");
 	});
 
-	test("logins are kept in lower case, and an email-shaped login is the mail address", () => {
-		const o = resolve({
-			users: [person("Jane@Example.com", { name: "Jane" }), person("Bob")],
-			sessionSecret: SECRET,
-		});
-		assert.deepEqual(o.users, [
-			{
-				login: "jane@example.com",
-				passwordHash: HASH,
-				name: "Jane",
-				email: "jane@example.com",
-			},
-			{ login: "bob", passwordHash: HASH, name: null, email: null },
-		]);
+	test("groups are kept in lower case, as idgate gives them", () => {
+		const o = resolve({ accessGroups: ["Ops", " board "], agentWriteGroups: ["CI"] });
+		assert.deepEqual(o.accessGroups, ["ops", "board"]);
+		assert.deepEqual(o.agentWriteGroups, ["ci"]);
+	});
+
+	test("the identity URL loses its trailing slash", () => {
+		const { identityUrl } = resolve({ identityUrl: "http://idgate:21499/id/" });
+		assert.equal(identityUrl, "http://idgate:21499/id");
 	});
 
 	test("a lifecycle state without a label is labelled by its name", () => {
@@ -231,6 +226,78 @@ describe("resolveOptions defaults", () => {
 	});
 });
 
+describe("resolveOptions and rollcall's own idgate", () => {
+	const mail = { transport: { name: "mock", send: async () => ({ externalId: "1" }) } };
+	const email = { ...mail, from: "rollcall@example.com", to: ["ops@example.com"] };
+
+	test("is made only with a config directory", () => {
+		const { sessionSecret } = signIn.idgate;
+		assert.equal(resolve({ idgate: { sessionSecret } }).idgate, null);
+		assert.equal(resolve({ ...signIn, idgate: { configDir: "" } }).idgate, null);
+	});
+
+	test("gets what follows from rollcall's own options", () => {
+		const now = () => 1;
+		const o = resolve({
+			publicUrl: "https://ops.example.com",
+			mountPath: "/tools",
+			idgate: signIn.idgate,
+			ui: { theme: "slate" },
+			now,
+		});
+		assert.deepEqual(o.idgate, {
+			...signIn.idgate,
+			publicUrl: "https://ops.example.com/tools/id",
+			cookiePath: "/tools",
+			mainSiteUrl: "https://ops.example.com/tools/",
+			languages: ["en"],
+			theme: "slate",
+			clientIpHeader: null,
+			passwords: true,
+			mail: null,
+			logger,
+			now,
+		});
+	});
+
+	test("believes the proxy's header when rollcall does", () => {
+		const { idgate } = resolve({ ...signIn, trustProxy: true });
+		assert.equal(idgate?.clientIpHeader, "x-client-ip");
+	});
+
+	test("sends codes with the mail of the alerts, and then asks for no password", () => {
+		const { idgate } = resolve({ ...signIn, alerts: { email } });
+		assert.deepEqual(idgate?.mail, { ...mail, from: email.from });
+		assert.equal(idgate?.passwords, false);
+	});
+
+	test("what is given goes before all of these, unless it is undefined", () => {
+		const own = { ...mail, from: "sign-in@example.com" };
+		const { idgate } = resolve({
+			...signIn,
+			alerts: { email },
+			idgate: {
+				...signIn.idgate,
+				mail: own,
+				passwords: true,
+				theme: undefined,
+				languages: ["en", "sk"],
+			},
+		});
+		assert.deepEqual(idgate?.mail, own);
+		assert.equal(idgate?.passwords, true);
+		assert.equal(idgate?.theme, "zinc");
+		assert.deepEqual(idgate?.languages, ["en", "sk"]);
+	});
+
+	test("counts for nothing when the site has one", () => {
+		const o = resolve({ ...signIn, identityUrl: "http://idgate:21499/id" });
+		assert.equal(o.idgate, null);
+		// so nothing of it is refused either
+		resolve({ identityUrl: "http://idgate:21499/id", idgate: { configDir: "/x" } });
+	});
+});
+
 describe("resolveOptions refusals", () => {
 	for (const mountPath of ["rollcall", "/rollcall/", "/", "/a//b", "/a b"]) {
 		test(`a mount path of "${mountPath}"`, () => refuses({ mountPath }, "mountPath"));
@@ -240,40 +307,42 @@ describe("resolveOptions refusals", () => {
 		test(`a public URL of "${publicUrl}"`, () => refuses({ publicUrl }, "publicUrl"));
 	}
 
-	test("an empty login", () => {
-		refuses({ users: [person("")], sessionSecret: SECRET }, "users[0].login");
+	for (const identityUrl of ["ftp://idgate", "idgate:21499/id"]) {
+		test(`an identity URL of "${identityUrl}"`, () => {
+			refuses({ identityUrl }, "identityUrl");
+		});
+	}
+
+	for (const group of ["", "two words", "-ops", "a;b", "x".repeat(65)]) {
+		test(`a group called "${group}", which idgate never gives`, () => {
+			refuses({ accessGroups: ["ops", group] }, "accessGroups");
+			refuses({ agentWriteGroups: [group] }, "agentWriteGroups");
+		});
+	}
+
+	test('auth "none" with a place to sign in', () => {
+		refuses({ auth: "none", identityUrl: "http://idgate:21499/id" }, "auth");
+		refuses({ auth: "none", ...signIn }, "auth");
 	});
 
-	test("a login with a space in it", () => {
-		refuses({ users: [person("jane doe")], sessionSecret: SECRET }, "users[0].login");
+	test("an idgate of its own without a public URL, which its cookies need", () => {
+		refuses({ idgate: signIn.idgate }, "publicUrl");
 	});
 
-	test("two logins that are equal ignoring case", () => {
+	test("an idgate of its own whose address is not where rollcall is mounted", () => {
+		refuses({ ...signIn, publicUrl: "https://a.example/other" }, "publicUrl");
 		refuses(
-			{ users: [person("jane"), person("JANE")], sessionSecret: SECRET },
-			"users[1].login",
+			{ ...signIn, publicUrl: "https://a.example/b", mountPath: "/c" },
+			"publicUrl",
 		);
 	});
 
-	test("a password hash that does not start with scrypt$", () => {
-		refuses(
-			{
-				users: [person("jane", { passwordHash: "bcrypt$2b$10$abc" })],
-				sessionSecret: SECRET,
-			},
-			"users[0].passwordHash",
-		);
-	});
-
-	test("people without a session secret", () => {
-		refuses({ users: [person("jane")] }, "sessionSecret");
-	});
-
-	test("people with a session secret shorter than 32 characters", () => {
-		refuses(
-			{ users: [person("jane")], sessionSecret: "s".repeat(31) },
-			"sessionSecret",
-		);
+	test("whatever idgate refuses, with what it says", () => {
+		const { idgate } = signIn;
+		refuses({ ...signIn, idgate: { ...idgate, sessionSecret: undefined } }, "idgate");
+		const short = { ...idgate, sessionSecret: "s".repeat(31) };
+		assert.throws(() => resolve({ ...signIn, idgate: short }), /sessionSecret/);
+		refuses({ ...signIn, idgate: { ...idgate, languages: [] } }, "idgate");
 	});
 
 	test("duplicate lifecycle state names", () => {
@@ -291,7 +360,6 @@ describe("resolveOptions refusals", () => {
 	}
 
 	const positives: [string, (n: unknown) => Record<string, unknown>][] = [
-		["sessionTtlHours", (n) => ({ sessionTtlHours: n })],
 		["probe.intervalSec", (n) => ({ probe: { intervalSec: n } })],
 		["probe.timeoutSec", (n) => ({ probe: { timeoutSec: n } })],
 		["probe.downAfter", (n) => ({ probe: { downAfter: n } })],
@@ -394,21 +462,22 @@ describe("assertMayServe", () => {
 			(e: unknown) => e instanceof ConfigError && e.option === option,
 		);
 
-	test("with people it serves on any address", () => {
-		may({ users: [person("jane")], sessionSecret: SECRET }, "0.0.0.0");
+	test("where people sign in it serves on any address", () => {
+		may(signIn, "0.0.0.0");
+		may({ identityUrl: "http://idgate:21499/id" }, "0.0.0.0");
 	});
 
-	test('with no people and auth "none" it serves on any address and any public URL', () => {
+	test('without a sign-in and with auth "none" it serves on any address and any public URL', () => {
 		may({ auth: "none", publicUrl: "https://ops.example.com" }, "0.0.0.0");
 	});
 
-	test("with no people it serves on a loopback address without a public URL", () => {
+	test("without a sign-in it serves on a loopback address without a public URL", () => {
 		for (const host of ["127.0.0.1", "127.1.2.3", "::1", "[::1]", "localhost"]) {
 			may({}, host);
 		}
 	});
 
-	test("with no people it serves on a loopback address with a loopback public URL", () => {
+	test("without a sign-in it serves on a loopback address with a loopback public URL", () => {
 		for (const url of [
 			"http://localhost:21480",
 			"http://127.0.0.1/r",
@@ -418,13 +487,13 @@ describe("assertMayServe", () => {
 		}
 	});
 
-	test("with no people it refuses an address that is not loopback", () => {
+	test("without a sign-in it refuses an address that is not loopback", () => {
 		for (const host of ["0.0.0.0", "::", "192.168.1.10", "ops.example.com"]) {
 			mayNot({}, host, "auth");
 		}
 	});
 
-	test("with no people it refuses a public URL whose host is not loopback", () => {
+	test("without a sign-in it refuses a public URL whose host is not loopback", () => {
 		mayNot({ publicUrl: "https://ops.example.com" }, "127.0.0.1", "publicUrl");
 	});
 });

@@ -9,24 +9,24 @@
  * @module
  */
 
+import { writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { hashPassword } from "../../src/auth/password.ts";
 import type { CheckAdapter } from "../../src/options.ts";
 import { buildRollcall } from "../../src/rollcall.ts";
 import { startServer } from "../../src/server.ts";
 import {
 	ANNA,
 	BACKGROUND,
+	cookieFile,
 	dataDir,
 	HOST,
 	MOUNT_PATH,
 	origin,
-	SESSION_SECRET,
 	targetUrl,
 } from "./instance.ts";
-import { seed } from "./seed.ts";
+import { seed, signIn } from "./seed.ts";
 
 /** What a check can ask. Every other path is answered 404. */
 const PAGES: Record<string, { status: number; type: string; body: string }> = {
@@ -77,15 +77,13 @@ const { rollcall, ctx } = await buildRollcall({
 	mountPath: MOUNT_PATH,
 	dataDir: dataDir(),
 	clientDir: fileURLToPath(new URL("../../dist/client/", import.meta.url)),
-	sessionSecret: SESSION_SECRET,
-	users: [
-		{
-			login: ANNA.login,
-			name: ANNA.name,
-			// a low cost, so that signing in takes no time
-			passwordHash: await hashPassword(ANNA.password, { N: 1024 }),
-		},
-	],
+	idgate: {
+		configDir: fileURLToPath(new URL("./config/", import.meta.url)),
+		sessionSecret: "a secret for the browser tests and nothing else",
+		// a run signs in more often than a person does
+		limits: { passwordPerEmail: { max: 100, perSeconds: HOUR_SEC } },
+	},
+	accessGroups: ["ops"],
 	adapters: { "acme-heartbeat": heartbeat },
 	// During a run nothing happens by itself: a check runs when it is new or asked to, and
 	// no alert adds a row to the log.
@@ -102,6 +100,7 @@ await new Promise<void>((resolve, reject) => {
 	target.once("error", reject);
 	target.listen(Number(new URL(targetUrl("/")).port), HOST, resolve);
 });
+await writeFile(cookieFile(), await signIn(rollcall, ANNA));
 await seed(rollcall, ctx);
 const server = await startServer(rollcall, {
 	host: HOST,

@@ -8,20 +8,27 @@
  * @module
  */
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import process from "node:process";
-import { createSessionToken, sessionCookieName } from "../../src/auth/session.ts";
 
 export const HOST = "127.0.0.1";
 export const MOUNT_PATH = "/rc";
 
-/** The one person. */
+/** The one who does everything here. She is in `config/people.csv`, as is karol. */
 export const ANNA = {
-	login: "anna@example.com",
+	id: "p-7k3q9x2a",
+	email: "anna@example.com",
 	password: "correct horse",
 	name: "Anna Nová",
 };
 
-export const SESSION_SECRET = "a secret for the browser tests and nothing else";
+/** Can sign in, and is in no group that may use rollcall. */
+export const KAROL = {
+	email: "karol@example.com",
+	password: "battery staple",
+	name: "Karol Bez",
+};
 
 /** The page's background in light mode. No theme has it. */
 export const BACKGROUND = "rgb(1, 2, 3)";
@@ -36,16 +43,13 @@ export const targetUrl = (path: string): string =>
 /** Empty when the server starts, and removed when the run ends. */
 export const dataDir = (): string => fromRunner("ROLLCALL_E2E_DATA");
 
-/**
- * The cookie of anna's session. It is made here and not by signing in, because an instance
- * accepts only a few sign-ins in five minutes.
- */
+/** Where the server leaves the cookie of anna's session. */
+export const cookieFile = (): string => join(dataDir(), "anna.cookie");
+
+/** That cookie, so that a spec need not sign in: idgate takes only a few attempts an hour. */
 export function sessionCookie(): { name: string; value: string } {
-	const options = { sessionSecret: SESSION_SECRET, sessionTtlHours: 1, users: [] };
-	return {
-		name: sessionCookieName({ publicUrl: origin(), mountPath: MOUNT_PATH }),
-		value: createSessionToken(options, ANNA.login, Date.now()),
-	};
+	const [name = "", value = ""] = readFileSync(cookieFile(), "utf8").split("=");
+	return { name, value };
 }
 
 function fromRunner(name: string): string {

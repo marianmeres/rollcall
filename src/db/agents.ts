@@ -7,10 +7,10 @@
  * @module
  */
 
+import { hashToken, newToken } from "@marianmeres/idgate";
 import { type Driver, insert, type Row, sql, update } from "@marianmeres/sqlkit";
 import { uuidv7 } from "@marianmeres/uid";
 import type { Actor } from "../actor.ts";
-import { hashToken, newToken, tokenHint } from "../auth/tokens.ts";
 import { conflict, invalid, notFound } from "../errors.ts";
 import { appendLog } from "./log.ts";
 
@@ -21,7 +21,7 @@ export interface Agent {
 	/** The first characters of the token. */
 	tokenHint: string;
 	createdAt: string;
-	/** The actor's name, as in `revokedBy`. */
+	/** A person's id, as in `revokedBy`. */
 	createdBy: string;
 	/** `null` while the token works. */
 	revokedAt: string | null;
@@ -35,6 +35,9 @@ interface Clock {
 }
 
 const NAME = /^[a-z0-9._-]{1,64}$/;
+
+/** Enough of a token to tell one from another: what all of them start with, and 4 more. */
+const HINT_LENGTH = 8;
 const ACCESS: readonly unknown[] = ["read", "write"] satisfies Actor["access"][];
 
 /** How long an agent is not marked as seen again, so that reading rarely writes. */
@@ -44,7 +47,7 @@ const SEEN_FOR_MS = 60 * 1000;
  * Creates an agent and its token. This is the only time the token can be read.
  *
  * @throws {ApiError} `bad_name`, `bad_access`, and `name_in_use` when an agent has or had
- *   the name.
+ *   the name, or a person has it as their id.
  */
 export async function createAgent(
 	db: Driver,
@@ -65,6 +68,14 @@ export async function createAgent(
 				field: "name",
 			});
 		}
+		const { rows: people } = await tx.query(
+			sql`select id from person where id = ${name}`,
+		);
+		if (people.length > 0) {
+			throw conflict("name_in_use", `${name} is the id of a person`, {
+				field: "name",
+			});
+		}
 
 		const time = ctx.now();
 		const { rows } = await tx.query(
@@ -75,7 +86,7 @@ export async function createAgent(
 					name,
 					access,
 					token_hash: hashToken(token),
-					token_hint: tokenHint(token),
+					token_hint: token.slice(0, HINT_LENGTH),
 					created_at: new Date(time).toISOString(),
 					created_by: actor.name,
 				},

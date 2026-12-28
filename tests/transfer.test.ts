@@ -14,6 +14,7 @@ import {
 	makeApp,
 	ORIGIN,
 	PEOPLE,
+	SECRETS,
 	START,
 	signIn,
 	type TestApp,
@@ -108,8 +109,9 @@ async function everything({ t: { ctx } }: Instance): Promise<Record<string, unkn
 		out[name] = (await ctx.db.query(`select * from "${name}"`)).rows;
 	}
 	assert.ok(out.endpoint && out.log);
-	// an agent is seen with every call
+	// a call can change these two, whatever it is for
 	delete out.agent;
+	delete out.person;
 	return out;
 }
 
@@ -255,10 +257,9 @@ describe("the export", () => {
 			sql`select token_hash, name from agent`,
 		);
 		const [{ token_hash, name } = assert.fail("there is no agent")] = rows;
-		const { sessionSecret, users } = t.ctx.options;
-		const secrets = [agent.token, token_hash, name, sessionSecret, JANA.password];
-		for (const { login, passwordHash } of users) secrets.push(login, passwordHash);
-		for (const secret of secrets) {
+		const { id, name: person, email } = JANA;
+		const people = [id, person, email];
+		for (const secret of [agent.token, token_hash, name, ...people, ...SECRETS]) {
 			assert.ok(secret);
 			assert.ok(!text.includes(secret), secret);
 		}
@@ -317,7 +318,7 @@ describe("an import into an empty app", () => {
 		});
 
 		for (const { actorKind, actor } of rows) {
-			assert.deepEqual([actorKind, actor], ["user", JANA.login]);
+			assert.deepEqual([actorKind, actor], ["user", JANA.id]);
 		}
 		assert.deepEqual(
 			rows.map(({ action, endpointId }) => `${action} ${endpointId}`),

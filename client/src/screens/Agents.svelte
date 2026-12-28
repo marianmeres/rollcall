@@ -104,7 +104,10 @@
 {#snippet token(agent: Agent)}
 	{#if agent.revokedAt !== null}
 		<span class="text-muted-foreground whitespace-normal wrap-anywhere">
-			revoked by {agent.revokedBy}, <Time iso={agent.revokedAt} absolute />
+			revoked by {session.nameOf(agent.revokedBy ?? "")}, <Time
+				iso={agent.revokedAt}
+				absolute
+			/>
 		</span>
 	{:else if isPerson}
 		<Button
@@ -152,7 +155,7 @@
 				{row.access}
 			{:else if column.key === "created"}
 				<span class="whitespace-normal wrap-anywhere">
-					{row.createdBy}, <Time iso={row.createdAt} absolute />
+					{session.nameOf(row.createdBy)}, <Time iso={row.createdAt} absolute />
 				</span>
 			{:else if column.key === "seen"}
 				{#if row.lastSeenAt !== null}

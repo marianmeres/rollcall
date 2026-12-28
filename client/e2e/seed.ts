@@ -72,7 +72,7 @@ const ENTRIES: Record<string, Entry> = {
 			lifecycle: "live",
 			group: "acme",
 			tags: ["demo", "acme"],
-			appOwners: [ANNA.login],
+			appOwners: [ANNA.email],
 			deployOwners: [OPS],
 			hosting: "Hetzner, fsn1",
 			links: [
@@ -96,7 +96,7 @@ const ENTRIES: Record<string, Entry> = {
 			lifecycle: "live",
 			group: "acme",
 			tags: ["demo"],
-			appOwners: [ANNA.login],
+			appOwners: [ANNA.email],
 		},
 		check: {
 			adapter: "html",
@@ -163,6 +163,28 @@ const ENTRIES: Record<string, Entry> = {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Signs in as the page of idgate does, and returns the cookie as `name=value`. */
+export async function signIn(
+	{ app }: Rollcall,
+	{ email, password }: { email: string; password: string },
+): Promise<string> {
+	const body = JSON.stringify({ email, password });
+	const response = await app(
+		new Request(`${origin()}${MOUNT_PATH}/id/api/password/verify`, {
+			method: "POST",
+			headers: {
+				"content-type": "application/json",
+				"content-length": String(Buffer.byteLength(body)),
+				origin: origin(),
+			},
+			body,
+		}),
+	);
+	const [cookie = ""] = response.headers.getSetCookie();
+	assert.equal(response.status, 200);
+	return cookie.split(";")[0] ?? "";
+}
 
 /** Fills the catalog, and runs every check until it says how its endpoint is. */
 export async function seed({ app }: Rollcall, ctx: AppContext): Promise<void> {

@@ -24,7 +24,8 @@ const CODES: Readonly<Record<number, string>> = {
 
 /**
  * The app's error handler. The framework answers with the error's status and logs what was
- * thrown when that is 500 or more. Such an answer never says what went wrong inside.
+ * thrown when that is 500 or more. Such an answer never says what went wrong inside, unless
+ * the error was made for the caller to read.
  */
 export const errorHandler: DeminoHandler = (_req, _info, ctx) => {
 	const status = ctx.error?.status || 500;
@@ -32,10 +33,10 @@ export const errorHandler: DeminoHandler = (_req, _info, ctx) => {
 	const thrown = ctx.error instanceof ApiError ? ctx.error : ctx.error?.cause;
 	const known = thrown instanceof ApiError ? thrown : null;
 
-	if (status >= 500) {
+	if (status >= 500 && !known) {
 		return {
 			error: {
-				code: known?.code ?? "internal",
+				code: "internal",
 				message: "Something went wrong on the server",
 				details: null,
 			},

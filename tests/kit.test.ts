@@ -278,7 +278,7 @@ describe("a report", () => {
 		assert.deepEqual([status, error?.code], [400, "bad_id"]);
 	});
 
-	test("needs no token when rollcall has no people", async () => {
+	test("needs no token when nobody signs in to rollcall", async () => {
 		await t.rollcall.close();
 		await start({});
 		const { register, setAgentMeta, guard } = reporter({ token: undefined });
