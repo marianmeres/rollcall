@@ -201,8 +201,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       '@marianmeres/idgate':
-        specifier: ^0.4.0
-        version: 0.4.0
+        specifier: ^0.5.0
+        version: 0.5.0
       '@marianmeres/ntfy':
         specifier: ^0.3.0
         version: 0.3.0
@@ -253,8 +253,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       '@marianmeres/idgate':
-        specifier: ^0.4.0
-        version: 0.4.0
+        specifier: ^0.5.0
+        version: 0.5.0
       '@marianmeres/simple-router':
         specifier: ^3.5.0
         version: 3.5.0
@@ -433,8 +433,8 @@ packages:
   '@marianmeres/icons-fns@6.0.0':
     resolution: {integrity: sha512-JjoKbTeRrIMA3U2JGWOOvOjX2zlnEK/aTevyrSnE4+ABeODFssoBJW5Tds2cZ2BJcEp7qd/rlyV9ojnWSjgyvQ==}
 
-  '@marianmeres/idgate@0.4.0':
-    resolution: {integrity: sha512-tIUtoQTv+IBrnc3ssEzv0YHRSeesN6+kZCDDtVBF3HnJdJFqjoM1KYWJ/BANf3ySMcce6Mkb8dSkT6jNnSy+wQ==}
+  '@marianmeres/idgate@0.5.0':
+    resolution: {integrity: sha512-VGdJW/dFM2yNU8tmdPc7m1iXrGaYHMt7eSarFI1j92lTh2oYNsxVpluckufaCV8gWxj8C6GoQK+C+1dJO9PupA==}
     engines: {node: '>=24.12'}
     hasBin: true
 
@@ -1457,7 +1457,7 @@ snapshots:
 
   '@marianmeres/icons-fns@6.0.0': {}
 
-  '@marianmeres/idgate@0.4.0':
+  '@marianmeres/idgate@0.5.0':
     dependencies:
       '@marianmeres/clog': 3.23.1
       '@marianmeres/demino': 2.2.0
