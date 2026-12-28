@@ -23,6 +23,7 @@ const PUBLIC = new Set([
 	"html-extract",
 	"http-utils",
 	"idgate",
+	"ip-country",
 	"item-collection",
 	"midware",
 	"migrate",

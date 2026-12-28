@@ -15,7 +15,7 @@
   "devDependencies": {
     "@marianmeres/condition-parser": "^1.10.0",
     "@marianmeres/http-utils": "^3.0.0",
-    "@marianmeres/idgate": "^0.3.0",
+    "@marianmeres/idgate": "^0.4.0",
     "@marianmeres/simple-router": "^3.5.0",
     "@marianmeres/stuic": "^3.227.0",
     "@marianmeres/trend-chart": "^0.6.0",

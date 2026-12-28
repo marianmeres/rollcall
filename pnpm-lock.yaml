@@ -201,8 +201,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       '@marianmeres/idgate':
-        specifier: ^0.3.0
-        version: 0.3.0
+        specifier: ^0.4.0
+        version: 0.4.0
       '@marianmeres/ntfy':
         specifier: ^0.3.0
         version: 0.3.0
@@ -253,8 +253,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       '@marianmeres/idgate':
-        specifier: ^0.3.0
-        version: 0.3.0
+        specifier: ^0.4.0
+        version: 0.4.0
       '@marianmeres/simple-router':
         specifier: ^3.5.0
         version: 3.5.0
@@ -433,10 +433,14 @@ packages:
   '@marianmeres/icons-fns@6.0.0':
     resolution: {integrity: sha512-JjoKbTeRrIMA3U2JGWOOvOjX2zlnEK/aTevyrSnE4+ABeODFssoBJW5Tds2cZ2BJcEp7qd/rlyV9ojnWSjgyvQ==}
 
-  '@marianmeres/idgate@0.3.0':
-    resolution: {integrity: sha512-BP7s1mXOMrYO4CCRtGdhfssdlpY2MQQsLkCKOkH79u1fDb910vhhtqylDUI57vE3SEOYU5LQ9sqQJzeRPfk4oA==}
+  '@marianmeres/idgate@0.4.0':
+    resolution: {integrity: sha512-tIUtoQTv+IBrnc3ssEzv0YHRSeesN6+kZCDDtVBF3HnJdJFqjoM1KYWJ/BANf3ySMcce6Mkb8dSkT6jNnSy+wQ==}
     engines: {node: '>=24.12'}
     hasBin: true
+
+  '@marianmeres/ip-country@0.1.0':
+    resolution: {integrity: sha512-uCx107yvT8SzKFohxmTttBBJ/lKYsT8N4MLUVDoxCqk2zhDzLal5OQStbeL6uBmI8up8cOPh/gRuFwuXBg5L6A==}
+    engines: {node: '>=24.12'}
 
   '@marianmeres/item-collection@1.4.3':
     resolution: {integrity: sha512-/l2p8kwROXtNrj37DRL6V/1uoRBK89IFRiJNUJ4C1MV5I2Vp0VcQfj8wM+rRaJO8+ChP642028HzOSyXHPnu8A==}
@@ -1156,6 +1160,14 @@ packages:
     engines: {node: '>= 20'}
     hasBin: true
 
+  maxmind@5.1.1:
+    resolution: {integrity: sha512-CBMmUBFQfeHhkQEsN+UXkACekBf6QoG3N9EBiSnAV23ic0PNoBAg/y9iJrURqmHlK9t1mevCtMmMEATKuC6unQ==}
+    engines: {node: '>=12', npm: '>=6'}
+
+  mmdb-lib@3.0.5:
+    resolution: {integrity: sha512-fBhq5SQHKXwL4dPwF4/Xesw6Ai5nsPlft7RWQwBOm5fhfrQs0r1dR7FbLCaaKH9pkub2s4BKrHAeZUjq+KrX7g==}
+    engines: {node: '>=10', npm: '>=6'}
+
   mri@1.2.0:
     resolution: {integrity: sha512-tzzskb3bG8LvYGFF/mDTpq3jpI6Q9wc3LEmBaghu+DdCssd1FakN7Bc0hVNmEyGq1bq3RgfkCb3cmQLpNPOroA==}
     engines: {node: '>=4'}
@@ -1258,6 +1270,10 @@ packages:
   tapable@2.3.6:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
+
+  tiny-lru@13.1.1:
+    resolution: {integrity: sha512-5yPLGQspKXPoVMbUj+o/JWV3FJA1WdQAtU7CWvHb+B+RSInhzGs+W2H6FOt3Z0uNnf2DC8BJExJa7AWPW1bzFw==}
+    engines: {node: '>=14'}
 
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
@@ -1441,18 +1457,23 @@ snapshots:
 
   '@marianmeres/icons-fns@6.0.0': {}
 
-  '@marianmeres/idgate@0.3.0':
+  '@marianmeres/idgate@0.4.0':
     dependencies:
       '@marianmeres/clog': 3.23.1
       '@marianmeres/demino': 2.2.0
       '@marianmeres/design-tokens': 1.33.0
       '@marianmeres/http-utils': 3.0.0
+      '@marianmeres/ip-country': 0.1.0
       '@marianmeres/parse-csv': 1.4.0
       '@marianmeres/safe-html': 0.5.0
       '@marianmeres/send-email': 1.5.0
     transitivePeerDependencies:
       - '@marianmeres/batch'
       - ws
+
+  '@marianmeres/ip-country@0.1.0':
+    dependencies:
+      maxmind: 5.1.1
 
   '@marianmeres/item-collection@1.4.3':
     dependencies:
@@ -1931,6 +1952,13 @@ snapshots:
 
   marked@18.4.4: {}
 
+  maxmind@5.1.1:
+    dependencies:
+      mmdb-lib: 3.0.5
+      tiny-lru: 13.1.1
+
+  mmdb-lib@3.0.5: {}
+
   mri@1.2.0: {}
 
   mrmime@2.0.1: {}
@@ -2038,6 +2066,8 @@ snapshots:
   tailwindcss@4.3.5: {}
 
   tapable@2.3.6: {}
+
+  tiny-lru@13.1.1: {}
 
   tinyglobby@0.2.17:
     dependencies:
