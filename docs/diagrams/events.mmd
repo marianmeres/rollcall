@@ -1,0 +1,68 @@
+---
+title: "The event bus: who publishes what after its commit, who listens, and what people are told. An import or a quick add holds its events back until all of it is written."
+config:
+  layout: elk
+  themeVariables:
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    wrappingWidth: 340
+---
+%% The events are BusEvents in src/bus.ts. The messages are in src/alerts/messages.ts.
+%% Render it again after a change, see "A diagram" in AGENTS.md.
+flowchart LR
+	subgraph publishers["What happened"]
+		endpoint["<b>An endpoint</b> is created with a URL,<br/>or deleted with its check<br/>src/db/endpoints.ts"]
+		check["<b>A check</b> is set, changed or removed<br/>src/db/checks.ts"]
+		run["<b>A run of a check</b> has ended<br/>src/probe/scheduler.ts"]
+		freeze["<b>A freeze</b> is created, changed or ended<br/>src/db/freezes.ts"]
+		script["<b>A deploy, a shutdown or a boot</b> is reported<br/>src/script-events.ts"]
+	end
+
+	checkChanged{{"check.changed"}}
+	healthChanged{{"health.changed"}}
+	freezeChanged{{"freeze.changed"}}
+	freezeOverride{{"freeze.override"}}
+	freezeViolation{{"freeze.violation"}}
+
+	restart["<b>Scheduler</b><br/>the state starts again as unknown,<br/>and a run is due at once"]
+	alerts["<b>Alert engine</b><br/>compares what is down with the incidents<br/>also every 30 s without an event"]
+	watch["<b>Freeze watch</b><br/>also looks every minute<br/>for a freeze that has started"]
+
+	subgraph messages["Messages, with their priority"]
+		down["<b>down</b><br/>high, and urgent while frozen"]
+		recovered["<b>recovered</b><br/>default"]
+		notice["<b>freeze_notice</b><br/>new, or it starts now and was<br/>announced over an hour before<br/>default"]
+		override["<b>freeze_override</b><br/>high"]
+		violation["<b>freeze_violation</b><br/>urgent"]
+	end
+
+	endpoint --> checkChanged
+	check --> checkChanged
+	run -->|"its state is another one"| healthChanged
+	run -->|"a frozen one was restarted<br/>or changed, and nobody<br/>had announced it"| freezeViolation
+	freeze --> freezeChanged
+	script -->|"a frozen one was started,<br/>and nobody had<br/>announced it"| freezeViolation
+	script -->|"it goes ahead on a<br/>frozen one, with a reason"| freezeOverride
+
+	checkChanged --> restart
+	restart -->|"it was up or down before"| healthChanged
+	healthChanged --> alerts
+	freezeChanged -->|"only a new one is told"| watch
+	freezeOverride --> watch
+	freezeViolation --> watch
+
+	alerts --> down
+	alerts --> recovered
+	watch --> notice
+	watch --> override
+	watch --> violation
+
+	classDef outside fill:#f4f4f5,stroke:#71717a,color:#18181b
+	classDef part fill:#eff6ff,stroke:#3b82f6,color:#18181b
+	classDef event fill:#f5f3ff,stroke:#8b5cf6,color:#18181b
+	classDef store fill:#fefce8,stroke:#ca8a04,color:#18181b
+	class endpoint,check,run,freeze,script,restart,alerts,watch part
+	class checkChanged,healthChanged,freezeChanged,freezeOverride,freezeViolation event
+	class down,recovered,notice,override,violation outside
+	style publishers fill:#ffffff,stroke:#d4d4d8
+	style messages fill:#ffffff,stroke:#d4d4d8

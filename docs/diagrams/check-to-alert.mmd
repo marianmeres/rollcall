@@ -1,0 +1,53 @@
+---
+title: "From a failed check to a message, and to the end of the alert. The numbers, and that only what is live alerts, are the defaults."
+config:
+  sequence:
+    actorMargin: 70
+---
+%% The sources are src/probe/scheduler.ts, src/health.ts, src/alerts/engine.ts and src/alerts/notifiers.ts.
+%% Render it again after a change, see "A diagram" in AGENTS.md.
+sequenceDiagram
+	autonumber
+	participant E as The endpoint
+	participant S as Scheduler
+	participant B as Event bus
+	participant A as Alert engine
+	participant D as Database
+	participant M as Dispatch
+	participant P as People
+
+	loop every second, for the checks that are due, up to 8 at once
+		S->>D: Which checks are due?
+		S->>E: GET, if the address is allowed
+		E-->>S: An answer, or none within 10 s
+		Note over E,S: The adapter says whether it passed
+		S->>D: In one transaction: the result, the state,<br/>and what it read for the agents' metadata
+	end
+
+	Note over S,B: A pass is up at once.<br/>Down takes 3 failures in a row.
+
+	rect rgb(254, 242, 242)
+		Note over S,P: The endpoint goes down
+		S->>B: health.changed, to down
+		B->>A: Look now
+		A->>D: What is down, and what is the cause?
+		Note over A,D: The root cause has to be down for 60 s,<br/>so that what fails together is told together
+		A->>D: Open an incident, if the root cause<br/>or something that requires it is live
+		A->>M: down, with all that it affects
+		A->>D: Mark that the alert was sent
+		M->>P: ntfy and mail
+		M->>D: Log whether it was sent
+	end
+
+	rect rgb(240, 253, 244)
+		Note over S,P: The next check passes
+		S->>B: health.changed, to up
+		B->>A: Look now
+		A->>D: Close the incident
+		A->>M: recovered
+		A->>D: Mark that the end was sent
+		M->>P: ntfy and mail
+		M->>D: Log whether it was sent
+	end
+
+	Note over B,D: The alert engine also looks every 30 s without an event, and once at the start.<br/>What was sent is in the database, so a restart does not send it again.

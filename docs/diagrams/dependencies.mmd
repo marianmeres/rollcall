@@ -1,0 +1,47 @@
+---
+title: "What a dependency does: an outage goes against the arrows, and a freeze goes along them"
+config:
+  layout: elk
+  themeVariables:
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    wrappingWidth: 340
+---
+%% The source is src/graph.ts: effectiveHealth and protectedBy.
+%% Render it again after a change, see "A diagram" in AGENTS.md.
+%% The layout puts the last group on top.
+flowchart LR
+	subgraph frozen["Somebody freezes acme-demo-api: what it requires is frozen with it"]
+		direction LR
+		site3["<b>acme-site</b><br/>not frozen"] -->|"requires"| api3["<b>acme-demo-api</b><br/>frozen"]
+		api3 -->|"requires"| db3["<b>acme-db</b><br/>frozen, through acme-demo-api"]
+		api3 -.->|"optional"| cache3["<b>acme-cache</b><br/>not frozen"]
+	end
+
+	subgraph optional["acme-cache is down: nothing else is impaired, because nothing requires it"]
+		direction LR
+		site2["<b>acme-site</b><br/>up"] -->|"requires"| api2["<b>acme-demo-api</b><br/>up"]
+		api2 -->|"requires"| db2["<b>acme-db</b><br/>up"]
+		api2 -.->|"optional"| cache2["<b>acme-cache</b><br/>down"]
+	end
+
+	subgraph down["acme-db is down: one alert, about acme-db, which names the two that it affects"]
+		direction LR
+		site1["<b>acme-site</b><br/>impaired"] -->|"requires"| api1["<b>acme-demo-api</b><br/>impaired"]
+		api1 -->|"requires"| db1["<b>acme-db</b><br/>down, the root cause"]
+		api1 -.->|"optional"| cache1["<b>acme-cache</b><br/>up"]
+	end
+
+	classDef outside fill:#f4f4f5,stroke:#71717a,color:#18181b
+	classDef part fill:#eff6ff,stroke:#3b82f6,color:#18181b
+	classDef good fill:#f0fdf4,stroke:#16a34a,color:#18181b
+	classDef bad fill:#fef2f2,stroke:#dc2626,color:#18181b
+	classDef warn fill:#fff7ed,stroke:#ea580c,color:#18181b
+	class db1,cache2 bad
+	class site1,api1 warn
+	class cache1,site2,api2,db2 good
+	class api3,db3 part
+	class site3,cache3 outside
+	style down fill:#ffffff,stroke:#d4d4d8
+	style optional fill:#ffffff,stroke:#d4d4d8
+	style frozen fill:#ffffff,stroke:#d4d4d8

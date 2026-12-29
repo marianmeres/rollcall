@@ -1,0 +1,73 @@
+---
+title: "One request to rollcall: every gate it goes through, and what it is refused with at each"
+config:
+  layout: elk
+  themeVariables:
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    wrappingWidth: 340
+---
+%% The sources are src/routes/registry.ts, src/auth/guard.ts, src/routes/body.ts and src/db/.
+%% Render it again after a change, see "A diagram" in AGENTS.md.
+flowchart TB
+	request(["<b>A request</b>"])
+
+	wants["<b>1. Does the route want<br/>to know who it is?</b><br/>(identify)"]
+	token["<b>Has it the token of an agent<br/>that was made in rollcall?</b>"]
+	kit["<b>Is there an idgate?</b>"]
+	ask["<b>Whom does idgate name</b><br/>for the cookie or the token?"]
+
+	origin["<b>2. Is it from a page of rollcall?</b><br/>(ownOrigin)<br/>only for a change without a token"]
+	needs["<b>3. May they?</b><br/>(requires)<br/>the route needs nothing, read,<br/>write or a person"]
+	body["<b>4. Is the body a JSON object</b><br/>within the size limit?<br/>(jsonBody)"]
+	handler["<b>5. Is the input right,<br/>and does it fit the catalog?</b><br/>(the handler)"]
+	read[("<b>Read</b><br/>the database")]
+	row[("<b>One transaction</b><br/>the change, and<br/>its row in the log")]
+	publish{{"<b>The event bus</b><br/>after the commit"}}
+	answer(["<b>The answer</b><br/>200, or 201 for a new one"])
+
+	request --> wants
+	wants -->|"yes"| token
+	token -->|"no"| kit
+	kit -->|"yes"| ask
+
+	token -->|"yes: the agent"| origin
+	kit -->|"no, and it has no token:<br/>the person local"| origin
+	ask -->|"a person, an agent or nobody"| origin
+	origin -->|"yes"| needs
+	needs -->|"yes"| body
+	body -->|"yes, or the route takes none"| handler
+	wants -->|"no: /health, /theme.css and the files of the web UI"| handler
+	handler -->|"yes, to read"| read
+	read --> answer
+	handler -->|"yes, to change something"| row
+	row --> publish
+	publish --> answer
+
+	r401t["<b>401</b> unknown_token<br/><b>429</b> after too many of them"]
+	r503["<b>503</b> identity_unavailable"]
+	r403o["<b>403</b> bad_origin"]
+	r403["<b>401</b> unauthorized, when it is nobody<br/><b>403</b> no_access, when they are in no group<br/>that may use rollcall<br/><b>403</b> read_only or person_only"]
+	r400["<b>400</b> bad_body<br/><b>413</b> payload_too_large<br/><b>415</b> unsupported_media_type"]
+	r4xx["<b>400, 403, 404 or 409</b>, and nothing is kept<br/><b>423</b> frozen, and a refused deploy or shutdown<br/>is in the log"]
+
+	kit -->|"no, but it has a token"| r401t
+	ask -->|"nobody has that token"| r401t
+	ask -->|"it does not answer"| r503
+	origin -->|"no"| r403o
+	needs -->|"no"| r403
+	body -->|"no"| r400
+	handler -->|"no"| r4xx
+
+	classDef outside fill:#f4f4f5,stroke:#71717a,color:#18181b
+	classDef part fill:#eff6ff,stroke:#3b82f6,color:#18181b
+	classDef event fill:#f5f3ff,stroke:#8b5cf6,color:#18181b
+	classDef store fill:#fefce8,stroke:#ca8a04,color:#18181b
+	classDef good fill:#f0fdf4,stroke:#16a34a,color:#18181b
+	classDef bad fill:#fef2f2,stroke:#dc2626,color:#18181b
+	class request outside
+	class answer good
+	class wants,token,kit,ask,origin,needs,body,handler part
+	class row,read store
+	class publish event
+	class r401t,r503,r403o,r403,r400,r4xx bad

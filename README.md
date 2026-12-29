@@ -52,6 +52,7 @@ to the backups.
 
 | Document                                  | What is in it                                                                |
 | ----------------------------------------- | ---------------------------------------------------------------------------- |
+| [Overview](./docs/diagrams/overview.png)  | One picture: who calls rollcall, what runs inside it, what goes out          |
 | [Configuration](./docs/configuration.md)  | Every option and environment variable, people and groups, messages, themes   |
 | [Deploying](./docs/deploy.md)             | Docker Compose, the reverse proxy, backups and how to restore one, upgrades  |
 | [Scripts and AI agents](./docs/agents.md) | Ask before a deploy, report it, stop on a freeze, read the whole catalog     |

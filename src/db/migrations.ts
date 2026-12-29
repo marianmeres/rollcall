@@ -5,6 +5,9 @@
  * a version that is here is never edited. The database stores one active version, not a
  * list of what ran, so a version added below the active one would never run.
  *
+ * `docs/diagrams/schema.mmd` is a drawing of the result, with a PNG beside it. A new version
+ * changes both: see "A migration" in `AGENTS.md`.
+ *
  * They are TypeScript rather than `.sql` files because the build is plain `tsc`, which
  * copies no other file.
  *

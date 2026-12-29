@@ -1,0 +1,79 @@
+---
+title: "rollcall at a glance: who calls it, what runs inside, and what goes out. Thick line: an event on the bus."
+config:
+  layout: elk
+  themeVariables:
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    wrappingWidth: 340
+---
+%% The parts are put together in src/rollcall.ts. The other diagrams each show one part of this one.
+%% Render it again after a change, see "A diagram" in AGENTS.md.
+flowchart LR
+	subgraph callers["Who calls"]
+		browser["<b>A person</b><br/>the web UI, which asks again every 15 s"]
+		agent["<b>A deploy script or an AI agent</b><br/>asks the guard, reports events,<br/>reads the snapshot"]
+		service["<b>A service</b><br/>registers itself, reports its boot,<br/>says what it depends on"]
+	end
+
+	idgate["<b>idgate</b><br/>knows the people: inside rollcall at /id,<br/>or the one of the site"]
+
+	subgraph process["rollcall, one process"]
+		guard["<b>Who is it, and may they?</b><br/>src/auth/guard.ts"]
+		routes["<b>Routes</b><br/>src/routes/"]
+		reads["<b>Reads</b><br/>the catalog, the snapshot, the search<br/>src/view.ts and what builds on it"]
+		writes["<b>Writes</b><br/>each change together with its log row<br/>src/db/, src/script-events.ts"]
+		bus{{"<b>Event bus</b><br/>in memory<br/>src/bus.ts"}}
+		scheduler["<b>Scheduler</b><br/>runs the checks that are due<br/>src/probe/scheduler.ts"]
+		alerts["<b>Alert engine</b><br/>one incident for each root cause<br/>src/alerts/engine.ts"]
+		watch["<b>Freeze watch</b><br/>tells of the freezes, and who broke one<br/>src/alerts/freeze-watch.ts"]
+		dispatch["<b>Dispatch</b><br/>src/alerts/notifiers.ts"]
+		upkeep["<b>Upkeep</b><br/>every hour<br/>src/upkeep.ts"]
+	end
+
+	subgraph data["The data directory"]
+		db[("<b>rollcall.sqlite</b>")]
+		backups[("<b>backups/</b>")]
+	end
+
+	endpoints["<b>The endpoints</b><br/>each one that has a check"]
+	people["<b>People</b><br/>through ntfy and by mail"]
+
+	browser -->|"cookie"| guard
+	agent -->|"token"| guard
+	service -->|"token"| guard
+	idgate <-->|"whose is it?"| guard
+	guard --> routes
+	routes --> reads
+	routes --> writes
+	routes -->|"check now"| scheduler
+	reads -->|"reads"| db
+	writes -->|"one transaction"| db
+
+	writes ==>|"after the commit"| bus
+	bus ==>|"check.changed"| scheduler
+	scheduler ==>|"health.changed<br/>freeze.violation"| bus
+	bus ==>|"health.changed"| alerts
+	bus ==>|"freeze.changed<br/>freeze.override<br/>freeze.violation"| watch
+
+	scheduler -->|"GET"| endpoints
+	scheduler -->|"results and states"| db
+	alerts -->|"incidents"| db
+	alerts --> dispatch
+	watch --> dispatch
+	dispatch -->|"messages"| people
+	dispatch -->|"sent or not"| db
+	upkeep -->|"removes old results"| db
+	upkeep -->|"a copy each day"| backups
+
+	classDef outside fill:#f4f4f5,stroke:#71717a,color:#18181b
+	classDef part fill:#eff6ff,stroke:#3b82f6,color:#18181b
+	classDef event fill:#f5f3ff,stroke:#8b5cf6,color:#18181b
+	classDef store fill:#fefce8,stroke:#ca8a04,color:#18181b
+	class browser,agent,service,idgate,endpoints,people outside
+	class guard,routes,reads,writes,scheduler,alerts,watch,dispatch,upkeep part
+	class bus event
+	class db,backups store
+	style callers fill:#ffffff,stroke:#d4d4d8
+	style process fill:#ffffff,stroke:#3b82f6
+	style data fill:#ffffff,stroke:#d4d4d8

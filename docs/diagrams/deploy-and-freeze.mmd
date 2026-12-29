@@ -1,0 +1,61 @@
+---
+title: "A deploy meets a freeze: what is answered, what is logged, and when people are told. rollcall stops nothing by itself: the script has to stop on a 423."
+config:
+  layout: elk
+  themeVariables:
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    wrappingWidth: 340
+---
+%% The source is src/script-events.ts. The 15 minutes are the option freeze.graceSec.
+%% Render it again after a change, see "A diagram" in AGENTS.md.
+flowchart TB
+	guard(["<b>A script asks the guard</b><br/>before it touches the endpoint<br/>GET …/guard"])
+	announce(["<b>A script announces</b><br/>a deploy or a shutdown, before it<br/>POST …/events"])
+	boot(["<b>A script or the service reports</b><br/>a boot, after the start<br/>POST …/events"])
+	seen(["<b>A health check reads</b><br/>another boot time, version<br/>or commit than before"])
+
+	frozen1{"Frozen?"}
+	frozen2{"Frozen?"}
+	frozen3{"Frozen?"}
+	reason{"With a reason<br/>to override it?"}
+	grace{"Was a deploy let through<br/>in the last 15 minutes?"}
+
+	guard --> frozen1
+	announce --> frozen2
+	boot --> frozen3
+	seen --> frozen3
+
+	go["<b>200, go ahead</b><br/>nothing is written"]
+	stop["<b>423, stop</b><br/>nothing is written"]
+	accepted["<b>200, go ahead</b><br/>logged as script.deploy<br/>or script.shutdown"]
+	refused["<b>423, stop</b><br/>logged as script.refused"]
+	override["<b>200, go ahead</b><br/>logged as script.override"]
+	fine["<b>All is well</b><br/>logged as script.boot,<br/>when it was reported"]
+	violation["<b>A violation</b><br/>logged as script.violation<br/>a report is answered 200 all the same"]
+
+	frozen1 -->|"no"| go
+	frozen1 -->|"yes"| stop
+	frozen2 -->|"no"| accepted
+	frozen2 -->|"yes"| reason
+	reason -->|"no"| refused
+	reason -->|"yes"| override
+	frozen3 -->|"no"| fine
+	frozen3 -->|"yes"| grace
+	grace -->|"yes"| fine
+	grace -->|"no"| violation
+
+	override ==>|"freeze.override"| told1["<b>People are told</b><br/>priority high"]
+	violation ==>|"freeze.violation"| told2["<b>People are told</b><br/>priority urgent"]
+
+	classDef outside fill:#f4f4f5,stroke:#71717a,color:#18181b
+	classDef part fill:#eff6ff,stroke:#3b82f6,color:#18181b
+	classDef good fill:#f0fdf4,stroke:#16a34a,color:#18181b
+	classDef bad fill:#fef2f2,stroke:#dc2626,color:#18181b
+	classDef warn fill:#fff7ed,stroke:#ea580c,color:#18181b
+	class guard,announce,boot,seen outside
+	class frozen1,frozen2,frozen3,reason,grace part
+	class go,accepted,fine good
+	class stop,refused,violation bad
+	class override warn
+	class told1,told2 outside

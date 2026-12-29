@@ -142,14 +142,20 @@ client/src/lib/  what the screens share: the API, the session, the address, the 
                  needs no browser is in plain modules (`routes.ts`, `poll.ts`, `format.ts`, `filter.ts`,
                  `markdown.ts`, `entries.ts`, `endpoint-fields.ts`, `metadata-rows.ts`,
                  `check-fields.ts`, `freeze-fields.ts`, `log-details.ts`, `search-options.ts`,
-                 `graph.ts`, `dependency-tree.ts`, `layout.ts`, `themes.ts`), which the suites in `tests/` run.
+                 `graph.ts`, `dependency-tree.ts`, `layout.ts`, `themes.ts`, `roll.ts`), which the suites in
+                 `tests/` run.
                  `graph.ts` is the server's `src/graph.ts`, so both say the same of what a freeze
                  protects. `dependency-tree.ts` makes the rows of the tree from it, and `layout.ts`
                  the places of the boxes and lines in the drawing. `log-details.ts`
                  finds the values before and after in the data of a log row: an action that keeps
                  them in a new way needs a case there
 client/src/components/, client/src/screens/
-                 what screens are made of, and one file per screen. What is over a page is a
+                 what screens are made of, and one file per screen. A screen starts with a
+                 `PageHead`, and its parts are `Section`s, which have no frame of their own: one
+                 or more of them are in an element with the class `panel`, with
+                 `divide-y divide-border` between them. `Backdrop` is behind the top of every
+                 page, `Logo` is the mark in the header, and `Mark` the one of a tile; the three
+                 are drawings that say nothing, so they are `aria-hidden`. What is over a page is a
                  `Dialog`, which is not closed by mistake while something would be lost with it, and
                  with a form in it a `FormDialog`; a form in the place of what it changes is an
                  `EditInPlace`, which moves the focus; a list of texts is typed into a `TagsInput`,
@@ -160,7 +166,10 @@ client/src/components/, client/src/screens/
                  A freeze is made and changed in a `FreezeForm`, on its screen or in a `FreezeDialog`
                  `SearchBox` is in the header of every screen. Its shortcut is the only key that the
                  app adds, and does nothing while a dialog is open. What else goes into the header
-                 needs room there: `collapseThreshold` in `App.svelte`
+                 needs room there: `collapseThreshold` in `App.svelte`. The header and a `panel`
+                 get no `backdrop-filter`, `filter`, `transform` or `container-type`: each holds
+                 in place what is meant to be over the whole screen, as the header's menu on a
+                 phone, so the header's blur is on a layer behind its content
                  What a person sets for themselves is a `Section` in `Settings.svelte`, which the
                  menu of the account leads to. It is kept in the browser: the server has no
                  settings of a person. The theme is in a cookie, because the server makes the
@@ -233,7 +242,12 @@ tmp/             scratch, gitignored
 
 6. **Web UI** — no text below 14 px and no colour of its own: colours are the theme's classes
    (`bg-surface-1`, `text-muted-foreground`), mapped in `client/src/app.css`;
-   `tests/client-rules.test.ts` checks both. A state is a mark and a word, never a colour
+   `tests/client-rules.test.ts` checks both. A colour that the theme has no class for is mixed
+   from its variables with `color-mix`, as `--rollcall-wash` in `app.css`, which is over the
+   ground of the page and under the head of a table. The ground of a `panel` is the theme's
+   background as it is, and the body's `background-color` stays that too. A theme can have one
+   grey for every intent, so a colour may add to what a mark and a word say, and never be the
+   only difference. A state is a mark and a word, never a colour
    alone. Every screen works at 390 px without scrolling sideways. The server's types are
    imported as types only (`client/src/lib/types.ts`), and `src/graph.ts` is the only code of it
    that is bundled, so it and what it imports must run in a browser. Several components of the UI
@@ -293,6 +307,21 @@ section in `docs/api.md`: the heading `` #### `METHOD /path` ``, a line that beg
 **A migration** — a new `migrate.addVersion` at the end of `src/db/migrations.ts`, with a version
 above the highest one. Never edit one that is there, and never add one below: the database stores only
 the version it has, so it would not run. `tests/db-open.test.ts` has how it is opened.
+Then change `docs/diagrams/schema.mmd` in the same commit: the tables, the lines between them, and the
+version in its title. Render the picture again, and look at it. `PUPPETEER_EXECUTABLE_PATH` is an
+installed Chrome, on a Mac this one:
+
+```sh
+PUPPETEER_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+	npx -y @mermaid-js/mermaid-cli@12.2.0 --size 4800 \
+	-i docs/diagrams/schema.mmd -o docs/diagrams/schema.png
+```
+
+**A diagram** — the others in `docs/diagrams/` show how things flow, and each names in a comment the
+files that it is drawn from. A change there that makes one of them wrong changes it in the same commit: a
+new event, another gate before a route, an error code, a log action, a default number. Render it with the
+command above, its own name and `--size 3000`, and look at it: a text that is too long for its line is
+broken where nobody wanted it.
 
 **An adapter** — a file or a constant in `src/probe/adapters.ts`, added to `BUILT_IN`, and its name to
 `RESERVED_ADAPTER_NAMES` in `src/options.ts`. It makes requests only with the `probe` it is given.
@@ -305,7 +334,8 @@ table of `docs/api.md`.
 `client/src/lib/log-details.ts` needs a case. Then a row in `docs/api.md`.
 
 **A screen** — its name in `Screen` and its address in the router, both in `client/src/lib/routes.ts`;
-a file in `client/src/screens/`; in `client/src/App.svelte` its title, its branch and, when it belongs
+a file in `client/src/screens/`, with a `PageHead` and its parts as `Section`s in a `panel`; in
+`client/src/App.svelte` its title, its branch and, when it belongs
 into the header, its link, with a look at `collapseThreshold`. The address goes into
 `tests/client-routes.test.ts`, and the screen gets a spec in `client/e2e/`.
 
@@ -331,3 +361,16 @@ into the header, its link, with a look at `collapseThreshold`. The address goes 
   reports, a deploy script that stops on a freeze, the kit
 - [docs/api.md](./docs/api.md) — every route, the errors, the rights, the log actions
 - [docs/security.md](./docs/security.md) — the rules that must not regress, and the known limits
+
+The diagrams in `docs/diagrams/`, each as a Mermaid file and as a picture made from it:
+
+| Picture                                                    | Source                                       | What it shows                                                               |
+| ---------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------- |
+| [overview](./docs/diagrams/overview.png)                   | [mmd](./docs/diagrams/overview.mmd)          | Who calls rollcall, what runs inside, and what goes out. Start here         |
+| [request](./docs/diagrams/request.png)                     | [mmd](./docs/diagrams/request.mmd)           | One request, through every gate, with what it is refused with at each       |
+| [events](./docs/diagrams/events.png)                       | [mmd](./docs/diagrams/events.mmd)            | The event bus: who publishes what, who listens, and what people are told    |
+| [check-to-alert](./docs/diagrams/check-to-alert.png)       | [mmd](./docs/diagrams/check-to-alert.mmd)    | From a failed check to a message, step by step, and to the end of the alert |
+| [deploy-and-freeze](./docs/diagrams/deploy-and-freeze.png) | [mmd](./docs/diagrams/deploy-and-freeze.mmd) | What a deploy script is answered, and what a freeze makes of it             |
+| [dependencies](./docs/diagrams/dependencies.png)           | [mmd](./docs/diagrams/dependencies.mmd)      | How far an outage reaches, and how far a freeze                             |
+| [lifecycles](./docs/diagrams/lifecycles.png)               | [mmd](./docs/diagrams/lifecycles.mmd)        | The states of an endpoint, an alert and a freeze                            |
+| [schema](./docs/diagrams/schema.png)                       | [mmd](./docs/diagrams/schema.mmd)            | The tables of the database and what refers to what                          |

@@ -1,0 +1,191 @@
+---
+title: "rollcall database, schema version 1.10.0. Solid line: deleted with its parent. Dashed line: a reference only, which may lead nowhere. There are no foreign keys."
+config:
+  layout: elk
+---
+%% The source is src/db/migrations.ts. This is what it amounts to when all versions have run.
+%% The database has no foreign keys: every line here is kept by the code, not by SQLite.
+%% Render it again after a change, see "A migration" in AGENTS.md.
+erDiagram
+	direction LR
+
+	person |o..o{ log : "actor"
+	agent |o..o{ log : "actor"
+	log }o..o| endpoint : "endpoint_id"
+	incident }o..o| endpoint : "root_id"
+	metadata }o--|| endpoint : "endpoint_id"
+	dependency }o--|| endpoint : "from_id"
+	dependency }o..o| endpoint : "to_ref"
+
+	endpoint ||--o| check_config : "endpoint_id"
+	endpoint ||--o| check_state : "endpoint_id"
+	endpoint ||--o{ sample : "endpoint_id"
+	endpoint ||--o{ health_change : "endpoint_id"
+	endpoint ||--o{ freeze_endpoint : "endpoint_id"
+	endpoint |o..o{ script_event : "endpoint_id"
+	freeze_endpoint }o--|| freeze : "freeze_id"
+	script_event }o..o| freeze : "freeze_id"
+
+	endpoint {
+		text id PK
+		text name "null"
+		text url "null, as it was written"
+		text url_key "null, indexed, to compare URLs"
+		text kind "null"
+		text lifecycle "null is not triaged"
+		text folder "null"
+		text hosting "null"
+		text notes "null, markdown"
+		text tags "JSON array"
+		text app_owners "JSON array"
+		text deploy_owners "JSON array"
+		text links "JSON array of label and url"
+		text created_at
+		text created_by
+		text updated_at
+		text updated_by
+	}
+
+	check_config {
+		text endpoint_id PK
+		text adapter
+		text settings "JSON object, for the adapter"
+		integer interval_sec "null follows the default"
+		integer timeout_sec "null follows the default"
+		integer down_after "null follows the default"
+		text updated_at
+		text updated_by
+	}
+
+	check_state {
+		text endpoint_id PK
+		text state "unknown, up or down"
+		text since
+		integer fails "in a row"
+		text last_at "null"
+		integer last_ok "null, 0 or 1"
+		integer last_status "null, HTTP status"
+		integer last_ms "null"
+		text last_message "null"
+		text flags "JSON array"
+		text next_at "when the next run is due"
+	}
+
+	sample {
+		text endpoint_id "indexed with at"
+		text at
+		integer ok "0 or 1"
+		integer status "null, HTTP status"
+		integer ms
+		text message "null"
+	}
+
+	health_change {
+		text id PK
+		text endpoint_id "indexed with at"
+		text at
+		text from_state "none, unknown, up or down"
+		text to_state "none, unknown, up or down"
+		text message "null"
+	}
+
+	metadata {
+		text endpoint_id PK
+		text level PK "people or agents"
+		text key PK
+		text value
+		text updated_at
+		text updated_by_kind "user, agent or system"
+		text updated_by
+	}
+
+	dependency {
+		text from_id PK
+		text to_ref PK "an endpoint id or a URL"
+		integer required "0 or 1"
+		text source "user or agent"
+		text created_at
+		text created_by
+	}
+
+	freeze {
+		text id PK
+		text starts_at
+		text ends_at
+		text for_whom "null"
+		text reason "null"
+		text created_at
+		text created_by_kind "user, agent or system"
+		text created_by
+		text ended_at "null unless ended by hand"
+		text ended_by "null"
+		integer start_notified "0 or 1"
+	}
+
+	freeze_endpoint {
+		text freeze_id PK
+		text endpoint_id PK
+	}
+
+	script_event {
+		text id PK
+		text endpoint_id "indexed with at"
+		text type "deploy, boot or shutdown"
+		text at
+		text actor_kind "user, agent or system"
+		text actor
+		text version "null"
+		text commit_hash "null"
+		text note "null"
+		text outcome "accepted, refused, override or violation"
+		text freeze_id "null, the one that lasts longest"
+		text override_reason "null"
+	}
+
+	incident {
+		text id PK
+		text root_id "one open incident per endpoint"
+		text opened_at
+		text closed_at "null while open"
+		text affected "JSON array of endpoint ids"
+		integer frozen "0 or 1"
+		integer open_notified "0 or 1"
+		integer close_notified "0 or 1"
+	}
+
+	log {
+		text id PK
+		text at "indexed"
+		text actor_kind "user, agent or system"
+		text actor "person.id, agent.name or a part of rollcall"
+		text source "ui, api or system"
+		text action "indexed with at"
+		text endpoint_id "null, indexed with at"
+		text summary
+		text data "null, JSON"
+	}
+
+	person {
+		text id PK "also in created_by, updated_by and the like"
+		text name
+		text email
+	}
+
+	agent {
+		text id PK
+		text name UK "also in created_by, updated_by and the like"
+		text access "read or write"
+		text token_hash UK
+		text token_hint
+		text created_at
+		text created_by
+		text revoked_at "null while the token works"
+		text revoked_by "null"
+		text last_seen_at "null"
+	}
+
+	__migrate__["#95;#95;migrate#95;#95;"] {
+		integer id PK
+		text version "null, the newest row is the active version"
+		text created_at
+	}

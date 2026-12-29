@@ -1,0 +1,40 @@
+---
+title: "What has a state, and what moves it on. The numbers, and that only what is live alerts, are the defaults."
+config:
+  layout: elk
+  themeVariables:
+    edgeLabelBackground: "#ffffff"
+---
+%% The sources are src/health.ts, src/alerts/engine.ts and src/freeze-state.ts.
+%% Render it again after a change, see "A diagram" in AGENTS.md.
+stateDiagram-v2
+	direction LR
+
+	state "The own state of an endpoint that has a check" as health {
+		direction LR
+		[*] --> unknown: a check is set
+		unknown --> up: a pass
+		unknown --> down: 3 failures in a row
+		up --> down: 3 failures in a row
+		down --> up: a pass
+		up --> unknown: the check is changed
+		down --> unknown: the check is changed
+	}
+
+	state "An alert, for one root cause" as alert {
+		direction LR
+		[*] --> settling: an endpoint is down,<br/>and is the root cause
+		settling --> [*]: it is over before that
+		settling --> open: 60 s later, if it is live<br/>or needed by what is live
+		open --> closed: it is not down any more
+		closed --> [*]
+	}
+
+	state "A freeze" as freeze {
+		direction LR
+		[*] --> upcoming: its start is ahead
+		[*] --> running: it starts at once
+		upcoming --> running: its start has come
+		upcoming --> past: a person cancels it
+		running --> past: its end has come,<br/>or a person ends it
+	}
