@@ -68,7 +68,8 @@ is asked to: `node --env-file=.env …/dist/main.js`.
 | `backup`               |                                                      | `{ everyHours: 24, keep: 7 }` | [Copies of the database](./deploy.md#backups) in `dataDir`, or `false` for none                                                        |
 | `ui.refreshSec`        |                                                      | `15`                          | How often an open page asks for news                                                                                                   |
 | `ui.theme`             | `ROLLCALL_THEME`                                     | `zinc`                        | [The colours of the web UI](#themes-light-and-dark), by name                                                                           |
-| `ui.themeCss`          |                                                      | none                          | CSS of your own after the theme                                                                                                        |
+| `ui.themes`            |                                                      | none                          | More themes, by name, [for each person to choose from](#themes-light-and-dark)                                                         |
+| `ui.themeCss`          |                                                      | none                          | CSS of your own after `ui.theme`                                                                                                       |
 | `clientDir`            |                                                      | the client in the package     | The directory of another build of the web UI                                                                                           |
 | `logger`               |                                                      | the console                   | An object with `debug`, `log`, `warn` and `error`                                                                                      |
 
@@ -371,6 +372,26 @@ export default {
 ```
 
 The names of the variables are in the stylesheet that an instance serves, at `/theme.css`.
+
+**A choice for each person** is there when `ui.themes` names more themes. Only the config module has this
+option, and it is empty by default:
+
+```js
+export default {
+	ui: {
+		theme: "slate-teal-ocean",
+		themes: ["monokai-pink", "stone", "zinc"],
+	},
+};
+```
+
+The screen **Settings**, in the menu of the account, then offers the instance's own theme and these, in
+this order. The browser remembers the choice in a cookie, so it is for this browser and this instance only.
+The sign-in page stays in the instance's theme. Somebody whose theme is taken off the list is back in it too.
+
+`ui.themeCss` goes only with the instance's own theme, and the themes to choose come as they are:
+your colours are made for the one, and over another they could be impossible to read. So do not put
+anything into it that the page needs whatever its colours are.
 
 **Light and dark** are for each person to choose, and not an option of the instance. Every theme has
 both. The screen **Settings**, in the menu of the account, has light, dark and what the system says,

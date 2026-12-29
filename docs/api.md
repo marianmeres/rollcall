@@ -150,7 +150,8 @@ GET /health
 #### `GET /theme.css`
 
 Needs nothing. The colours of the web UI, light and dark, as a stylesheet:
-[themes](./configuration.md#themes-light-and-dark).
+[themes](./configuration.md#themes-light-and-dark). It is the instance's theme, or the one that the
+browser has in the cookie `options.themeCookie` of [`GET /api/boot`](#get-apiboot).
 
 ```http
 GET /theme.css
@@ -169,6 +170,8 @@ Needs nothing. Who you are, and what this instance has: its kinds, its lifecycle
   somebody who is not in the list of people any more.
 - Somebody who is not known gets the first four fields only. Who has signed in and may not use rollcall gets
   `refused` as well, with their `name` and `email`.
+- `options.themes` are [the themes](./configuration.md#themes-light-and-dark) that a person can choose from,
+  the instance's own first. `options.themeCookie` is the name of the cookie that keeps the choice.
 
 ```http
 GET /api/boot
@@ -214,6 +217,8 @@ GET /api/boot
 		],
 		"notesTemplate": ["Deploy", "Rollback"],
 		"refreshSec": 15,
+		"themes": ["zinc", "stone"],
+		"themeCookie": "rollcall_theme_9f86d081",
 		"version": "0.1.0"
 	}
 }

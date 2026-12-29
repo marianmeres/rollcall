@@ -13,7 +13,8 @@
 		<!--
 			The instance's colours, from the server. It sets the same tokens on :root as the bundled
 			stylesheet, and the later one wins. The build puts its own at the end of the head, so
-			this one has to stay in the body, and first in it.
+			this one has to stay in the body, and first in it. Another theme takes its place, which
+			`theme.svelte.ts` finds by this address.
 		-->
 		<link vite-ignore rel="stylesheet" href="./theme.css" />
 		<div id="app"></div>

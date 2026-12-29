@@ -89,7 +89,8 @@ src/client-assets.ts
                  the built client's page and files, with the content security policy: the only
                  routes outside the manifest, because anyone may have them. Tests use the
                  client in `tests/fixtures/client/`, never a build
-src/theme.ts     `/theme.css`: the bundled theme that `ui.theme` names, then `ui.themeCss`
+src/theme.ts     `/theme.css`: the bundled theme that `ui.theme` names, then `ui.themeCss`; or the one of
+                 `ui.themes` that the person chose, which a cookie tells, and without `ui.themeCss`
 src/auth/        how people sign in: sign-in.ts makes rollcall's own idgate, which is served at `/id`
                  beside the app, or the kit that asks the one of a site; guard.ts has what runs
                  before a route: who calls, from which site, and whether they may
@@ -141,7 +142,7 @@ client/src/lib/  what the screens share: the API, the session, the address, the 
                  needs no browser is in plain modules (`routes.ts`, `poll.ts`, `format.ts`, `filter.ts`,
                  `markdown.ts`, `entries.ts`, `endpoint-fields.ts`, `metadata-rows.ts`,
                  `check-fields.ts`, `freeze-fields.ts`, `log-details.ts`, `search-options.ts`,
-                 `graph.ts`, `dependency-tree.ts`, `layout.ts`), which the suites in `tests/` run.
+                 `graph.ts`, `dependency-tree.ts`, `layout.ts`, `themes.ts`), which the suites in `tests/` run.
                  `graph.ts` is the server's `src/graph.ts`, so both say the same of what a freeze
                  protects. `dependency-tree.ts` makes the rows of the tree from it, and `layout.ts`
                  the places of the boxes and lines in the drawing. `log-details.ts`
@@ -162,7 +163,8 @@ client/src/components/, client/src/screens/
                  needs room there: `collapseThreshold` in `App.svelte`
                  What a person sets for themselves is a `Section` in `Settings.svelte`, which the
                  menu of the account leads to. It is kept in the browser: the server has no
-                 settings of a person
+                 settings of a person. The theme is in a cookie, because the server makes the
+                 stylesheet, and all else goes into `localStorage`
 client/e2e/      the browser tests (`*.spec.ts`): the built client on the real server. `server.ts`
                  is that instance, `seed.ts` what it holds, `helpers.ts` what every spec uses,
                  and `instance.ts` what they and `client/playwright.config.ts` agree on

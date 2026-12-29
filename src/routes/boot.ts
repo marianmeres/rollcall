@@ -10,6 +10,7 @@ import type { AppContext } from "../context.ts";
 import { LOG_ACTIONS } from "../log-actions.ts";
 import { isOpen } from "../options.ts";
 import { listPeople } from "../people.ts";
+import { themeCookieName } from "../theme.ts";
 import { VERSION } from "../version.ts";
 import { register } from "./registry.ts";
 
@@ -59,6 +60,8 @@ export function registerBootRoute(app: Demino, ctx: AppContext): void {
 					logActions: LOG_ACTIONS,
 					notesTemplate: options.notesTemplate,
 					refreshSec: options.ui.refreshSec,
+					themes: options.ui.themes,
+					themeCookie: themeCookieName(options),
 					version: VERSION,
 				},
 			};

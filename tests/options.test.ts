@@ -89,7 +89,12 @@ describe("resolveOptions defaults", () => {
 		assert.deepEqual(o.freeze, { graceSec: 900 });
 		assert.deepEqual(o.retention, { sampleDays: 30 });
 		assert.deepEqual(o.backup, { everyHours: 24, keep: 7 });
-		assert.deepEqual(o.ui, { refreshSec: 15, theme: "zinc", themeCss: null });
+		assert.deepEqual(o.ui, {
+			refreshSec: 15,
+			theme: "zinc",
+			themes: ["zinc"],
+			themeCss: null,
+		});
 		assert.equal(o.timers, realTimers);
 		assert.equal(o.now, Date.now);
 		assert.equal(typeof o.fetch, "function");
@@ -145,7 +150,12 @@ describe("resolveOptions defaults", () => {
 			token: "tk",
 		});
 		assert.equal(o.backup, false);
-		assert.deepEqual(o.ui, { refreshSec: 15, theme: "zinc", themeCss: ":root{}" });
+		assert.deepEqual(o.ui, {
+			refreshSec: 15,
+			theme: "zinc",
+			themes: ["zinc"],
+			themeCss: ":root{}",
+		});
 		assert.equal(o.clientDir, "/srv/client");
 		assert.equal(o.now, now);
 		assert.equal(o.timers, timers);
@@ -173,6 +183,16 @@ describe("resolveOptions defaults", () => {
 		assert.equal(o.mountPath, "");
 		assert.equal(o.dataDir, null);
 		assert.equal(o.ui.theme, "zinc");
+	});
+
+	test("the themes to choose from begin with the instance's own, and have each once", () => {
+		const themesOf = (ui: RollcallOptions["ui"]) => resolve({ ui }).ui.themes;
+		assert.deepEqual(themesOf({ theme: "stone" }), ["stone"]);
+		assert.deepEqual(themesOf({ theme: "stone", themes: [] }), ["stone"]);
+		assert.deepEqual(
+			themesOf({ theme: "stone", themes: ["slate", "stone", "olive", "slate"] }),
+			["stone", "slate", "olive"],
+		);
 	});
 
 	test("groups are kept in lower case, as idgate gives them", () => {
@@ -418,7 +438,13 @@ describe("resolveOptions refusals", () => {
 
 	for (const theme of ["Zinc", "../zinc", "zinc.css", "zinc theme"]) {
 		test(`a theme of "${theme}"`, () => refuses({ ui: { theme } }, "ui.theme"));
+		test(`a theme of "${theme}" to choose`, () =>
+			refuses({ ui: { themes: ["slate", theme] } }, "ui.themes[1]"));
 	}
+
+	test("one theme to choose, and not a list", () => {
+		refuses({ ui: { themes: "slate" } }, "ui.themes");
+	});
 
 	// values a config module can get wrong, beyond the list above
 	test("an auth mode other than users or none", () => {

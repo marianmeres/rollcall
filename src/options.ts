@@ -115,7 +115,15 @@ export interface RollcallOptions {
 	freeze?: { graceSec?: number };
 	retention?: { sampleDays?: number };
 	backup?: false | { everyHours?: number; keep?: number };
-	ui?: { refreshSec?: number; theme?: string; themeCss?: string };
+	ui?: {
+		refreshSec?: number;
+		/** The name of a bundled theme. */
+		theme?: string;
+		/** The other bundled themes that a person may choose for their browser. */
+		themes?: string[];
+		/** CSS after `theme`. The ones in `themes` go without it. */
+		themeCss?: string;
+	};
 	logger?: Logger;
 	/** The built client. Default: `dist/client` next to the package. */
 	clientDir?: string;
@@ -172,7 +180,13 @@ export interface ResolvedOptions {
 	freeze: { graceSec: number };
 	retention: { sampleDays: number };
 	backup: false | { everyHours: number; keep: number };
-	ui: { refreshSec: number; theme: string; themeCss: string | null };
+	ui: {
+		refreshSec: number;
+		theme: string;
+		/** All that a person can choose from, each once. The first is always `theme`. */
+		themes: string[];
+		themeCss: string | null;
+	};
 	logger: Logger;
 	clientDir: string;
 	now: () => number;
@@ -280,13 +294,10 @@ export function resolveOptions(options: RollcallOptions = {}): ResolvedOptions {
 	const retention = section(options.retention, "retention");
 	const ui = section(options.ui, "ui");
 
-	const theme = optString(ui.theme, "ui.theme") ?? "zinc";
-	if (!THEME.test(theme)) {
-		throw new ConfigError(
-			`must be lower-case letters, digits and dashes (got "${theme}")`,
-			"ui.theme",
-		);
-	}
+	const theme = themeName(optString(ui.theme, "ui.theme") ?? "zinc", "ui.theme");
+	const otherThemes = stringList(ui.themes, [], "ui.themes").map((name, i) =>
+		themeName(name, `ui.themes[${i}]`),
+	);
 
 	const publicUrl = resolveHttpUrl(options.publicUrl, "publicUrl");
 	const trustProxy = resolveTrustProxy(options.trustProxy);
@@ -367,6 +378,7 @@ export function resolveOptions(options: RollcallOptions = {}): ResolvedOptions {
 		ui: {
 			refreshSec: positive(ui.refreshSec, 15, "ui.refreshSec"),
 			theme,
+			themes: [...new Set([theme, ...otherThemes])],
 			themeCss: optString(ui.themeCss, "ui.themeCss"),
 		},
 		logger,
@@ -697,6 +709,16 @@ function stringList(value: unknown, fallback: readonly string[], name: string): 
 		throw new ConfigError("must be a list of text", name);
 	}
 	return [...value];
+}
+
+function themeName(name: string, option: string): string {
+	if (!THEME.test(name)) {
+		throw new ConfigError(
+			`must be lower-case letters, digits and dashes (got "${name}")`,
+			option,
+		);
+	}
+	return name;
 }
 
 /** A name that idgate never gives would keep everyone out, so it is refused. */

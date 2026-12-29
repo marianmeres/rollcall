@@ -44,7 +44,7 @@ import { registerSearchRoute } from "./routes/search.ts";
 import { registerSnapshotRoutes } from "./routes/snapshot.ts";
 import { registerTransferRoutes } from "./routes/transfer.ts";
 import { createSearch } from "./search.ts";
-import { buildTheme, registerThemeRoute } from "./theme.ts";
+import { buildThemes, registerThemeRoute } from "./theme.ts";
 import { createUpkeep } from "./upkeep.ts";
 
 export interface Rollcall {
@@ -81,7 +81,7 @@ export async function buildRollcall(input?: RollcallOptions): Promise<{
 	const options = resolveOptions(input);
 	const { logger, now, trustProxy } = options;
 	// before the database is open, so that a theme that is refused leaves nothing to close
-	const themeCss = await buildTheme(options.ui);
+	const themes = await buildThemes(options.ui);
 	const { db, close: closeDatabase } = await openDatabase(options);
 	let signIn: SignIn;
 	try {
@@ -147,7 +147,7 @@ export async function buildRollcall(input?: RollcallOptions): Promise<{
 	registerSnapshotRoutes(api, ctx);
 	registerSearchRoute(api, ctx);
 	registerTransferRoutes(api, ctx);
-	registerThemeRoute(api, ctx, themeCss);
+	registerThemeRoute(api, ctx, themes);
 	registerClientRoutes(api, ctx);
 
 	// idgate answers its paths alone: nothing that is before or after a route of rollcall is

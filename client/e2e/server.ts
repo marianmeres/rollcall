@@ -93,7 +93,10 @@ const { rollcall, ctx } = await buildRollcall({
 	lookup: async (host) => {
 		throw Object.assign(new Error(`${host} is not looked up`), { code: "ENOTFOUND" });
 	},
-	ui: { themeCss: `:root { --stuic-color-background: ${BACKGROUND}; }` },
+	ui: {
+		themes: ["monokai-pink", "slate-teal-ocean", "stone-orange-earth"],
+		themeCss: `:root { --stuic-color-background: ${BACKGROUND}; }`,
+	},
 });
 
 await new Promise<void>((resolve, reject) => {

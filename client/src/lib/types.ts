@@ -145,6 +145,10 @@ export interface Boot {
 		logActions: LogAction[];
 		notesTemplate: string[];
 		refreshSec: number;
+		/** The themes to choose from. The first is the instance's own. */
+		themes: string[];
+		/** The name of the cookie that keeps the choice. */
+		themeCookie: string;
 		version: string;
 	};
 }

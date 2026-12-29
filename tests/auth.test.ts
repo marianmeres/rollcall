@@ -12,6 +12,7 @@ import { type LogEntry, queryLog } from "../src/db/log.ts";
 import { LOG_ACTIONS } from "../src/log-actions.ts";
 import type { RollcallOptions } from "../src/options.ts";
 import { type Needs, register } from "../src/routes/registry.ts";
+import { themeCookieName } from "../src/theme.ts";
 import { VERSION } from "../src/version.ts";
 import {
 	addAgent,
@@ -357,6 +358,8 @@ describe("GET /api/boot", () => {
 				logActions: LOG_ACTIONS,
 				notesTemplate,
 				refreshSec: 15,
+				themes: ["zinc"],
+				themeCookie: themeCookieName(t.rollcall.options),
 				version: VERSION,
 			},
 		});
