@@ -56,15 +56,68 @@
 	--color-ring: var(--stuic-color-ring);
 }
 
+/* A little of the text's colour over whatever is below it. It makes the page, the head of a
+   table and the row under the pointer, and is darker than its ground in a light theme and
+   lighter in a dark one. The look has no colour that is not made of the theme's like this. */
+:root {
+	--rollcall-wash: color-mix(in srgb, var(--stuic-color-foreground) 4%, transparent);
+}
+
+/* The page is the theme's background under a wash, so that what is on it in the background's
+   own colour (`panel`) stands out without a colour of its own. */
 body {
 	background-color: var(--stuic-color-background);
+	background-image: linear-gradient(var(--rollcall-wash), var(--rollcall-wash));
 	color: var(--stuic-color-foreground);
+}
+
+/* What holds a part of a page: a table, a form, one or more of `Section`. */
+@utility panel {
+	border: var(--stuic-border-width) solid var(--stuic-color-border);
+	border-radius: var(--stuic-radius-container);
+	background-color: var(--stuic-color-background);
+	box-shadow: var(--stuic-shadow);
 }
 
 /* The header stays at the top and covers what is there. So what is scrolled to, such as the
    field that Shift+Tab leads to, stops below it. */
 :root {
 	scroll-padding-top: 5rem;
+}
+
+/* The library's values that the look changes. They are set on `:root` outside any layer, so
+   these have to come after them and be outside of layers too. */
+:root {
+	/* what holds something is rounder than what is in it */
+	--stuic-radius-container: 0.75rem;
+
+	/* a title is smaller than the library's, and drawn together */
+	--stuic-h-letter-spacing: -0.017em;
+	--stuic-h1-font-size: clamp(1.625rem, 1.4rem + 0.9vw, 2.125rem);
+
+	/* The header lets the page show through, and its content is as wide as the page's. The
+	   link of the screen that is open has the theme's main colour. */
+	--stuic-header-bg: color-mix(in srgb, var(--stuic-color-background) 80%, transparent);
+	--stuic-header-content-max-width: 80rem;
+	--stuic-header-nav-item-bg-active: var(--stuic-color-surface-primary);
+	--stuic-header-nav-item-text-active: var(--stuic-color-surface-primary-foreground);
+
+	/* a table is a panel */
+	--stuic-data-table-radius: var(--stuic-radius-container);
+	--stuic-data-table-header-bg: var(--rollcall-wash);
+	--stuic-data-table-row-bg-hover: var(--rollcall-wash);
+}
+
+/* as far from the edge as the page below it: `mainClass` in App.svelte */
+@media (width >= 48rem) {
+	:root {
+		--stuic-header-padding-x: 1.5rem;
+	}
+}
+
+.stuic-data-table-wrapper {
+	background-color: var(--stuic-color-background);
+	box-shadow: var(--stuic-shadow);
 }
 
 /* No text below 14 px. The library's own values here are 12 px. They are set on `:root`

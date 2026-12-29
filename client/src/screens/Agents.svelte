@@ -9,10 +9,10 @@
 		DismissibleMessage,
 		EmptyState,
 		FieldInput,
-		H,
 		Spinner,
 	} from "@marianmeres/stuic";
 	import { tick } from "svelte";
+	import PageHead from "../components/PageHead.svelte";
 	import Section from "../components/Section.svelte";
 	import Time from "../components/Time.svelte";
 	import TokenDialog from "../components/TokenDialog.svelte";
@@ -124,7 +124,7 @@
 	{/if}
 {/snippet}
 
-<H level={1} bind:el={heading} tabindex={-1} class="mb-4 w-fit">Agents</H>
+<PageHead title="Agents" bind:el={heading} />
 
 <!-- When nothing at all is answered, the frame says so. -->
 {#if agents.error && !catalog.error}
@@ -175,39 +175,41 @@
 		{/snippet}
 	</DataTable>
 	{#if isPerson}
-		<Section title="New agent">
-			<form onsubmit={create} aria-label="New agent" class="max-w-xl">
-				<FieldInput
-					bind:value={name}
-					class="mb-0"
-					label="Name"
-					labelLeftBreakpoint={0}
-					placeholder="deploy-bot"
-					autocomplete="off"
-					autocapitalize="none"
-					spellcheck={false}
-				/>
-				{#if refusal}
-					<p role="alert" class="mt-1 px-2 text-destructive wrap-anywhere">
-						{refusal.message}
+		<div class="panel">
+			<Section title="New agent">
+				<form onsubmit={create} aria-label="New agent" class="max-w-xl">
+					<FieldInput
+						bind:value={name}
+						class="mb-0"
+						label="Name"
+						labelLeftBreakpoint={0}
+						placeholder="deploy-bot"
+						autocomplete="off"
+						autocapitalize="none"
+						spellcheck={false}
+					/>
+					{#if refusal}
+						<p role="alert" class="mt-1 px-2 text-destructive wrap-anywhere">
+							{refusal.message}
+						</p>
+					{/if}
+					<ButtonGroupRadio
+						bind:value={access}
+						class="mt-4 w-fit"
+						aria-label="Access"
+						options={Object.keys(ACCESS)}
+					/>
+					<p class="mt-1 px-2 text-sm text-muted-foreground" aria-live="polite">
+						{ACCESS[access]}
 					</p>
-				{/if}
-				<ButtonGroupRadio
-					bind:value={access}
-					class="mt-4 w-fit"
-					aria-label="Access"
-					options={Object.keys(ACCESS)}
-				/>
-				<p class="mt-1 px-2 text-sm text-muted-foreground" aria-live="polite">
-					{ACCESS[access]}
-				</p>
-				<div class="mt-4 flex justify-end">
-					<Button type="submit" intent="primary" aria-disabled={isBusy}>
-						{isBusy ? "Creating…" : "Create agent"}
-					</Button>
-				</div>
-			</form>
-		</Section>
+					<div class="mt-4 flex justify-end">
+						<Button type="submit" intent="primary" aria-disabled={isBusy}>
+							{isBusy ? "Creating…" : "Create agent"}
+						</Button>
+					</div>
+				</form>
+			</Section>
+		</div>
 	{/if}
 	<TokenDialog bind:this={dialog} />
 {:else if !agents.error}

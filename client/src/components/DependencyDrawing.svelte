@@ -88,7 +88,8 @@
 	</g>
 {/snippet}
 
-<div bind:this={frame} class="max-h-[80vh] overflow-auto">
+<!-- On a ground with dots, as something that is moved about is. They move with the boxes. -->
+<div bind:this={frame} class="canvas max-h-[80vh] overflow-auto rounded-lg p-2">
 	<svg
 		width={drawing.width}
 		height={drawing.height}
@@ -140,3 +141,16 @@
 	An arrow leads to what an endpoint depends on. It is solid when that is required, and
 	dashed when it is optional. A second outline is a freeze.
 </p>
+
+<style>
+	.canvas {
+		background-color: var(--rollcall-wash);
+		background-image: radial-gradient(
+			circle,
+			color-mix(in srgb, var(--stuic-color-foreground) 18%, transparent) 1px,
+			transparent 1.25px
+		);
+		background-size: 1.5rem 1.5rem;
+		background-attachment: local;
+	}
+</style>

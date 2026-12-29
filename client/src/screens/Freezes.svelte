@@ -1,15 +1,10 @@
 <!-- What is frozen now, what will be and what was, and the form for a new freeze. -->
 <script lang="ts">
-	import {
-		Button,
-		CodeBlock,
-		DismissibleMessage,
-		H,
-		Spinner,
-	} from "@marianmeres/stuic";
+	import { Button, CodeBlock, DismissibleMessage, Spinner } from "@marianmeres/stuic";
 	import { type Snippet, tick } from "svelte";
 	import FreezeDialog from "../components/FreezeDialog.svelte";
 	import FreezeForm from "../components/FreezeForm.svelte";
+	import PageHead from "../components/PageHead.svelte";
 	import Section from "../components/Section.svelte";
 	import Time from "../components/Time.svelte";
 	import { catalog } from "../lib/catalog.svelte.ts";
@@ -127,8 +122,14 @@
 {#snippet open(list: CoveringFreeze[], isUpcoming: boolean)}
 	<ul class="flex flex-col gap-3">
 		{#each list as freeze (freeze.id)}
+			<!-- One that runs has the colour of the badge that it gives to its endpoints. -->
 			<li
-				class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 rounded-md border border-border p-3"
+				class={[
+					"flex flex-wrap items-start justify-between gap-x-6 gap-y-3 rounded-lg border p-3",
+					isUpcoming
+						? "border-border"
+						: "border-surface-info-border bg-surface-info",
+				]}
 			>
 				{#snippet protects()}
 					{#if freeze.protects.length > 0}
@@ -175,7 +176,7 @@
 	</ul>
 {/snippet}
 
-<H level={1} bind:el={heading} tabindex={-1} class="mb-4 w-fit">Freezes</H>
+<PageHead title="Freezes" bind:el={heading} />
 
 <!-- When nothing at all is answered, the frame says so. -->
 {#if freezes.error && !catalog.error}
@@ -187,44 +188,62 @@
 	/>
 {/if}
 {#if freezes.current}
-	<Section title="Frozen now">{@render open(freezes.current.running, false)}</Section>
-	<Section title="Upcoming">{@render open(freezes.current.upcoming, true)}</Section>
-	<Section title="New freeze">
-		<form onsubmit={create} aria-label="New freeze">
-			{#key created}
-				<FreezeForm bind:this={form} task={NEW} />
-			{/key}
-			<div class="mt-4 flex justify-end">
-				<Button type="submit" intent="primary" aria-disabled={isBusy}>
-					{isBusy ? "Creating…" : "Create freeze"}
-				</Button>
-			</div>
-		</form>
-	</Section>
-	<Section title="What a deploy script gets">
-		<p class="mb-3">
-			rollcall cannot stop a deploy, so a script asks before it starts. While the
-			endpoint is frozen, the answer is <strong>423 Locked</strong>, with until
-			when, through what, for whom and why, and this command fails:
-		</p>
-		<CodeBlock lang="sh" code={command} wrap />
-		{#if example?.frozen}
-			<p class="mt-4 mb-3 wrap-anywhere">
-				Now, for {example.id}, the answer is:
-			</p>
-			<CodeBlock lang="json" code={answer} copy={false} wrap />
-		{/if}
-	</Section>
-	<!-- At the end, because there can be fifty of them. -->
-	<Section title="Past">
-		<ul class="flex flex-col gap-3">
-			{#each freezes.current.past as freeze (freeze.id)}
-				<li>{@render entry(freeze, fromTo)}</li>
-			{:else}
-				<li class="text-muted-foreground">—</li>
-			{/each}
-		</ul>
-	</Section>
+	<div class="flex flex-col gap-4 md:gap-6">
+		<div class="panel divide-y divide-border">
+			<Section title="Frozen now">
+				{@render open(freezes.current.running, false)}
+			</Section>
+			<Section title="Upcoming">
+				{@render open(freezes.current.upcoming, true)}
+			</Section>
+		</div>
+		<div class="panel">
+			<Section title="New freeze">
+				<form onsubmit={create} aria-label="New freeze">
+					{#key created}
+						<FreezeForm bind:this={form} task={NEW} />
+					{/key}
+					<div class="mt-4 flex justify-end">
+						<Button type="submit" intent="primary" aria-disabled={isBusy}>
+							{isBusy ? "Creating…" : "Create freeze"}
+						</Button>
+					</div>
+				</form>
+			</Section>
+		</div>
+		<div class="panel">
+			<Section title="What a deploy script gets">
+				<p class="mb-3">
+					rollcall cannot stop a deploy, so a script asks before it starts.
+					While the endpoint is frozen, the answer is <strong>
+						423 Locked
+					</strong>, with until when, through what, for whom and why, and this
+					command fails:
+				</p>
+				<CodeBlock lang="sh" code={command} wrap />
+				{#if example?.frozen}
+					<p class="mt-4 mb-3 wrap-anywhere">
+						Now, for {example.id}, the answer is:
+					</p>
+					<CodeBlock lang="json" code={answer} copy={false} wrap />
+				{/if}
+			</Section>
+		</div>
+		<!-- At the end, because there can be fifty of them. -->
+		<div class="panel">
+			<Section title="Past">
+				<ul class="flex flex-col divide-y divide-border">
+					{#each freezes.current.past as freeze (freeze.id)}
+						<li class="py-3 first:pt-0 last:pb-0">
+							{@render entry(freeze, fromTo)}
+						</li>
+					{:else}
+						<li class="text-muted-foreground">—</li>
+					{/each}
+				</ul>
+			</Section>
+		</div>
+	</div>
 	<FreezeDialog bind:this={dialog} />
 {:else if !freezes.error}
 	<Spinner />

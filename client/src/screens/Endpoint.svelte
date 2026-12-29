@@ -142,7 +142,7 @@
 {/snippet}
 
 {#snippet head(item: EndpointAnswer)}
-	<div class="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+	<div class="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-4 pt-2">
 		<div class="flex min-w-0 flex-col gap-2">
 			<div class="flex flex-wrap items-baseline gap-x-3">
 				<H level={1} class="mb-0 wrap-anywhere">{item.name ?? item.id}</H>
@@ -370,21 +370,48 @@
 		/>
 	{/if}
 	{@render head(item)}
-	<Section title="Catalog">{@render catalogFields(item)}</Section>
-	<Section title="Owners">{@render owners(item)}</Section>
-	<Section title="Metadata"><MetadataEditor {item} whose="people" /></Section>
-	<Section title="Agent metadata"><MetadataEditor {item} whose="agents" /></Section>
-	<Section title="Notes"><NotesEditor {item} /></Section>
-	<Section title="Check">
-		<CheckEditor {item}>
-			{#snippet view()}{@render check(item)}{/snippet}
-		</CheckEditor>
-	</Section>
-	<Section title="Depends on"><DependencyEditor {item} /></Section>
-	<Section title="Needed by">{@render neededBy(item)}</Section>
-	<Section title="Breaks without it">{@render breaks(item)}</Section>
-	<Section title="Uptime">{@render uptime(item)}</Section>
-	<Section title="Recent log">{@render recentLog(item)}</Section>
+	<!--
+		Two columns where there is room: what the endpoint is, and beside it what is written,
+		watched and needed. A panel holds what belongs together.
+	-->
+	<div
+		class="grid items-start gap-4 md:gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+	>
+		<div class="panel divide-y divide-border">
+			<Section stacked title="Catalog">{@render catalogFields(item)}</Section>
+			<Section stacked title="Owners">{@render owners(item)}</Section>
+			<Section stacked title="Metadata">
+				<MetadataEditor {item} whose="people" />
+			</Section>
+			<Section stacked title="Agent metadata">
+				<MetadataEditor {item} whose="agents" />
+			</Section>
+		</div>
+		<div class="flex min-w-0 flex-col gap-4 md:gap-6">
+			<div class="panel">
+				<Section stacked title="Notes"><NotesEditor {item} /></Section>
+			</div>
+			<div class="panel divide-y divide-border">
+				<Section stacked title="Check">
+					<CheckEditor {item}>
+						{#snippet view()}{@render check(item)}{/snippet}
+					</CheckEditor>
+				</Section>
+				<Section stacked title="Uptime">{@render uptime(item)}</Section>
+			</div>
+			<div class="panel divide-y divide-border">
+				<Section stacked title="Depends on"><DependencyEditor {item} /></Section>
+				<Section stacked title="Needed by">{@render neededBy(item)}</Section>
+				<Section stacked title="Breaks without it">
+					{@render breaks(item)}
+				</Section>
+			</div>
+		</div>
+		<!-- as wide as both, because its lines are long -->
+		<div class="panel lg:col-span-2">
+			<Section title="Recent log">{@render recentLog(item)}</Section>
+		</div>
+	</div>
 	<EndpointForm bind:this={form} {item} />
 	<FreezeDialog bind:this={freezeDialog} />
 {:else if endpoint.isMissing}

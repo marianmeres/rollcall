@@ -98,20 +98,21 @@
 		</div>
 	</form>
 {:else}
-	<div class="flex items-start justify-between gap-4">
-		{#if view}
-			<div class="min-w-0 flex-1">{@render view()}</div>
-		{/if}
-		<!-- It is higher than a line of text, and is in the middle of the first one. -->
-		<Button
-			bind:el={button}
-			size="sm"
-			variant="outline"
-			class={view ? "-my-2.5" : ""}
-			aria-label={name}
-			onclick={open}
-		>
-			{label}
-		</Button>
-	</div>
+	{#if view}
+		<div class="min-w-0">{@render view()}</div>
+	{/if}
+	<!--
+		With something to show, it is at the end of the title's line, which is the first of the
+		`Section` that it is in. It is higher than that line, and in the middle of it.
+	-->
+	<Button
+		bind:el={button}
+		size="sm"
+		variant="outline"
+		class={view ? "absolute top-1 right-4 md:top-2 md:right-5" : ""}
+		aria-label={name}
+		onclick={open}
+	>
+		{label}
+	</Button>
 {/if}

@@ -8,12 +8,12 @@
 		EmptyState,
 		FieldInput,
 		FieldSelect,
-		H,
 		Spinner,
 	} from "@marianmeres/stuic";
 	import { tick, untrack } from "svelte";
 	import { SvelteSet } from "svelte/reactivity";
 	import LogDetails from "../components/LogDetails.svelte";
+	import PageHead from "../components/PageHead.svelte";
 	import Time from "../components/Time.svelte";
 	import { api, errorText } from "../lib/api.ts";
 	import { catalog } from "../lib/catalog.svelte.ts";
@@ -192,7 +192,7 @@
 	</button>
 {/snippet}
 
-<H level={1} class="mb-4">Log</H>
+<PageHead title="Log" />
 
 <div class="mb-4 grid grid-cols-2 gap-x-3 gap-y-2 lg:grid-cols-4" role="search">
 	{@render field("actor", "Actor", `${uid}-actors`)}
@@ -260,10 +260,7 @@
 			{/if}
 		{/snippet}
 		{#snippet mobileRow({ row })}
-			<div
-				class="flex flex-col gap-1 rounded-md border border-border p-3"
-				data-entry={row.action}
-			>
+			<div class="panel flex flex-col gap-1 p-3" data-entry={row.action}>
 				<p class="text-sm wrap-anywhere">
 					<Time iso={row.at} /> · {@render actor(row)} · {session.actionLabel(
 						row.action,

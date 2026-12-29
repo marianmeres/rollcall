@@ -1,7 +1,8 @@
 <!-- The catalog as one JSON document: read out, and applied after it was said what that does. -->
 <script lang="ts">
-	import { Button, CopyButton, FieldTextarea, H } from "@marianmeres/stuic";
+	import { Button, CopyButton, FieldTextarea } from "@marianmeres/stuic";
 	import { tick } from "svelte";
+	import PageHead from "../components/PageHead.svelte";
 	import Section from "../components/Section.svelte";
 	import { api, errorText } from "../lib/api.ts";
 	import { catalog } from "../lib/catalog.svelte.ts";
@@ -168,7 +169,9 @@
 	</p>
 	<ul class="flex flex-col gap-2" aria-label="Problems">
 		{#each problems as { path, message }, i (i)}
-			<li class="rounded-md border border-border p-3 wrap-anywhere">
+			<li
+				class="rounded-lg border border-surface-destructive-border bg-surface-destructive p-3 wrap-anywhere"
+			>
 				<code class="font-medium">{path || "document"}</code>
 				<p>{message}</p>
 			</li>
@@ -176,103 +179,109 @@
 	</ul>
 {/snippet}
 
-<H level={1} class="mb-4">Import and export</H>
+<PageHead title="Import and export" />
 
-<Section title="Export">
-	<p class="mb-3">
-		Every endpoint with its metadata, its check and its dependencies, and the running
-		and upcoming freezes. The results of checks, the log, the agents and the people
-		are not in it. The log says who exported.
-	</p>
-	<div class="flex flex-wrap items-center gap-2">
-		<Button onclick={download} aria-disabled={isDownloading}>
-			{isDownloading ? "Reading…" : "Download catalog JSON"}
-		</Button>
-		<CopyButton
-			text={async () => readable(await api.get<CatalogDocument>("api/export"))}
-			label="Copy"
-			variant="outline"
-			size="md"
-			onError={noticeError}
-		/>
-	</div>
-	<p class="mt-4">
-		Snapshot for agents:
-		<a href="api/snapshot.md" target="_blank" rel="noopener" class="underline">
-			snapshot.md
-		</a>
-	</p>
-</Section>
-
-{#if isPerson}
-	<Section title="Import">
-		<form onsubmit={preview} aria-label="Import">
-			<p class="mb-3">
-				An import creates what is new and changes what differs. Nothing is ever
-				deleted: what the document lacks stays as it is.
-			</p>
-			<!-- Read only meanwhile, because the answer is about the text that was sent. -->
-			<FieldTextarea
-				bind:value={text}
-				class="mb-0"
-				classInput="min-h-48 font-mono"
-				label="Paste JSON, or choose a file"
-				labelLeftBreakpoint={0}
-				placeholder={'{ "rollcall": { "format": 1 }, "endpoints": [] }'}
-				autocapitalize="none"
-				spellcheck={false}
-				readonly={busy !== null}
-				useAutogrow={{ max: 480 }}
-				useTrim={false}
+<div class="panel divide-y divide-border">
+	<Section title="Export">
+		<p class="mb-3">
+			Every endpoint with its metadata, its check and its dependencies, and the
+			running and upcoming freezes. The results of checks, the log, the agents and
+			the people are not in it. The log says who exported.
+		</p>
+		<div class="flex flex-wrap items-center gap-2">
+			<Button onclick={download} aria-disabled={isDownloading}>
+				{isDownloading ? "Reading…" : "Download catalog JSON"}
+			</Button>
+			<CopyButton
+				text={async () => readable(await api.get<CatalogDocument>("api/export"))}
+				label="Copy"
+				variant="outline"
+				size="md"
+				onError={noticeError}
 			/>
-			<input
-				bind:this={fileInput}
-				type="file"
-				accept=".json,application/json"
-				class="hidden"
-				aria-label="File to import"
-				onchange={readFile}
-			/>
-			<div class="mt-3 flex flex-wrap justify-between gap-2">
-				<Button
-					type="button"
-					variant="outline"
-					aria-disabled={busy !== null}
-					onclick={() => busy === null && fileInput?.click()}
-				>
-					Choose a file
-				</Button>
-				<Button
-					type="submit"
-					disabled={text.trim() === ""}
-					aria-disabled={busy !== null}
-				>
-					{busy === "preview" ? "Checking…" : "Preview"}
-				</Button>
-			</div>
-		</form>
-
-		<div
-			bind:this={result}
-			role="status"
-			tabindex="-1"
-			class="mt-4 flex flex-col gap-2"
-			data-result
-		>
-			{#if shown && "error" in shown}
-				<p class="text-destructive wrap-anywhere">{shown.error}</p>
-			{:else if shown && shown.report.problems.length > 0}
-				{@render problems(shown.report)}
-			{:else if shown}
-				{@render counts(shown.report)}
-			{/if}
 		</div>
-		{#if applicable}
-			<div class="mt-4 flex justify-end">
-				<Button intent="primary" aria-disabled={busy !== null} onclick={apply}>
-					{busy === "apply" ? "Applying…" : "Apply import"}
-				</Button>
-			</div>
-		{/if}
+		<p class="mt-4">
+			Snapshot for agents:
+			<a href="api/snapshot.md" target="_blank" rel="noopener" class="underline">
+				snapshot.md
+			</a>
+		</p>
 	</Section>
-{/if}
+
+	{#if isPerson}
+		<Section title="Import">
+			<form onsubmit={preview} aria-label="Import">
+				<p class="mb-3">
+					An import creates what is new and changes what differs. Nothing is
+					ever deleted: what the document lacks stays as it is.
+				</p>
+				<!-- Read only meanwhile, because the answer is about the text that was sent. -->
+				<FieldTextarea
+					bind:value={text}
+					class="mb-0"
+					classInput="min-h-48 font-mono"
+					label="Paste JSON, or choose a file"
+					labelLeftBreakpoint={0}
+					placeholder={'{ "rollcall": { "format": 1 }, "endpoints": [] }'}
+					autocapitalize="none"
+					spellcheck={false}
+					readonly={busy !== null}
+					useAutogrow={{ max: 480 }}
+					useTrim={false}
+				/>
+				<input
+					bind:this={fileInput}
+					type="file"
+					accept=".json,application/json"
+					class="hidden"
+					aria-label="File to import"
+					onchange={readFile}
+				/>
+				<div class="mt-3 flex flex-wrap justify-between gap-2">
+					<Button
+						type="button"
+						variant="outline"
+						aria-disabled={busy !== null}
+						onclick={() => busy === null && fileInput?.click()}
+					>
+						Choose a file
+					</Button>
+					<Button
+						type="submit"
+						disabled={text.trim() === ""}
+						aria-disabled={busy !== null}
+					>
+						{busy === "preview" ? "Checking…" : "Preview"}
+					</Button>
+				</div>
+			</form>
+
+			<div
+				bind:this={result}
+				role="status"
+				tabindex="-1"
+				class="mt-4 flex flex-col gap-2"
+				data-result
+			>
+				{#if shown && "error" in shown}
+					<p class="text-destructive wrap-anywhere">{shown.error}</p>
+				{:else if shown && shown.report.problems.length > 0}
+					{@render problems(shown.report)}
+				{:else if shown}
+					{@render counts(shown.report)}
+				{/if}
+			</div>
+			{#if applicable}
+				<div class="mt-4 flex justify-end">
+					<Button
+						intent="primary"
+						aria-disabled={busy !== null}
+						onclick={apply}
+					>
+						{busy === "apply" ? "Applying…" : "Apply import"}
+					</Button>
+				</div>
+			{/if}
+		</Section>
+	{/if}
+</div>

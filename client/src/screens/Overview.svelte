@@ -8,7 +8,6 @@
 		EmptyState,
 		FieldInput,
 		FieldSelect,
-		H,
 		Pill,
 		Spinner,
 		Stat,
@@ -16,7 +15,9 @@
 	import FrozenBadge from "../components/FrozenBadge.svelte";
 	import HealthBadge from "../components/HealthBadge.svelte";
 	import LifecycleBadge from "../components/LifecycleBadge.svelte";
+	import Mark from "../components/Mark.svelte";
 	import OwnerList from "../components/OwnerList.svelte";
+	import PageHead from "../components/PageHead.svelte";
 	import TagList from "../components/TagList.svelte";
 	import { catalog } from "../lib/catalog.svelte.ts";
 	import {
@@ -28,6 +29,7 @@
 		sortItems,
 		SORTS,
 	} from "../lib/filter.ts";
+	import { rollOf } from "../lib/roll.ts";
 	import { route } from "../lib/route.svelte.ts";
 	import { session } from "../lib/session.svelte.ts";
 	import type { CatalogItem } from "../lib/types.ts";
@@ -42,6 +44,16 @@
 		{ key: "tags", label: "Tags", width: "14%" },
 		{ key: "version", label: "Version", width: "10%" },
 	];
+
+	/** The colours of a tile's mark while there is something to count. */
+	const MARKED: Record<(typeof ATTENTION)[number]["count"], string> = {
+		down: "bg-surface-destructive text-surface-destructive-foreground",
+		impaired: "bg-surface-warning text-surface-warning-foreground",
+		zombie: "bg-surface-warning text-surface-warning-foreground",
+		notTriaged: "bg-surface-primary text-surface-primary-foreground",
+		noOwner: "bg-surface-primary text-surface-primary-foreground",
+		frozen: "bg-surface-info text-surface-info-foreground",
+	};
 
 	/** Where the endpoint's own page is. */
 	const hrefOf = ({ id }: CatalogItem) => `#/endpoints/${id}`;
@@ -111,7 +123,14 @@
 	{#if value}{value}{:else}<span class="text-muted-foreground">—</span>{/if}
 {/snippet}
 
-<H level={1} class="mb-4">Overview</H>
+<PageHead title="Overview" lead={rollOf(catalog.items)}>
+	{#snippet actions()}
+		<!-- an empty catalog has the button in its middle -->
+		{#if catalog.counts && catalog.counts.total > 0}
+			<Button href="#/add" intent="primary">Add endpoints</Button>
+		{/if}
+	{/snippet}
+</PageHead>
 
 {#if catalog.counts === null}
 	{#if !catalog.error}
@@ -124,15 +143,34 @@
 		{/snippet}
 	</EmptyState>
 {:else}
-	<div class="mb-4 grid grid-cols-3 gap-2 lg:grid-cols-6">
+	<!-- A tile with nothing to count is pale, so the others are found at a glance. -->
+	<div class="mb-6 grid grid-cols-3 gap-2 md:gap-3 lg:grid-cols-6">
 		{#each ATTENTION as tile (tile.count)}
+			{const count = $derived(catalog.counts[tile.count])}
 			<Stat
-				class="gap-x-2 gap-y-0 p-3 sm:flex-row sm:items-baseline aria-pressed:ring-2 aria-pressed:ring-primary"
+				class="gap-2 p-3 aria-pressed:border-primary aria-pressed:bg-surface-primary aria-pressed:ring-2 aria-pressed:ring-primary"
 				aria-pressed={isShown(tile)}
 				onclick={() => setFilter(isShown(tile) ? "" : tile.filter)}
 			>
-				<span class="text-2xl font-semibold tabular-nums">
-					{catalog.counts[tile.count]}
+				<span class="flex items-start justify-between gap-2">
+					<span
+						class={[
+							"text-3xl leading-none font-semibold tabular-nums",
+							count === 0 && "text-muted-foreground",
+						]}
+					>
+						{count}
+					</span>
+					<span
+						class={[
+							"grid size-7 shrink-0 place-items-center rounded-md",
+							count > 0
+								? MARKED[tile.count]
+								: "bg-muted text-muted-foreground",
+						]}
+					>
+						<Mark name={tile.count} />
+					</span>
 				</span>
 				<span class="text-sm text-muted-foreground">{tile.label}</span>
 			</Stat>
@@ -161,7 +199,6 @@
 			aria-label="Sort"
 			options={SORTS.map((name) => ({ value: name, label: `Sort: ${name}` }))}
 		/>
-		<Button href="#/add" intent="primary">Add endpoints</Button>
 	</div>
 
 	<!--
@@ -201,10 +238,7 @@
 		{/snippet}
 		{#snippet mobileRow({ row })}
 			<!-- The link covers the card, and only the tags are above it. -->
-			<div
-				class="relative flex flex-col gap-2 rounded-md border border-border p-3 text-sm"
-				data-card
-			>
+			<div class="panel relative flex flex-col gap-2 p-3 text-sm" data-card>
 				<div class="flex flex-wrap items-center gap-1">
 					{@render health(row)}
 					<LifecycleBadge lifecycle={row.lifecycle} />

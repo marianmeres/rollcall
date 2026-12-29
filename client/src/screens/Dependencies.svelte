@@ -8,7 +8,6 @@
 		ButtonGroupRadio,
 		EmptyState,
 		FieldSelect,
-		H,
 		Pill,
 		Spinner,
 		TabbedMenu,
@@ -17,6 +16,7 @@
 	import DependencyDrawing from "../components/DependencyDrawing.svelte";
 	import FrozenBadge from "../components/FrozenBadge.svelte";
 	import HealthBadge from "../components/HealthBadge.svelte";
+	import PageHead from "../components/PageHead.svelte";
 	import { catalog } from "../lib/catalog.svelte.ts";
 	import {
 		type DependencyRow,
@@ -137,7 +137,7 @@
 	</span>
 {/snippet}
 
-<H level={1} class="mb-4">Dependencies</H>
+<PageHead title="Dependencies" />
 
 {#if catalog.counts === null}
 	{#if !catalog.error}
@@ -165,55 +165,61 @@
 			options={DIRECTIONS}
 		/>
 	</div>
-	<TabbedMenu
-		bind:value={
-			() => view,
-			(value) => route.setQuery({ view: value === "tree" ? "" : `${value}` })
-		}
-		class="border-b border-border"
-		aria-label="View"
-		items={VIEWS}
-	/>
-	<div class="py-4" role="tabpanel" aria-label={view === "tree" ? "Tree" : "Drawing"}>
-		{#if id !== null && !items.has(id)}
-			<EmptyState title={`${id} is not in the catalog`}>
-				{#snippet actions()}
-					<Button onclick={() => startFrom("")}>All endpoints</Button>
-				{/snippet}
-			</EmptyState>
-		{:else}
-			<!--
+	<div class="panel">
+		<TabbedMenu
+			bind:value={
+				() => view,
+				(value) => route.setQuery({ view: value === "tree" ? "" : `${value}` })
+			}
+			class="border-b border-border px-4 pt-3 md:px-5"
+			aria-label="View"
+			items={VIEWS}
+		/>
+		<div
+			class="p-4 md:p-5"
+			role="tabpanel"
+			aria-label={view === "tree" ? "Tree" : "Drawing"}
+		>
+			{#if id !== null && !items.has(id)}
+				<EmptyState title={`${id} is not in the catalog`}>
+					{#snippet actions()}
+						<Button onclick={() => startFrom("")}>All endpoints</Button>
+					{/snippet}
+				</EmptyState>
+			{:else}
+				<!--
 				What is open is decided when a tree appears, so another start gets another one.
 				So does a drawing, which appears with its start in sight.
 				The library cuts a label at the end of its line, and makes it as pale as an icon.
 			-->
-			{#key `${direction} ${id}`}
-				{#if view === "drawing"}
-					<DependencyDrawing {graph} ids={shown} {items} start={id} />
-				{:else}
-					<Tree
-						items={rows}
-						renderItem={row}
-						defaultExpanded
-						onSelect={choose}
-						onclickcapture={noteArrow}
-						tabindex={isInside ? -1 : 0}
-						onfocus={enter}
-						onfocusin={() => (isInside = true)}
-						onfocusout={() => (isInside = false)}
-						class="gap-1"
-						classChildren="gap-1 pt-1"
-						classItem="items-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-						classChevron={`${ARROW} inline-flex size-7! items-center justify-center`}
-						classLabel="text-clip whitespace-normal opacity-100"
-						aria-label="Dependencies"
-					/>
-				{/if}
-			{/key}
-			<p class="mt-4 text-sm text-muted-foreground">
-				A failure passes through a required dependency to what depends on it, and
-				a freeze to what it depends on. An optional one passes neither.
-			</p>
-		{/if}
+				{#key `${direction} ${id}`}
+					{#if view === "drawing"}
+						<DependencyDrawing {graph} ids={shown} {items} start={id} />
+					{:else}
+						<Tree
+							items={rows}
+							renderItem={row}
+							defaultExpanded
+							onSelect={choose}
+							onclickcapture={noteArrow}
+							tabindex={isInside ? -1 : 0}
+							onfocus={enter}
+							onfocusin={() => (isInside = true)}
+							onfocusout={() => (isInside = false)}
+							class="gap-1"
+							classChildren="gap-1 pt-1"
+							classItem="items-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+							classChevron={`${ARROW} inline-flex size-7! items-center justify-center`}
+							classLabel="text-clip whitespace-normal opacity-100"
+							aria-label="Dependencies"
+						/>
+					{/if}
+				{/key}
+				<p class="mt-4 text-sm text-muted-foreground">
+					A failure passes through a required dependency to what depends on it,
+					and a freeze to what it depends on. An optional one passes neither.
+				</p>
+			{/if}
+		</div>
 	</div>
 {/if}

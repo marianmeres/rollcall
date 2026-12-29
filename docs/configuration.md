@@ -372,6 +372,9 @@ export default {
 ```
 
 The names of the variables are in the stylesheet that an instance serves, at `/theme.css`.
+The ground of a page is `--stuic-color-background` with a little of `--stuic-color-foreground`
+over it, and what stands on it has `--stuic-color-background` as it is. `--stuic-color-primary`
+and `--stuic-color-accent` also colour the light behind the top of every page.
 
 **A choice for each person** is there when `ui.themes` names more themes. Only the config module has this
 option, and it is empty by default:

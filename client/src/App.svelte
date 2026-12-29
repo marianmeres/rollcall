@@ -10,6 +10,8 @@
 		type HeaderNavItem,
 		Notifications,
 	} from "@marianmeres/stuic";
+	import Backdrop from "./components/Backdrop.svelte";
+	import Logo from "./components/Logo.svelte";
 	import SearchBox from "./components/SearchBox.svelte";
 	import UserMenu from "./components/UserMenu.svelte";
 	import { catalog } from "./lib/catalog.svelte.ts";
@@ -91,11 +93,23 @@
 </svelte:head>
 
 {#snippet header()}
-	<!-- Below the threshold the links are in a menu. -->
-	<Header {items} collapseThreshold={1240} class="border-border border-b">
+	<!-- Below the threshold the links are in a menu. What scrolls below it is seen, blurred. -->
+	<!--
+		The page shows through, blurred. The blur is on a layer behind the header's content and
+		not on the header: there it would hold in place what the header opens over the whole
+		screen, which is its menu on a phone.
+	-->
+	<Header
+		{items}
+		collapseThreshold={1240}
+		class="relative isolate border-b border-border before:absolute before:inset-0 before:-z-10 before:backdrop-blur-md"
+	>
 		{#snippet logo()}
+			<!-- The mark is in the line of the name, so the two are cut as one text. -->
 			<a href="#/" class="truncate text-lg font-semibold">
-				{session.boot?.instanceName}
+				<Logo
+					class="relative -top-px mr-2 inline-block size-7 align-middle"
+				/>{session.boot?.instanceName}
 			</a>
 		{/snippet}
 		{#snippet avatar()}
@@ -107,24 +121,50 @@
 	</Header>
 {/snippet}
 
-<!-- What there is instead of the screens, and the one thing to do about it. -->
+<!-- What there is instead of the screens, and the one thing to do about it, if there is one. -->
 {#snippet instead(
 	title: string,
-	description: string,
-	action: string,
-	onclick: () => unknown,
+	description?: string,
+	action?: string,
+	onclick?: () => unknown,
 )}
-	<main class="grid min-h-dvh place-items-center p-4">
-		<EmptyState {title} {description}>
-			{#snippet actions()}
-				<Button {onclick}>{action}</Button>
+	<main class="relative isolate grid min-h-dvh place-items-center p-4">
+		<Backdrop />
+		<div class="panel w-full max-w-md">
+			{#snippet mark()}
+				<Logo class="size-10" />
 			{/snippet}
-		</EmptyState>
+			{#if action}
+				<EmptyState
+					{title}
+					{description}
+					renderIcon={mark}
+					classIcon="opacity-100"
+				>
+					{#snippet actions()}
+						<Button {onclick}>{action}</Button>
+					{/snippet}
+				</EmptyState>
+			{:else}
+				<EmptyState
+					{title}
+					{description}
+					renderIcon={mark}
+					classIcon="opacity-100"
+				/>
+			{/if}
+		</div>
 	</main>
 {/snippet}
 
 {#if session.actor}
-	<AppShellSimple {header} mainClass="mx-auto w-full max-w-7xl min-w-0 p-4 md:p-6">
+	<!-- The backdrop is as wide as the window, and behind all that the screen holds. -->
+	<AppShellSimple
+		{header}
+		class="relative isolate"
+		mainClass="mx-auto w-full max-w-7xl min-w-0 p-4 pb-12 md:p-6 md:pb-16"
+	>
+		<Backdrop />
 		{#if catalog.error}
 			<DismissibleMessage
 				message={`What you see may be out of date. ${catalog.error}`}
@@ -167,9 +207,7 @@
 		() => void session.signOut().catch(noticeError),
 	)}
 {:else if session.boot}
-	<main class="grid min-h-dvh place-items-center p-4">
-		<EmptyState title="Taking you to the sign-in page" />
-	</main>
+	{@render instead("Taking you to the sign-in page")}
 {:else if session.error}
 	{@render instead("rollcall cannot be opened", session.error, "Try again", () =>
 		session.start(),

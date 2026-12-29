@@ -30,7 +30,7 @@
 <div
 	role="note"
 	aria-label="Freeze"
-	class="mb-4 rounded-md bg-info p-3 text-info-foreground wrap-anywhere"
+	class="mb-4 rounded-(--stuic-radius-container) bg-info p-3 text-info-foreground shadow-(--stuic-shadow) wrap-anywhere md:px-4"
 >
 	{#each freezes as { freezeId, until, forWhom, reason, through } (freezeId)}
 		<div class="mb-2 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">

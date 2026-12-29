@@ -10,6 +10,7 @@
 	} from "@marianmeres/stuic";
 	import ClassifyFields from "../components/ClassifyFields.svelte";
 	import OwnersInput from "../components/OwnersInput.svelte";
+	import PageHead from "../components/PageHead.svelte";
 	import { api, errorText } from "../lib/api.ts";
 	import { catalog } from "../lib/catalog.svelte.ts";
 	import { changesOf, emptyFields } from "../lib/endpoint-fields.ts";
@@ -187,10 +188,7 @@
 			{/if}
 		{/snippet}
 		{#snippet mobileRow({ row })}
-			<div
-				class="flex flex-col gap-2 rounded-md border border-border p-3 text-sm wrap-anywhere"
-				data-card
-			>
+			<div class="panel flex flex-col gap-2 p-3 text-sm wrap-anywhere" data-card>
 				<div class="font-medium">{row.line}</div>
 				{#if hasId(row)}
 					<div class="flex items-center gap-3">
@@ -204,7 +202,7 @@
 	</DataTable>
 {/snippet}
 
-<H level={1} class="mb-4">Add endpoints</H>
+<PageHead title="Add endpoints" />
 
 {#if done}
 	<p role="status" class="mb-4 text-lg font-semibold">
@@ -218,7 +216,7 @@
 		<Button href="#/" intent="primary">Overview</Button>
 	</div>
 {:else}
-	<div class="mb-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+	<div class="panel mb-6 grid grid-cols-1 items-start gap-6 p-4 md:p-5 lg:grid-cols-2">
 		<!-- White space stays, because taking it away would ask the API again. -->
 		<FieldTextarea
 			bind:value={text}
