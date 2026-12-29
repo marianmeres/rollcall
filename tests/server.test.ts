@@ -113,7 +113,8 @@ describe("the container's health check", () => {
 		await rollcall.db.close();
 		assert.match(String(await problem()), /answered 503/);
 		await server.close();
-		assert.match(String(await problem()), /^fetch failed Error: /);
+		// `fetch` still has the connection from before, and Linux names its end a `SocketError`
+		assert.match(String(await problem()), /^fetch failed \w*Error: /);
 		env.PORT = "none";
 		assert.match(String(await problem()), /^PORT: /);
 	});
