@@ -792,7 +792,17 @@ describe("check-now", () => {
 		const release = hang();
 		const running = tick();
 		await until(() => requested.length === 1);
+		// both have to be there before the answer is, and who calls is read from a file first
+		const { scheduler } = t.ctx;
+		const { runNow } = scheduler;
+		const arrived = Promise.withResolvers<void>();
+		let calls = 0;
+		scheduler.runNow = (id) => {
+			if (++calls === 2) arrived.resolve();
+			return runNow(id);
+		};
 		const both = Promise.all([checkNow(), checkNow("shop", person)]);
+		await arrived.promise;
 		await aWhile();
 		release("shop");
 		const [one, other] = await both;
