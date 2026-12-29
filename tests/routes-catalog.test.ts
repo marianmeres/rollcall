@@ -130,7 +130,7 @@ describe("POST /api/endpoints", () => {
 				{ line: "https://www.acme.example/shop" },
 				{ line: "Billing worker" },
 			],
-			defaults: { group: "acme" },
+			defaults: { folder: "acme" },
 		});
 		assert.equal(status, 200);
 		const [shop, billing] = json.items;
@@ -139,7 +139,7 @@ describe("POST /api/endpoints", () => {
 		assert.equal(shop.endpoint.url, "https://www.acme.example/shop");
 		assert.equal(billing.endpoint.name, "Billing worker");
 		assert.deepEqual(await ids(), ["acme-example-shop", "billing-worker"]);
-		assert.equal((await read("billing-worker")).group, "acme");
+		assert.equal((await read("billing-worker")).folder, "acme");
 		assert.deepEqual(
 			(await logged()).map(({ action, actor }) => [action, actor]),
 			[

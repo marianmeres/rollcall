@@ -161,7 +161,7 @@ function endpointTexts(item: CatalogItem): (string | null)[] {
 		item.id,
 		item.url,
 		item.kind,
-		item.group,
+		item.folder,
 		...item.tags,
 		...item.appOwners,
 		...item.deployOwners,

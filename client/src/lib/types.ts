@@ -88,12 +88,6 @@ export interface NewAgentAnswer {
 	token: string;
 }
 
-/** `GET /api/tags`. */
-export interface TagsAnswer {
-	/** The most used first. */
-	items: { tag: string; count: number }[];
-}
-
 /** `GET /api/adapters`. */
 export interface AdaptersAnswer {
 	/** The built-in ones first. */

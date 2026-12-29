@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import {
 	expect,
+	expectDark,
 	expectNoSidewaysScroll,
 	expectReadable,
 	shot,
@@ -51,42 +52,6 @@ test("each link opens a screen that can be read and does not scroll sideways", a
 		await expectReadable(page);
 		await expectNoSidewaysScroll(page);
 	}
-});
-
-const expectDark = (page: Page, yes = true) => {
-	const root = expect(page.locator("html"));
-	return yes ? root.toContainClass("dark") : root.not.toContainClass("dark");
-};
-
-test("dark is kept over a reload", async ({ page }) => {
-	await signIn(page);
-	await expectDark(page, false);
-
-	await page.getByRole("radio", { name: "Dark mode" }).click();
-	await expectDark(page);
-	await shot(page, "frame-dark");
-
-	await page.reload();
-	await expect(page.getByRole("radio", { name: "Dark mode" })).toBeChecked();
-	await expectDark(page);
-});
-
-test("system follows the system", async ({ page }) => {
-	await signIn(page);
-	await page.getByRole("radio", { name: "Dark mode" }).click();
-	await expectDark(page);
-
-	await page.getByRole("radio", { name: "System" }).click();
-	await expectDark(page, false);
-	await page.emulateMedia({ colorScheme: "dark" });
-	await expectDark(page);
-
-	// also from the first paint
-	await page.reload();
-	await expect(page.getByRole("radio", { name: "System" })).toBeChecked();
-	await expectDark(page);
-	await page.emulateMedia({ colorScheme: "light" });
-	await expectDark(page, false);
 });
 
 test("the server's theme wins over the bundled one", async ({ page }) => {

@@ -214,8 +214,8 @@
 			<dd>{@render text(item.kind)}</dd>
 		</div>
 		<div>
-			<dt>Group</dt>
-			<dd>{@render text(item.group)}</dd>
+			<dt>Folder</dt>
+			<dd>{@render text(item.folder)}</dd>
 		</div>
 		<div>
 			<dt>Tags</dt>

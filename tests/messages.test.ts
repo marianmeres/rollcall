@@ -213,7 +213,7 @@ describe("whatever happens", () => {
 				url: `https://${MARKER}.${id}.example/${MARKER}?${MARKER}`,
 				kind: MARKER,
 				lifecycle: "live",
-				group: MARKER,
+				folder: MARKER,
 				tags: [MARKER],
 				appOwners: [`${MARKER}@acme.example`],
 				deployOwners: [MARKER],

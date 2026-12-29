@@ -15,7 +15,7 @@ const ITEM = {
 	url: "https://api.acme.example/v2",
 	kind: "api",
 	lifecycle: "live",
-	group: null,
+	folder: null,
 	hosting: null,
 	tags: ["demo", "acme"],
 	appOwners: ["Smith,  John"],
@@ -29,10 +29,10 @@ const changed = (fields: Partial<FormFields>) =>
 
 describe("fieldsOf", () => {
 	test("has an empty text for what is not set", () => {
-		const { name, group, tags, links } = fieldsOf(ITEM);
+		const { name, folder, tags, links } = fieldsOf(ITEM);
 		assert.deepEqual(
-			{ name, group, tags, links },
-			{ name: ITEM.name, group: "", tags: ITEM.tags, links: ITEM.links },
+			{ name, folder, tags, links },
+			{ name: ITEM.name, folder: "", tags: ITEM.tags, links: ITEM.links },
 		);
 	});
 
@@ -48,7 +48,7 @@ describe("fieldsOf", () => {
 describe("changesOf", () => {
 	test("is empty when nothing was changed, or only white space", () => {
 		assert.deepEqual(changed({}), {});
-		assert.deepEqual(changed({ name: " Acme demo API ", group: "  " }), {});
+		assert.deepEqual(changed({ name: " Acme demo API ", folder: "  " }), {});
 		assert.deepEqual(changed({ links: [REPO, { label: " ", url: "" }] }), {});
 		assert.deepEqual(changed({ tags: ["demo", "acme", "Demo"] }), {});
 	});

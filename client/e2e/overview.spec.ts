@@ -142,12 +142,8 @@ test("a row opens its endpoint, and the way back leads to the same list", async 
 	await signIn(page, "#/?q=tag:demo");
 	await expectListed(page, ["acme-demo-api", "acme-sales-deck"]);
 
-	// a card is a link up to its edges
-	if (isPhone()) {
-		await entryOf(page, "acme-demo-api").click({ position: { x: 4, y: 4 } });
-	} else {
-		await page.getByRole("link", { name: "Acme demo API" }).click();
-	}
+	// a row or a card opens up to its edges
+	await entryOf(page, "acme-demo-api").click({ position: { x: 4, y: 4 } });
 	await expect(page).toHaveURL(/#\/endpoints\/acme-demo-api$/);
 	await expect(filterOf(page)).toHaveCount(0);
 
@@ -159,6 +155,29 @@ test("a row opens its endpoint, and the way back leads to the same list", async 
 	await page.locator('a[href="#/endpoints/acme-sales-deck"]').focus();
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveURL(/#\/endpoints\/acme-sales-deck$/);
+});
+
+test("a row looks clickable, and its text can still be selected", async ({ page }) => {
+	test.skip(isPhone(), "a card is one link");
+	await signIn(page);
+	const row = entryOf(page, "acme-demo-api");
+	for (const part of [row, row.getByText("2.4.1"), row.locator("[data-health]")]) {
+		await expect(part).toHaveCSS("cursor", "pointer");
+	}
+
+	const box = await row.getByText("2.4.1").boundingBox();
+	if (box === null) throw new Error("the version is not shown");
+	const y = box.y + box.height / 2;
+	await page.mouse.move(box.x + 10, y);
+	await page.mouse.down();
+	await page.mouse.move(box.x + 60, y, { steps: 5 });
+	await page.mouse.up();
+	expect(await page.evaluate(() => String(getSelection()))).not.toBe("");
+	await expect(page).toHaveURL(/#\/$/);
+
+	// what is still selected does not keep the rest of the row from opening
+	await row.click({ position: { x: 4, y: 4 } });
+	await expect(page).toHaveURL(/#\/endpoints\/acme-demo-api$/);
 });
 
 test("an empty catalog offers to add endpoints", async ({ page }) => {

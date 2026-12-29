@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { addEntries, linesOf, splitTyped, suggest } from "../client/src/lib/entries.ts";
+import {
+	addEntries,
+	distinct,
+	fromPicked,
+	linesOf,
+	optionsFor,
+	splitTyped,
+	suggest,
+	toPicked,
+} from "../client/src/lib/entries.ts";
 
 describe("addEntries", () => {
 	test("puts new ones at the end, with single spaces", () => {
@@ -65,6 +74,55 @@ describe("suggest", () => {
 	test("offers no more than eight, the first ones", () => {
 		const many = Array.from({ length: 20 }, (_, i) => ({ value: `tag-${i}` }));
 		assert.deepEqual(suggest(many, "tag", ["tag-0"]), many.slice(1, 9));
+	});
+});
+
+test("distinct keeps the first of those that differ only in case or white space", () => {
+	assert.deepEqual(distinct(["Acme  Corp", " demo ", "Demo", " ", "", "a"]), [
+		"Acme  Corp",
+		"demo",
+		"a",
+	]);
+});
+
+describe("what a picker holds", () => {
+	test("is a list of ids, and gives the texts back", () => {
+		assert.equal(toPicked(["b", "a"]), '[{"id":"b"},{"id":"a"}]');
+		assert.deepEqual(fromPicked(toPicked(["b", "a"]), []), ["b", "a"]);
+		assert.deepEqual(fromPicked("", ["a"]), []);
+	});
+
+	test("keeps the order there was, with new ones at the end", () => {
+		const picked = toPicked(["a", " fresh ", "kept", "old"]);
+		assert.deepEqual(fromPicked(picked, ["old", "gone", "kept"]), [
+			"old",
+			"kept",
+			"a",
+			"fresh",
+		]);
+	});
+});
+
+describe("optionsFor", () => {
+	const ids = (text: string, picked: string[] = []) =>
+		optionsFor(
+			text,
+			["demo", "eu", "demo", "Acme"],
+			picked.map((id) => ({ id })),
+		).map(({ id }) => id);
+
+	test("has each one once, and all of them for an empty text", () => {
+		assert.deepEqual(ids(""), ["demo", "eu", "Acme"]);
+	});
+
+	test("finds the text in any case", () => {
+		assert.deepEqual(ids(" ACM"), ["Acme"]);
+		assert.deepEqual(ids("x"), []);
+	});
+
+	test("has what is picked and is nowhere else yet", () => {
+		assert.deepEqual(ids("", ["fresh", "eu"]), ["fresh", "eu", "demo", "Acme"]);
+		assert.deepEqual(ids("fre", ["fresh"]), ["fresh"]);
 	});
 });
 

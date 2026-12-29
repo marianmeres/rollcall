@@ -1,6 +1,6 @@
 /**
- * What is typed as a list: short texts such as tags and owners, one after the other in one
- * field, and endpoints, one per line.
+ * What is typed as a list: short texts such as owners, one after the other in one field, and
+ * endpoints, one per line. And what is picked from a list, such as tags.
  *
  * @module
  */
@@ -49,6 +49,52 @@ export function suggest(
 			return [value, label].some((shown) => fold(shown).includes(wanted));
 		})
 		.slice(0, MAX_SUGGESTIONS);
+}
+
+/** Each text once, whatever its case, as it is written first. Empty ones are left out. */
+export function distinct(texts: readonly string[]): string[] {
+	const found = new Map<string, string>();
+	for (const text of texts) {
+		if (fold(text) !== "" && !found.has(fold(text)))
+			found.set(fold(text), text.trim());
+	}
+	return [...found.values()];
+}
+
+/** An option of the UI library's picker. Its id is all there is to it. */
+export interface PickerItem {
+	id: string;
+}
+
+/** What is picked, as the library's picker holds it: `[{"id":"demo"}]`. */
+export function toPicked(texts: readonly string[]): string {
+	return JSON.stringify(texts.map((id): PickerItem => ({ id })));
+}
+
+/**
+ * The other way. The library sorts what is picked, and here the order stays as it was with new
+ * ones at the end, so that nothing has changed when nothing else was picked. A text that was
+ * added there can have white space around it.
+ */
+export function fromPicked(picked: string, before: readonly string[]): string[] {
+	const items = JSON.parse(picked || "[]") as PickerItem[];
+	const texts = distinct(items.map(({ id }) => id));
+	const kept = before.filter((text) => texts.includes(text));
+	return [...kept, ...texts.filter((text) => !kept.includes(text))];
+}
+
+/**
+ * The options that have the text in them. What is picked is among them although nothing
+ * else has it yet, so that it can be taken back and is not offered as a new one.
+ */
+export function optionsFor(
+	text: string,
+	all: readonly string[],
+	picked: readonly PickerItem[],
+): PickerItem[] {
+	return distinct([...picked.map(({ id }) => id), ...all])
+		.filter((option) => fold(option).includes(fold(text)))
+		.map((id) => ({ id }));
 }
 
 /** A line that is not empty. */

@@ -16,6 +16,7 @@ export type Screen =
 	| "log"
 	| "agents"
 	| "transfer"
+	| "settings"
 	/** An address that leads to no screen. */
 	| "unknown";
 
@@ -41,6 +42,7 @@ const router = new SimpleRouter<Omit<Route, "query">>({
 	"/log": to("log"),
 	"/agents": to("agents"),
 	"/transfer": to("transfer"),
+	"/settings": to("settings"),
 });
 
 /** @param hash `location.hash`. An empty one is the overview. */

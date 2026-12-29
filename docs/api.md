@@ -269,7 +269,7 @@ GET /api/endpoints/acme-demo-api
 	"url": "https://api.acme.example",
 	"kind": "api",
 	"lifecycle": "live",
-	"group": "acme",
+	"folder": "acme",
 	"tags": ["demo"],
 	"appOwners": ["jana@example.com"],
 	"deployOwners": ["ops@acme.example"],
@@ -408,7 +408,7 @@ PUT /api/endpoints/acme-demo-api
 | `url`                       | An `http` or `https` address                                                                                                        |
 | `kind`                      | Any text. The kinds of the instance are suggestions                                                                                 |
 | `lifecycle`                 | One of the instance's states, by default `live`, `retiring` and `retired`. Without one the endpoint is checked, and never alerts    |
-| `group`                     | Text: a client or a project                                                                                                         |
+| `folder`                    | Text: the one thing it belongs to, such as a client or a project. `acme/shop` is in `acme`. Extra spaces and `/` are left out       |
 | `tags`                      | Up to 20 texts of 1 to 40 characters. They are kept in lower case                                                                   |
 | `appOwners`, `deployOwners` | Lists of texts: who decides whether it should exist, and who can repair it. A deploy owner that is an email address gets the alerts |
 | `hosting`                   | Text: where it runs and how it gets there                                                                                           |
@@ -433,7 +433,7 @@ POST /api/endpoints
 		{ "line": "https://www.acme.example/shop" },
 		{ "line": "Billing worker", "tags": ["worker"] }
 	],
-	"defaults": { "group": "acme" },
+	"defaults": { "folder": "acme" },
 	"dryRun": false
 }
 ```
@@ -444,7 +444,7 @@ POST /api/endpoints
 		{
 			"id": "acme-example-shop",
 			"result": "created",
-			"endpoint": { "id": "acme-example-shop", "group": "acme" },
+			"endpoint": { "id": "acme-example-shop", "folder": "acme" },
 			"error": null
 		}
 	]

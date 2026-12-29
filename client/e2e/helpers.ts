@@ -53,15 +53,17 @@ export const test = base.extend<{ pageErrors: PageErrors }>({
 	],
 });
 
-/** Opens a screen, such as `#/freezes`, with anna signed in. */
-export async function signIn(page: Page, hash = "#/"): Promise<void> {
+/**
+ * Opens a screen, such as `#/freezes`, with anna signed in.
+ *
+ * @param name what the page calls her, when a test changes that.
+ */
+export async function signIn(page: Page, hash = "#/", name = ANNA.name): Promise<void> {
 	await page
 		.context()
 		.addCookies([{ ...sessionCookie(), url: `${origin()}${MOUNT_PATH}` }]);
 	await page.goto(`./${hash}`);
-	await expect(
-		page.getByRole("button", { name: `Account of ${ANNA.name}` }),
-	).toBeVisible();
+	await expect(page.getByRole("button", { name: `Account of ${name}` })).toBeVisible();
 }
 
 /**
@@ -111,6 +113,12 @@ export async function expectReadable(page: Page): Promise<void> {
 	expect(texts, "the page has text").not.toEqual([]);
 	const small = texts.filter(({ px }) => px < MIN_PX);
 	expect(small, `no text is below ${MIN_PX} px`).toEqual([]);
+}
+
+/** Waits until the page is dark, or light. */
+export async function expectDark(page: Page, yes = true): Promise<void> {
+	const root = expect(page.locator("html"));
+	await (yes ? root.toContainClass("dark") : root.not.toContainClass("dark"));
 }
 
 /** Fails when the page is wider than the screen. */

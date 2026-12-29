@@ -4,7 +4,13 @@
 	for another freeze there have to be others.
 -->
 <script lang="ts">
-	import { FieldCheckbox, FieldInput, FieldTextarea } from "@marianmeres/stuic";
+	import {
+		FieldCheckbox,
+		FieldDate,
+		FieldDateRange,
+		FieldInput,
+		FieldTextarea,
+	} from "@marianmeres/stuic";
 	import { untrack } from "svelte";
 	import { api, type Refusal, refusalOf } from "../lib/api.ts";
 	import { catalog } from "../lib/catalog.svelte.ts";
@@ -86,11 +92,16 @@
 		return true;
 	}
 
-	/** The last day goes along with the first, so that a freeze next week is not refused. */
-	function setFromDay(day: string): void {
-		fields.fromDay = day;
-		if (fields.toDay < day) fields.toDay = day;
-	}
+	/** What both pickers of days have. Without a day there is no freeze, so none clears it. */
+	const DAYS = {
+		class: "mb-0",
+		labelLeftBreakpoint: 0,
+		clearable: false,
+		// what is wrong is said by the form, as for the other fields
+		validate: false,
+		// the day before the month and a week from Monday, as `Time` has them
+		locale: "en-GB",
+	};
 
 	/** In a dialog, which scrolls, what is wrong can be out of sight. */
 	const reveal = (element: HTMLElement) => element.scrollIntoView({ block: "center" });
@@ -126,51 +137,53 @@
 		</div>
 	{/if}
 
-	{#if shown.includes("from")}
-		<div>
-			<div class="flex items-end gap-2">
-				<FieldInput
-					bind:value={
-						() => fields.fromDay, (day) => setFromDay(String(day ?? ""))
-					}
-					class="mb-0 min-w-0 flex-1"
-					label="From"
-					labelLeftBreakpoint={0}
-					type="date"
-				/>
-				{#if !fields.wholeDays}
-					<FieldInput
-						bind:value={fields.fromTime}
-						class="mb-0"
-						aria-label="From, time"
-						type="time"
-					/>
-				{/if}
-			</div>
-			{@render problemOf("from")}
-		</div>
-	{/if}
 	{#if shown.includes("to")}
 		<div>
-			<div class="flex items-end gap-2">
-				<FieldInput
-					bind:value={fields.toDay}
-					class="mb-0 min-w-0 flex-1"
-					label="To"
-					labelLeftBreakpoint={0}
-					type="date"
+			{#if shown.includes("from")}
+				<FieldDateRange
+					bind:start={
+						() => fields.fromDay || null,
+						(day) => (fields.fromDay = day ?? "")
+					}
+					bind:end={
+						() => fields.toDay || null, (day) => (fields.toDay = day ?? "")
+					}
+					label="From – to"
+					showOutsideDays={false}
+					{...DAYS}
 				/>
-				{#if !fields.wholeDays}
+				{@render problemOf("from")}
+			{:else}
+				<FieldDate
+					bind:value={
+						() => fields.toDay || null, (day) => (fields.toDay = day ?? "")
+					}
+					label="To"
+					{...DAYS}
+				/>
+			{/if}
+			{@render problemOf("to")}
+		</div>
+		{#if !fields.wholeDays}
+			<div class="flex gap-4">
+				{#if shown.includes("from")}
 					<FieldInput
-						bind:value={fields.toTime}
-						class="mb-0"
-						aria-label="To, time"
+						bind:value={fields.fromTime}
+						class="mb-0 min-w-0 flex-1"
+						label="Start time"
+						labelLeftBreakpoint={0}
 						type="time"
 					/>
 				{/if}
+				<FieldInput
+					bind:value={fields.toTime}
+					class="mb-0 min-w-0 flex-1"
+					label="End time"
+					labelLeftBreakpoint={0}
+					type="time"
+				/>
 			</div>
-			{@render problemOf("to")}
-		</div>
+		{/if}
 		<div class="md:col-span-2">
 			<FieldCheckbox
 				bind:checked={fields.wholeDays}

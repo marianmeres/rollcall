@@ -16,7 +16,7 @@ export type Listed = Pick<
 	| "url"
 	| "kind"
 	| "lifecycle"
-	| "group"
+	| "folder"
 	| "tags"
 	| "appOwners"
 	| "deployOwners"
@@ -32,7 +32,7 @@ const KEYS = {
 	lifecycle: ({ lifecycle }) => [lifecycle ?? "none"],
 	kind: ({ kind }) => (kind === null ? [] : [kind]),
 	owner: ownerTexts,
-	group: ({ group }) => (group === null ? [] : [group]),
+	folder: ({ folder }) => (folder === null ? [] : withParents(folder)),
 	tag: ({ tags }) => tags,
 	frozen: ({ frozen }) => [frozen ? "yes" : "no"],
 	check: ({ check }) => [check?.adapter ?? "none"],
@@ -68,7 +68,9 @@ export function parseFilter(text: string): Filter {
 		if (found && key !== undefined && isKey(key)) {
 			// the parser reads `a:b:c` as a key, an operator and a value
 			const isPlain = found.operator === ConditionParser.DEFAULT_OPERATOR;
-			const value = isPlain ? found.value : `${found.operator}:${found.value}`;
+			const text = isPlain ? found.value : `${found.operator}:${found.value}`;
+			// `acme/` is `acme`, also on the way to `acme/shop`
+			const value = key === "folder" ? text.replace(/^\/+|\/+$/g, "") : text;
 			// without a value it is still being typed
 			if (value === "") continue;
 			const values = filter.values.get(key) ?? [];
@@ -79,6 +81,12 @@ export function parseFilter(text: string): Filter {
 		}
 	}
 	return filter;
+}
+
+/** The folder and those it is in: `acme/shop` is in `acme`, and `acme-old` is not. */
+function withParents(folder: string): string[] {
+	const names = folder.split("/");
+	return names.map((_, index) => names.slice(0, index + 1).join("/"));
 }
 
 export function matches(item: Listed, { values, words }: Filter): boolean {

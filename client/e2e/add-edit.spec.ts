@@ -34,6 +34,26 @@ const create = (page: Page, name: string) =>
 const pillsOf = (within: Page | Locator, label: string) =>
 	within.getByRole("list", { name: label, exact: true }).getByRole("listitem");
 
+/** A field whose texts are picked in a dialog. */
+const optionsOf = (within: Page | Locator, label: string) =>
+	within.getByRole("group", { name: label, exact: true });
+
+const pickedIn = (field: Locator) => field.locator(".stuic-field-options-chip-label");
+
+/** Opens the dialog of such a field. */
+async function openPicker(field: Locator): Promise<Locator> {
+	await field.getByRole("button", { name: /^Choose / }).click();
+	const picker = field.getByRole("dialog");
+	await expectOpen(picker);
+	return picker;
+}
+
+/** Adds a text to the open dialog that is not among its options. */
+async function addNew(picker: Locator, text: string): Promise<void> {
+	await picker.getByRole("textbox").fill(text);
+	await picker.getByRole("button", { name: `Add "${text}"...` }).click();
+}
+
 async function readAll(page: Page): Promise<CatalogAnswer["items"]> {
 	const response = await page.request.get("./api/endpoints");
 	return ((await response.json()) as CatalogAnswer).items;
@@ -98,9 +118,20 @@ test("pasted lines are shown first, and then created", async ({ page }) => {
 	await page.getByRole("button", { name: "app", exact: true }).click();
 	await expect(page.getByLabel("Kind", { exact: true })).toHaveValue("app");
 	await page.getByLabel("Lifecycle").selectOption("live");
-	await page.getByLabel("Group").fill("acme");
-	await page.getByRole("textbox", { name: "Tags" }).fill("Demo, new");
-	await expect(pillsOf(page, "Tags")).toHaveText(["Demo"]);
+	const folder = optionsOf(page, "Folder");
+	// one is all there can be, so it closes the dialog
+	await (await openPicker(folder)).getByRole("radio", { name: "acme" }).click();
+	await expect(folder.getByRole("dialog")).toBeHidden();
+	await expect(pickedIn(folder)).toHaveText(["acme"]);
+	const tags = optionsOf(page, "Tags");
+	const picker = await openPicker(tags);
+	await picker.getByRole("checkbox", { name: "demo" }).click();
+	await addNew(picker, "New");
+	await expectReadable(page);
+	await expectNoSidewaysScroll(page);
+	await shot(page, "add-tags");
+	await picker.getByRole("button", { name: "Done" }).click();
+	await expect(pickedIn(tags)).toHaveText(["demo", "New"]);
 	await page.getByRole("textbox", { name: "Deploy owners" }).fill("ann");
 	await page.getByRole("button", { name: `${ANNA.name} (${ANNA.email})` }).click();
 	await expect(pillsOf(page, "Deploy owners")).toHaveText([ANNA.email]);
@@ -126,14 +157,13 @@ test("pasted lines are shown first, and then created", async ({ page }) => {
 	await expectNoSidewaysScroll(page);
 	await shot(page, "add-done");
 
-	// a tag that was typed and never made a pill counts too
 	const shop = await read(page, derived);
 	expect(shop).toMatchObject({
 		url,
 		name: null,
 		kind: "app",
 		lifecycle: "live",
-		group: "acme",
+		folder: "acme",
 		tags: ["demo", "new"],
 		appOwners: [],
 		deployOwners: [ANNA.email],
@@ -212,10 +242,10 @@ test("a preview that failed can be asked for again", async ({ page, pageErrors }
 	await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("tags are typed with the keyboard alone", async ({ page }) => {
+test("owners are typed with the keyboard alone", async ({ page }) => {
 	await signIn(page, "#/add");
-	const field = page.getByRole("textbox", { name: "Tags" });
-	const pills = pillsOf(page, "Tags");
+	const field = page.getByRole("textbox", { name: "Deploy owners" });
+	const pills = pillsOf(page, "Deploy owners");
 	await field.focus();
 
 	await page.keyboard.type("one,two");
@@ -230,13 +260,17 @@ test("tags are typed with the keyboard alone", async ({ page }) => {
 	await expect(field).toHaveValue("");
 
 	// a suggestion is the next thing after the field
-	await page.keyboard.type("dem");
-	const suggestions = page.getByRole("group", { name: "Suggestions for Tags" });
-	await expect(suggestions.getByRole("button")).toHaveText(["demo"]);
+	await page.keyboard.type("nov");
+	const suggestions = page.getByRole("group", {
+		name: "Suggestions for Deploy owners",
+	});
+	await expect(suggestions.getByRole("button")).toHaveText([
+		`${ANNA.name} (${ANNA.email})`,
+	]);
 	await page.keyboard.press("Tab");
 	await expect(suggestions.getByRole("button")).toBeFocused();
 	await page.keyboard.press("Enter");
-	await expect(pills).toHaveText(["one", "two", "demo"]);
+	await expect(pills).toHaveText(["one", "two", ANNA.email]);
 	await expect(suggestions).toHaveCount(0);
 	await expect(field).toBeFocused();
 
@@ -264,6 +298,100 @@ test("tags are typed with the keyboard alone", async ({ page }) => {
 	await expect(field).toBeFocused();
 });
 
+test("tags are picked with the keyboard alone", async ({ page }) => {
+	const form = await openForm(page, own("pick"), { tags: ["old", "kept"] });
+	const tags = optionsOf(form, "Tags");
+	const open = tags.getByRole("button", { name: "Choose tags" });
+	const picker = tags.getByRole("dialog");
+	await open.focus();
+	await page.keyboard.press("Enter");
+	await expectOpen(picker);
+	await expect(picker.getByRole("checkbox", { name: "kept" })).toBeChecked();
+	await expect(picker.getByRole("checkbox", { name: "demo" })).not.toBeChecked();
+
+	// Escape closes the picker alone, and what was picked in it is dropped
+	await picker.getByRole("checkbox", { name: "demo" }).click();
+	await page.keyboard.press("Escape");
+	await expect(picker).toBeHidden();
+	await expect(form).toBeVisible();
+	await expect(open).toBeFocused();
+	await expect(pickedIn(tags)).toHaveText(["old", "kept"]);
+
+	// a new one has to be added first
+	await page.keyboard.press("Enter");
+	await expectOpen(picker);
+	await expect(picker.getByRole("checkbox", { name: "kept" })).toBeFocused();
+	await page.keyboard.type("fresh");
+	const add = picker.getByRole("button", { name: 'Add "fresh"...' });
+	await expect(add).toBeVisible();
+	await expect(picker.getByRole("checkbox")).toHaveCount(0);
+	await page.keyboard.press("Enter");
+	await expect(page.getByText("It is new, so add it first")).toBeVisible();
+	await page.keyboard.press("ArrowDown");
+	await expect(add).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(picker.getByRole("checkbox", { name: "fresh" })).toBeFocused();
+	await page.keyboard.press("Tab");
+	await expect(picker.getByRole("button", { name: "Done" })).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(picker).toBeHidden();
+	await expect(open).toBeFocused();
+	await expect(pickedIn(tags)).toHaveText(["old", "kept", "fresh"]);
+
+	// one that is there is offered in any case, and not as a new one
+	await openPicker(tags);
+	await page.keyboard.type("FRESH");
+	await expect(picker.getByRole("checkbox")).toHaveText(["fresh"]);
+	await expect(picker.getByRole("button", { name: /^Add/ })).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await expect(picker).toBeHidden();
+	await tags.getByRole("button", { name: "Remove fresh" }).click();
+
+	// with nothing else picked nothing has changed, although the library sorts
+	await (await openPicker(tags)).getByRole("button", { name: "Done" }).click();
+	await expect(picker).toBeHidden();
+	await expect(pickedIn(tags)).toHaveText(["old", "kept"]);
+	await page.keyboard.press("Escape");
+	await expect(form).toBeHidden();
+});
+
+test("what others wrote is only text in a picker", async ({ page }) => {
+	const html = "<img src=x onerror=alert(1)>";
+	const fields = { folder: html, tags: [html] };
+	const form = await openForm(page, own("html"), fields);
+	for (const label of ["Folder", "Tags"]) {
+		const field = optionsOf(form, label);
+		await expect(pickedIn(field)).toHaveText([html]);
+		const picker = await openPicker(field);
+		await expect(picker.getByText(html)).toBeVisible();
+		await addNew(picker, `${html}2`);
+		await expect(picker.getByText(`${html}2`, { exact: true })).toBeVisible();
+		await picker.getByRole("button", { name: "Done" }).click();
+		await expect(picker).toBeHidden();
+	}
+	await expect(pickedIn(optionsOf(form, "Folder"))).toHaveText([`${html}2`]);
+	await expect(page.locator("img")).toHaveCount(0);
+});
+
+test("a folder in another one is found with that one", async ({ page }) => {
+	const [id, beside, parent] = [own("nested"), own("beside"), own("client")];
+	const form = await openForm(page, id, { folder: parent });
+	await put(page, beside, { folder: `${parent}-old` });
+	const folder = optionsOf(form, "Folder");
+	const picker = await openPicker(folder);
+	await addNew(picker, `${parent} / shop/`);
+	await picker.getByRole("button", { name: "Done" }).click();
+	await expect(picker).toBeHidden();
+	await form.getByRole("button", { name: "Save" }).click();
+	await expect(form).toBeHidden();
+	await expect(page.locator("main")).toContainText(`${parent}/shop`);
+	expect((await read(page, id)).folder).toBe(`${parent}/shop`);
+
+	await page.goto(`./#/?q=${encodeURIComponent(`folder:${parent}`)}`);
+	await expect(page.locator(`main a[href="#/endpoints/${id}"]`)).toBeVisible();
+	await expect(page.locator(`main a[href="#/endpoints/${beside}"]`)).toHaveCount(0);
+});
+
 test("the edit form changes what was changed, and nothing else", async ({ page }) => {
 	const id = own("edit");
 	const form = await openForm(page, id, {
@@ -277,7 +405,8 @@ test("the edit form changes what was changed, and nothing else", async ({ page }
 	});
 	await expect(form.getByLabel("Name")).toHaveValue("Before");
 	await expect(form.getByLabel("Lifecycle")).toHaveValue("live");
-	await expect(pillsOf(form, "Tags")).toHaveText(["old", "kept"]);
+	const tags = optionsOf(form, "Tags");
+	await expect(pickedIn(tags)).toHaveText(["old", "kept"]);
 	await expect(form.getByLabel("Address of link 1")).toHaveValue(
 		"https://git.acme.example/edit",
 	);
@@ -288,7 +417,9 @@ test("the edit form changes what was changed, and nothing else", async ({ page }
 	await form.getByLabel("Name").fill("After");
 	await form.getByLabel("Lifecycle").selectOption("not set");
 	await form.getByRole("button", { name: "Remove old" }).click();
-	await form.getByRole("textbox", { name: "Tags" }).fill("fresh");
+	const picker = await openPicker(tags);
+	await addNew(picker, "fresh");
+	await picker.getByRole("button", { name: "Done" }).click();
 	await form.getByRole("textbox", { name: "App owners" }).fill("anna");
 	await form.getByRole("button", { name: ANNA.email }).click();
 	await form.getByRole("button", { name: "Add a link" }).click();
@@ -340,7 +471,9 @@ test("a refused value is explained at its field", async ({ page, pageErrors }) =
 
 	await form.getByLabel("URL").fill("");
 	const long = "x".repeat(200);
-	await form.getByRole("textbox", { name: "Tags" }).fill(`${long},`);
+	const picker = await openPicker(optionsOf(form, "Tags"));
+	await addNew(picker, long);
+	await picker.getByRole("button", { name: "Done" }).click();
 	// it is cut, and does not push anything out
 	const removeLong = form.getByRole("button", { name: `Remove ${long}` });
 	await expect(removeLong).toBeInViewport({ ratio: 1 });

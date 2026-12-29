@@ -19,7 +19,7 @@ function item(id: string, fields: Partial<Listed> = {}): Listed {
 		url: null,
 		kind: null,
 		lifecycle: null,
-		group: null,
+		folder: null,
 		tags: [],
 		appOwners: [],
 		deployOwners: [],
@@ -50,7 +50,7 @@ const API = item("acme-api", {
 	url: "https://api.acme.example/v2",
 	kind: "api",
 	lifecycle: "live",
-	group: "Acme Corp",
+	folder: "Acme Corp",
 	tags: ["demo", "two words"],
 	appOwners: ["Anna@example.com"],
 	deployOwners: ["ops"],
@@ -97,9 +97,9 @@ describe("each key", () => {
 			['owner:"anna nová"', API_ONLY],
 			["owner:anna", []],
 		],
-		group: [
-			['group:"acme corp"', API_ONLY],
-			["group:acme", []],
+		folder: [
+			['folder:"acme corp"', API_ONLY],
+			["folder:acme", []],
 		],
 		tag: [
 			["tag:demo", API_ONLY],
@@ -135,6 +135,30 @@ describe("each key", () => {
 		assert.deepEqual(find("is:unowned", items), ["c"]);
 	});
 
+	test("folder: finds what is below it too", () => {
+		const items = [
+			item("top", { folder: "Acme" }),
+			item("shop", { folder: "acme/shop" }),
+			item("till", { folder: "acme/shop/till" }),
+			item("old", { folder: "acme-old" }),
+			item("other", { folder: "big/acme" }),
+			item("none"),
+		];
+		const cases: [text: string, ids: string[]][] = [
+			["folder:acme", ["top", "shop", "till"]],
+			["folder:acme/", ["top", "shop", "till"]],
+			["folder:/ACME/", ["top", "shop", "till"]],
+			["folder:acme/shop", ["shop", "till"]],
+			['folder:"acme/shop"', ["shop", "till"]],
+			["folder:acme/sh", []],
+			["folder:shop", []],
+			["folder:big folder:acme-old", ["old", "other"]],
+			// nothing but the slash is still being typed
+			["folder:/", items.map(({ id }) => id)],
+		];
+		for (const [text, ids] of cases) assert.deepEqual(find(text, items), ids, text);
+	});
+
 	test("every one has its cases", () => {
 		assert.deepEqual(Object.keys(CASES), FILTER_KEYS);
 	});
@@ -161,7 +185,7 @@ describe("a filter line", () => {
 		for (const word of ["Demo", "acme-a", "/v2", "words", "ops", "nová"]) {
 			assert.deepEqual(find(word), ["acme-api"], word);
 		}
-		assert.deepEqual(find("corp"), [], "not in the group");
+		assert.deepEqual(find("corp"), [], "not in the folder");
 		assert.deepEqual(find("json"), [], "not in the check");
 	});
 

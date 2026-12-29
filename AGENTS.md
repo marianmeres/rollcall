@@ -152,13 +152,17 @@ client/src/components/, client/src/screens/
                  `Dialog`, which is not closed by mistake while something would be lost with it, and
                  with a form in it a `FormDialog`; a form in the place of what it changes is an
                  `EditInPlace`, which moves the focus; a list of texts is typed into a `TagsInput`,
-                 and rows of a key and a value into a `MapInput`. The settings of a check have no
+                 one or more of those in use, as a folder and tags, are picked in an `OptionsInput`,
+                 and rows of a key and a value are typed into a `MapInput`. The settings of a check have no
                  form of their own: `SettingField` draws each from what `GET /api/adapters` says of
                  it, so a new adapter needs nothing in the client.
                  A freeze is made and changed in a `FreezeForm`, on its screen or in a `FreezeDialog`
                  `SearchBox` is in the header of every screen. Its shortcut is the only key that the
                  app adds, and does nothing while a dialog is open. What else goes into the header
                  needs room there: `collapseThreshold` in `App.svelte`
+                 What a person sets for themselves is a `Section` in `Settings.svelte`, which the
+                 menu of the account leads to. It is kept in the browser: the server has no
+                 settings of a person
 client/e2e/      the browser tests (`*.spec.ts`): the built client on the real server. `server.ts`
                  is that instance, `seed.ts` what it holds, `helpers.ts` what every spec uses,
                  and `instance.ts` what they and `client/playwright.config.ts` agree on

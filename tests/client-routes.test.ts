@@ -18,6 +18,7 @@ describe("parseHash", () => {
 		assert.equal(at("#/log"), "log");
 		assert.equal(at("#/agents"), "agents");
 		assert.equal(at("#/transfer"), "transfer");
+		assert.equal(at("#/settings"), "settings");
 	});
 
 	test("without a hash it is the overview", () => {

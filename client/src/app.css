@@ -70,6 +70,7 @@ body {
 /* No text below 14 px. The library's own values here are 12 px. They are set on `:root`
    outside any layer, so these have to come after them and be outside of layers too. */
 :root {
+	--stuic-calendar-weekday-font-size: var(--text-sm);
 	--stuic-command-menu-group-header-font-size: var(--text-sm);
 	--stuic-dropdown-menu-header-font-size: var(--text-sm);
 	--stuic-nav-section-title-font-size: var(--text-sm);

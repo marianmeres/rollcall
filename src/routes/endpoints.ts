@@ -128,7 +128,7 @@ export function registerEndpointRoutes(app: Demino, ctx: AppContext): void {
 						{ line: "https://www.acme.example/shop" },
 						{ line: "Billing worker" },
 					],
-					defaults: { group: "acme" },
+					defaults: { folder: "acme" },
 				},
 			},
 		},

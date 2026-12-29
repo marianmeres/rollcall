@@ -148,18 +148,18 @@ describe("addEndpoints", () => {
 			items: [
 				{ line: "Shop" },
 				{ line: "Till", kind: "ui", tags: [] },
-				{ id: "db", name: "Database", group: null },
+				{ id: "db", name: "Database", folder: null },
 			],
-			defaults: { kind: "api", group: "acme", tags: ["demo"] },
+			defaults: { kind: "api", folder: "acme", tags: ["demo"] },
 		});
 		const seen = [a, b, c].map((item) => {
-			const { name, kind, group, tags } = item?.endpoint ?? {};
-			return { name, kind, group, tags };
+			const { name, kind, folder, tags } = item?.endpoint ?? {};
+			return { name, kind, folder, tags };
 		});
 		assert.deepEqual(seen, [
-			{ name: "Shop", kind: "api", group: "acme", tags: ["demo"] },
-			{ name: "Till", kind: "ui", group: "acme", tags: [] },
-			{ name: "Database", kind: "api", group: null, tags: ["demo"] },
+			{ name: "Shop", kind: "api", folder: "acme", tags: ["demo"] },
+			{ name: "Till", kind: "ui", folder: "acme", tags: [] },
+			{ name: "Database", kind: "api", folder: null, tags: ["demo"] },
 		]);
 	});
 

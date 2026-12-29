@@ -181,7 +181,7 @@ function endpointLines(
 		...field("url", item.url),
 		...field("kind", item.kind),
 		...field("lifecycle", item.lifecycle),
-		...field("group", item.group),
+		...field("folder", item.folder),
 		...field("tags", item.tags.join(", ")),
 		...field("appOwners", item.appOwners.join(", ")),
 		...field("deployOwners", item.deployOwners.join(", ")),

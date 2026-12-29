@@ -146,7 +146,7 @@ async function fill(at: Instance): Promise<void> {
 		url: "https://deck.acme.example/Start",
 		kind: "ui",
 		lifecycle: "live",
-		group: "acme",
+		folder: "acme",
 		tags: ["sales", "demo"],
 		appOwners: ["Jana"],
 		deployOwners: ["ops@acme.example"],
@@ -202,7 +202,7 @@ describe("the export", () => {
 			url: "https://deck.acme.example/Start",
 			kind: "ui",
 			lifecycle: "live",
-			group: "acme",
+			folder: "acme",
 			tags: ["sales", "demo"],
 			appOwners: ["Jana"],
 			deployOwners: ["ops@acme.example"],
@@ -454,7 +454,7 @@ describe("an import over what is there", () => {
 			documentOf([
 				{
 					id: "deck",
-					group: null,
+					folder: null,
 					tags: ["sales"],
 					meta: { region: "us-1", team: "blue" },
 					agentMeta: {},
@@ -486,7 +486,7 @@ describe("an import over what is there", () => {
 				db,
 				{
 					...deck,
-					group: null,
+					folder: null,
 					tags: ["sales"],
 					meta: { empty: "", region: "us-1", team: "blue" },
 					dependsOn: [

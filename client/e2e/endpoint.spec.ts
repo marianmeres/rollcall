@@ -45,7 +45,7 @@ test("every section shows what there is to know", async ({ page }) => {
 	const texts: [title: string, texts: (string | RegExp)[]][] = [
 		[
 			"Catalog",
-			[/Kind\s*api/, /Group\s*acme/, /Tags\s*demo\s*acme/, "Hetzner, fsn1"],
+			[/Kind\s*api/, /Folder\s*acme/, /Tags\s*demo\s*acme/, "Hetzner, fsn1"],
 		],
 		["Owners", [/App\s*Anna Nová/, /Deploy\s*ops@acme\.example/]],
 		["Metadata", [/region\s*eu-1\s*Anna Nová, (now|\d+ \w+ ago)/]],

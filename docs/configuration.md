@@ -372,9 +372,9 @@ export default {
 
 The names of the variables are in the stylesheet that an instance serves, at `/theme.css`.
 
-**Light and dark** are for each person to choose, and not a setting. Every theme has both. The
-switch in the header has light, dark and what the system says, which is what counts until somebody
-chooses. The browser remembers the choice.
+**Light and dark** are for each person to choose, and not an option of the instance. Every theme has
+both. The screen **Settings**, in the menu of the account, has light, dark and what the system says,
+which is what counts until somebody chooses. The browser remembers the choice.
 
 ## From your own code
 

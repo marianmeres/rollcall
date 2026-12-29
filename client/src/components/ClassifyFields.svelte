@@ -5,13 +5,11 @@
 <script lang="ts">
 	import { FieldInput, FieldSelect } from "@marianmeres/stuic";
 	import type { Snippet } from "svelte";
-	import { api } from "../lib/api.ts";
+	import { catalog } from "../lib/catalog.svelte.ts";
 	import type { FormFields } from "../lib/endpoint-fields.ts";
-	import type { Suggestion } from "../lib/entries.ts";
 	import { session } from "../lib/session.svelte.ts";
-	import type { TagsAnswer } from "../lib/types.ts";
+	import OptionsInput from "./OptionsInput.svelte";
 	import Suggestions from "./Suggestions.svelte";
-	import TagsInput from "./TagsInput.svelte";
 
 	interface Props {
 		fields: FormFields;
@@ -43,16 +41,8 @@
 		kindInput?.focus();
 	}
 
-	let tags: Suggestion[] = $state.raw([]);
-	$effect(() => {
-		api.get<TagsAnswer>("api/tags").then(
-			({ items }) => {
-				tags = items.map(({ tag }) => ({ value: tag }));
-			},
-			// without suggestions a tag is just typed
-			() => {},
-		);
-	});
+	const folders = $derived(catalog.items.flatMap(({ folder }) => folder ?? []));
+	const tags = $derived(catalog.items.flatMap(({ tags }) => tags));
 </script>
 
 <div>
@@ -86,16 +76,24 @@
 	{@render problemOf?.("lifecycle")}
 </div>
 <div>
-	<FieldInput
-		bind:value={fields.group}
-		class="mb-0"
-		label="Group"
-		labelLeftBreakpoint={0}
-		autocomplete="off"
+	<OptionsInput
+		label="Folder"
+		bind:value={
+			() => (fields.folder ? [fields.folder] : []),
+			([folder = ""]) => (fields.folder = folder)
+		}
+		options={folders}
+		isSingle
+		openLabel="Choose a folder"
 	/>
-	{@render problemOf?.("group")}
+	{@render problemOf?.("folder")}
 </div>
 <div>
-	<TagsInput label="Tags" bind:value={fields.tags} suggestions={tags} />
+	<OptionsInput
+		label="Tags"
+		bind:value={fields.tags}
+		options={tags}
+		openLabel="Choose tags"
+	/>
 	{@render problemOf?.("tags")}
 </div>

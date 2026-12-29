@@ -6,6 +6,7 @@ import { after, before, describe, test } from "node:test";
 import type { Driver } from "@marianmeres/sqlkit";
 import { openSqlite } from "@marianmeres/sqlkit/sqlite";
 import { ROLLCALL } from "../src/actor.ts";
+import { getEndpoint } from "../src/db/endpoints.ts";
 import { appendLog, queryLog } from "../src/db/log.ts";
 import { migrateDatabase } from "../src/db/migrations.ts";
 import { DATABASE_FILE, openDatabase } from "../src/db/open.ts";
@@ -58,6 +59,23 @@ describe("openDatabase", () => {
 		assert.deepEqual(await schemaOf(db), schema);
 		assert.equal((await queryLog(db)).items.length, 1);
 		await close();
+	});
+
+	test("a group from before version 1.10.0 is the folder", async () => {
+		const own = openSqlite();
+		await migrateDatabase(own);
+		// as it was then
+		await own.exec("alter table endpoint rename column folder to grp");
+		await own.query("delete from __migrate__ where version = ?", ["1.10.0"]);
+		const at = new Date(now()).toISOString();
+		await own.query(
+			"insert into endpoint (id, grp, created_at, created_by, updated_at, updated_by) " +
+				"values ('shop', 'acme', ?, 'anna', ?, 'anna')",
+			[at, at],
+		);
+		assert.equal(await migrateDatabase(own), 1);
+		assert.equal((await getEndpoint(own, "shop"))?.folder, "acme");
+		await own.close();
 	});
 
 	test("dataDir is created, holds the file, and keeps its rows when reopened", async () => {

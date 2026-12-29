@@ -4,7 +4,6 @@
 		AlertConfirmPrompt,
 		AppShellSimple,
 		Button,
-		ColorSchemeSwitcher,
 		DismissibleMessage,
 		EmptyState,
 		Header,
@@ -25,6 +24,7 @@
 	import Freezes from "./screens/Freezes.svelte";
 	import Log from "./screens/Log.svelte";
 	import Overview from "./screens/Overview.svelte";
+	import Settings from "./screens/Settings.svelte";
 	import Transfer from "./screens/Transfer.svelte";
 
 	const TITLES: Record<Screen, string> = {
@@ -36,6 +36,7 @@
 		log: "Log",
 		agents: "Agents",
 		transfer: "Import / export",
+		settings: "Settings",
 		unknown: "There is no such page",
 	};
 
@@ -100,7 +101,6 @@
 		{#snippet avatar()}
 			<div class="flex items-center gap-1 sm:gap-2">
 				<SearchBox />
-				<ColorSchemeSwitcher size="sm" />
 				<UserMenu />
 			</div>
 		{/snippet}
@@ -149,6 +149,8 @@
 			<Agents />
 		{:else if screen === "transfer"}
 			<Transfer />
+		{:else if screen === "settings"}
+			<Settings />
 		{:else}
 			<EmptyState title={TITLES.unknown}>
 				{#snippet actions()}

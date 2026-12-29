@@ -37,7 +37,8 @@ export interface Endpoint {
 	kind: string | null;
 	/** The name of a configured lifecycle state. `null` is "not triaged". */
 	lifecycle: string | null;
-	group: string | null;
+	/** What it belongs to, such as a client or a project: one, or none. */
+	folder: string | null;
 	tags: string[];
 	appOwners: string[];
 	deployOwners: string[];
@@ -58,7 +59,7 @@ const FIELDS = [
 	"url",
 	"kind",
 	"lifecycle",
-	"group",
+	"folder",
 	"tags",
 	"appOwners",
 	"deployOwners",
@@ -330,7 +331,7 @@ function newEndpoint(id: string, time: number, actor: Readonly<Actor>): Endpoint
 		url: null,
 		kind: null,
 		lifecycle: null,
-		group: null,
+		folder: null,
 		tags: [],
 		appOwners: [],
 		deployOwners: [],
@@ -398,7 +399,7 @@ function toColumns(fields: Fields): Record<string, unknown> {
 		url_key: fields.url === null ? null : urlKey(fields.url),
 		kind: fields.kind,
 		lifecycle: fields.lifecycle,
-		grp: fields.group,
+		folder: fields.folder,
 		hosting: fields.hosting,
 		notes: fields.notes,
 		tags: json(fields.tags),
@@ -421,7 +422,7 @@ function toEndpoint(row: Row): Endpoint {
 		url: r.url as string | null,
 		kind: r.kind as string | null,
 		lifecycle: r.lifecycle as string | null,
-		group: r.grp as string | null,
+		folder: r.folder as string | null,
 		tags: r.tags as string[],
 		appOwners: r.app_owners as string[],
 		deployOwners: r.deploy_owners as string[],
@@ -448,7 +449,7 @@ function checkPatch(ctx: CatalogContext, patch: EndpointPatch): Partial<Fields> 
 	if (patch.lifecycle !== undefined) {
 		out.lifecycle = checkLifecycle(ctx, patch.lifecycle);
 	}
-	if (patch.group !== undefined) out.group = line(patch.group, "group");
+	if (patch.folder !== undefined) out.folder = checkFolder(patch.folder);
 	if (patch.tags !== undefined) out.tags = normalizeTags(patch.tags ?? []);
 	if (patch.appOwners !== undefined) {
 		out.appOwners = checkOwners(patch.appOwners, "appOwners");
@@ -465,6 +466,16 @@ function checkPatch(ctx: CatalogContext, patch: EndpointPatch): Partial<Fields> 
 /** Trimmed text. Blank text clears the field, as `null` does. */
 function line(value: unknown, field: Field): string | null {
 	return value === null ? null : text(value, field).trim() || null;
+}
+
+/**
+ * A folder can be in another one, as in `acme/shop`. It is still one text, and each way to
+ * type it is stored as the same one: `/acme / shop/` too.
+ */
+function checkFolder(value: unknown): string | null {
+	const parts = (line(value, "folder") ?? "").split("/");
+	const names = parts.map((part) => part.trim().replace(/\s+/g, " "));
+	return names.filter((name) => name !== "").join("/") || null;
 }
 
 function checkUrl(value: unknown): string | null {

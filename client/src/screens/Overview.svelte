@@ -46,6 +46,12 @@
 	/** Where the endpoint's own page is. */
 	const hrefOf = ({ id }: CatalogItem) => `#/endpoints/${id}`;
 
+	/** A click beside the link of a row. The end of selecting some text is a click too. */
+	function openRow(item: CatalogItem): void {
+		if (getSelection()?.isCollapsed === false) return;
+		location.hash = hrefOf(item);
+	}
+
 	const filter = $derived(route.current.query.q ?? "");
 	const sort = $derived(
 		SORTS.find((name) => name === route.current.query.sort) ?? "attention",
@@ -158,11 +164,16 @@
 		<Button href="#/add" intent="primary">Add endpoints</Button>
 	</div>
 
-	<!-- Below the threshold the columns have no room, and each endpoint is a card. -->
+	<!--
+		Below the threshold the columns have no room, and each endpoint is a card. A pill has a
+		cursor of its own, which would say that a row cannot be clicked there.
+	-->
 	<DataTable
+		class="[&_tbody_.stuic-pill]:cursor-pointer"
 		columns={COLUMNS}
 		data={items}
 		getRowId={({ id }) => id}
+		onRowClick={openRow}
 		rowHref={hrefOf}
 		rowHrefColumn="endpoint"
 		classRowLink="block"

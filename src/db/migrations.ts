@@ -243,5 +243,10 @@ export async function migrateDatabase(db: Driver): Promise<number> {
 		`),
 	);
 
+	// a group of people is something else, and so is a group of log actions
+	migrate.addVersion("1.10.0", ({ db }) =>
+		db.exec("alter table endpoint rename column grp to folder"),
+	);
+
 	return await migrate.up();
 }

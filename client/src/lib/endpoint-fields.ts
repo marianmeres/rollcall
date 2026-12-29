@@ -7,7 +7,7 @@
 import { addEntries } from "./entries.ts";
 import type { CatalogItem, EndpointLink, EndpointPatch } from "./types.ts";
 
-const TEXTS = ["name", "url", "kind", "lifecycle", "group", "hosting"] as const;
+const TEXTS = ["name", "url", "kind", "lifecycle", "folder", "hosting"] as const;
 const LISTS = ["tags", "appOwners", "deployOwners"] as const;
 
 type TextField = (typeof TEXTS)[number];
@@ -23,7 +23,7 @@ export function emptyFields(): FormFields {
 		url: "",
 		kind: "",
 		lifecycle: "",
-		group: "",
+		folder: "",
 		hosting: "",
 		tags: [],
 		appOwners: [],

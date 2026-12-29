@@ -3,6 +3,7 @@ import type { CatalogAnswer, Freeze, FreezesAnswer } from "../src/lib/types.ts";
 import {
 	expect,
 	expectNoSidewaysScroll,
+	expectOpen,
 	expectReadable,
 	shot,
 	signIn,
@@ -54,6 +55,33 @@ const dayIn = (days: number) =>
 	new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(
 		Date.now() + days * DAY_MS,
 	);
+
+/** A day as the field of a picker shows it. */
+const asShown = (day: string) =>
+	new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(
+		Date.parse(day),
+	);
+
+/** Picks a day in the field's dialog, or the first and the last one of a range. */
+async function pickDays(within: Locator, label: string, ...days: string[]) {
+	await field(within, label).click();
+	const picker = within.page().getByRole("dialog", { name: /^Select date/ });
+	await expectOpen(picker);
+	for (const day of days) {
+		const shown = picker.locator(`button[data-iso="${day}"]:not([data-outside])`);
+		const [first = ""] = await isoDaysOf(picker);
+		const step = day < first ? "Previous month" : "Next month";
+		while ((await shown.count()) === 0) await button(picker, step).click();
+		await shown.click();
+	}
+	return picker;
+}
+
+/** The days that the calendar shows, without those of the months around. */
+const isoDaysOf = (picker: Locator) =>
+	picker
+		.locator("button[data-iso]:not([data-outside])")
+		.evaluateAll((days) => days.map((day) => day.getAttribute("data-iso") ?? ""));
 
 /** `24 Dec`, of such a day. */
 function inWords(day: string): string {
@@ -190,9 +218,9 @@ test("a freeze for today is created, extended and ended", async ({
 	await button(form, `Remove ${own("api")}`).click();
 
 	// whole days come first, and today is one
-	await expect(field(form, "From")).toHaveValue(dayIn(0));
-	await expect(field(form, "To")).toHaveValue(dayIn(0));
-	await expect(field(form, "From, time")).toHaveCount(0);
+	await expect(field(form, "From – to")).toHaveText(asShown(dayIn(0)));
+	await expect(field(form, "Start time")).toHaveCount(0);
+	await expect(field(form, "End time")).toHaveCount(0);
 	await expect(form.locator("[data-moments]")).toHaveText(
 		new RegExp(
 			`From .+ ${inWords(dayIn(0))} .*00:00 until .+ ${inWords(dayIn(1))} .*00:00\\. ` +
@@ -238,16 +266,19 @@ test("a freeze for today is created, extended and ended", async ({
 	await extend.click();
 	const extending = dialog(page, `Extend the freeze of ${deck}`);
 	await expect(field(extending, "Whole days")).toBeChecked();
-	await expect(field(extending, "To")).toHaveValue(dayIn(0));
-	await expect(field(extending, "From")).toHaveCount(0);
+	await expect(field(extending, "To")).toHaveText(asShown(dayIn(0)));
+	await expect(field(extending, "From – to")).toHaveCount(0);
 	await expect(field(extending, "Reason")).toHaveCount(0);
 	await button(extending, "Extend").click();
 	await expect(extending.getByRole("alert")).toHaveText(
 		"The new end must be later than the present one",
 	);
-	await field(extending, "To").fill(dayIn(2));
+	await expect(await pickDays(extending, "To", dayIn(2))).toBeHidden();
+	await expect(field(extending, "To")).toHaveText(asShown(dayIn(2)));
+	await expect(field(extending, "To")).toBeFocused();
 	await field(extending, "Whole days").uncheck();
-	await field(extending, "To, time").fill("18:30");
+	await expect(field(extending, "Start time")).toHaveCount(0);
+	await field(extending, "End time").fill("18:30");
 	await expect(extending.locator("[data-moments]")).toContainText(
 		new RegExp(`Then until .+ ${inWords(dayIn(2))} .*18:30\\.`),
 	);
@@ -347,7 +378,7 @@ test("an upcoming freeze is edited, and cancelled", async ({ page }) => {
 	await button(upcoming, `Edit the freeze of ${api}`).click();
 	const form = dialog(page, `Edit the freeze of ${api}`);
 	await expect(field(form, "For whom")).toHaveValue("Petr");
-	await expect(field(form, "From")).toHaveCount(0);
+	await expect(field(form, "From – to")).toHaveCount(0);
 	await expect(field(form, "To")).toHaveCount(0);
 	// what is typed counts without Enter too
 	await endpointsField(form).fill(deck);
@@ -386,7 +417,7 @@ test("what is refused is explained at its field", async ({ page, pageErrors }) =
 		await expect(alert).toHaveText(message);
 		await expect(alert).toBeInViewport();
 		const near = alert.locator("xpath=..");
-		await expect(near.locator("input, textarea").first()).toHaveAccessibleName(label);
+		await expect(field(near, label)).toHaveCount(1);
 	};
 
 	await create.click();
@@ -397,27 +428,38 @@ test("what is refused is explained at its field", async ({ page, pageErrors }) =
 	await expect(endpointsField(form)).toHaveValue("no-such-thing");
 
 	await endpointsField(form).fill(own("api"));
-	// the last day goes along with the first
-	await field(form, "From").fill(dayIn(9));
-	await expect(field(form, "To")).toHaveValue(dayIn(9));
-	await field(form, "To").fill(dayIn(7));
+	// a range that has no last day yet
+	const picker = await pickDays(form, "From – to", dayIn(9));
+	await expectWellShown(page, "freezes-days");
+	await page.keyboard.press("Escape");
+	await expect(picker).toBeHidden();
+	await expect(field(form, "From – to")).toHaveText(`${asShown(dayIn(9))} – …`);
 	await create.click();
-	await isAt("To", "A freeze must end after it starts");
+	await isAt("From – to", "Choose a day");
 	await expectWellShown(page, "freezes-refused");
 
-	await field(form, "From").fill("");
+	// it goes on where it was left, and the two days are put in their order
+	await field(form, "Whole days").uncheck();
+	await expect(await pickDays(form, "From – to", dayIn(7))).toBeHidden();
+	await expect(form.locator("[data-moments]")).toContainText(
+		new RegExp(
+			`From .+ ${inWords(dayIn(7))} .*08:00 until .+ ${inWords(dayIn(9))} .*17:00\\.`,
+		),
+	);
+	await pickDays(form, "From – to", dayIn(9), dayIn(9));
+	await field(form, "Start time").fill("18:00");
 	await create.click();
-	await isAt("From", "Choose a day");
-	await field(form, "From").fill(dayIn(-9));
-	await field(form, "To").fill(dayIn(-1));
+	await isAt("From – to", "A freeze must end after it starts");
+
+	await pickDays(form, "From – to", dayIn(-9), dayIn(-1));
 	await create.click();
-	await isAt("To", "The end of a new freeze must be in the future");
+	await isAt("From – to", "The end of a new freeze must be in the future");
 	expect((await readFreezes(page)).upcoming.map(({ forWhom }) => forWhom)).toEqual([
 		"Petr",
 	]);
 
 	// what is typed is not lost when nobody answers
-	await field(form, "To").fill(dayIn(1));
+	await pickDays(form, "From – to", dayIn(0), dayIn(1));
 	await page.route("**/api/freezes", (route) =>
 		route.request().method() === "POST" ? route.abort() : route.fallback(),
 	);

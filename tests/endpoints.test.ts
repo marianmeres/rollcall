@@ -80,7 +80,7 @@ describe("creating", () => {
 			url: null,
 			kind: null,
 			lifecycle: null,
-			group: null,
+			folder: null,
 			tags: [],
 			appOwners: [],
 			deployOwners: [],
@@ -106,7 +106,7 @@ describe("creating", () => {
 			url: "https://shop.example.com/api",
 			kind: "something nobody listed",
 			lifecycle: "live",
-			group: "acme",
+			folder: "acme",
 			tags: ["demo", "v2"],
 			appOwners: ["anna"],
 			deployOwners: ["ops@example.com", "Bob"],
@@ -140,7 +140,7 @@ describe("creating", () => {
 	});
 
 	test("a field that was sent empty is not among the ones set", async () => {
-		const { changed } = await put("shop", { name: "Shop", group: null, tags: [] });
+		const { changed } = await put("shop", { name: "Shop", folder: null, tags: [] });
 		assert.deepEqual(changed, ["name"]);
 		assert.deepEqual((await logRows())[0]?.data, { name: "Shop" });
 	});
@@ -214,7 +214,7 @@ describe("changing", () => {
 			url: "https://shop.example.com",
 			kind: "api",
 			lifecycle: "live",
-			group: "acme",
+			folder: "acme",
 			tags: ["demo"],
 			appOwners: ["anna"],
 			deployOwners: ["bob"],
@@ -236,11 +236,11 @@ describe("changing", () => {
 	});
 
 	test("blank text clears a field too, and other text is trimmed", async () => {
-		await put("shop", { name: "  Shop ", group: "acme", notes: "text" });
+		await put("shop", { name: "  Shop ", folder: "acme", notes: "text" });
 		assert.equal((await getEndpoint(db, "shop"))?.name, "Shop");
-		const { endpoint } = await put("shop", { name: " ", group: "", notes: "\n" });
+		const { endpoint } = await put("shop", { name: " ", folder: "", notes: "\n" });
 		assert.equal(endpoint.name, null);
-		assert.equal(endpoint.group, null);
+		assert.equal(endpoint.folder, null);
 		assert.equal(endpoint.notes, null);
 	});
 
@@ -255,7 +255,7 @@ describe("changing", () => {
 		const first = await put("shop", patch);
 		const log = await logRows();
 		time += 60_000;
-		for (const again of [patch, {}, { name: undefined }, { group: null }]) {
+		for (const again of [patch, {}, { name: undefined }, { folder: null }]) {
 			const result = await put("shop", again, BOT);
 			assert.deepEqual(result, {
 				endpoint: first.endpoint,
@@ -370,6 +370,33 @@ describe("the lifecycle", () => {
 	});
 });
 
+describe("a folder", () => {
+	const saved = async (folder: string) =>
+		(await put("shop", { folder })).endpoint.folder;
+
+	test("can be in another one, and has one spelling", async () => {
+		const typed = ["acme/shop", " acme / shop ", "/acme/shop/", "acme//shop"];
+		for (const text of typed) assert.equal(await saved(text), "acme/shop", text);
+		for (const text of ["acme", "/acme", "acme/", "acme / "]) {
+			assert.equal(await saved(text), "acme", text);
+		}
+		assert.equal(await saved("Acme  Corp/Big \t shop"), "Acme Corp/Big shop");
+	});
+
+	test("without a name is none", async () => {
+		for (const text of ["/", " / ", "//"]) {
+			await saved("acme");
+			assert.equal(await saved(text), null, text);
+		}
+	});
+
+	test("in another spelling is no change", async () => {
+		await saved("acme/shop");
+		const { changed } = await put("shop", { folder: "/acme / shop" });
+		assert.deepEqual(changed, []);
+	});
+});
+
 describe("tags", () => {
 	const numbered = (n: number) => Array.from({ length: n }, (_, i) => `tag ${i}`);
 
@@ -464,7 +491,7 @@ test("a value of the wrong type is refused with the name of its field", async ()
 		"url",
 		"kind",
 		"lifecycle",
-		"group",
+		"folder",
 		"hosting",
 		"notes",
 	]) {
@@ -480,7 +507,7 @@ test("a value of the wrong type is refused with the name of its field", async ()
 
 describe("a key that is no field", () => {
 	const FIELDS = [
-		...["name", "url", "kind", "lifecycle", "group", "tags", "appOwners"],
+		...["name", "url", "kind", "lifecycle", "folder", "tags", "appOwners"],
 		...["deployOwners", "hosting", "links", "notes"],
 	];
 
@@ -496,7 +523,10 @@ describe("a key that is no field", () => {
 			const patch = JSON.parse(`{ "name": "Shop", "${field}": null }`);
 			await refuses(patch, "unknown_field", { field, allowed: FIELDS });
 		}
-		await assert.rejects(putAny("shop", { owner: "anna" }), /group, tags, appOwners/);
+		await assert.rejects(
+			putAny("shop", { owner: "anna" }),
+			/folder, tags, appOwners/,
+		);
 	});
 
 	test("the message names the route when the field is set by another one", async () => {

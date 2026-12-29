@@ -18,10 +18,11 @@ export interface FreezeFields {
 	endpoints: string[];
 	/** The freeze is from the start of `fromDay` to the end of `toDay`, and has no times. */
 	wholeDays: boolean;
-	/** `2026-12-24`, or empty, as a date field has it. */
+	/** `2026-12-24`, or empty. */
 	fromDay: string;
 	/** `17:00`, or empty, as a time field has it. */
 	fromTime: string;
+	/** Empty as well while a range is picked and has only its first day. */
 	toDay: string;
 	toTime: string;
 	forWhom: string;
