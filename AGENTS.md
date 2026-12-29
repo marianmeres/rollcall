@@ -54,6 +54,10 @@ ROLLCALL_CONFIG_DIR=tests/fixtures/config SESSION_SECRET="$(openssl rand -hex 32
 	PUBLIC_URL=http://localhost:21481 node src/main.ts
 ```
 
+A second dev server can run beside this one, for another instance. `ROLLCALL_DEV_PORT` is its port, which
+is then the one in that instance's `PUBLIC_URL`, and `ROLLCALL_DEV_SERVER` is where that instance listens,
+such as `http://127.0.0.1:3000`.
+
 ### The browser tests
 
 The ones in `client/e2e/` need a browser, once per version of the test runner:

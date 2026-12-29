@@ -5,6 +5,9 @@
  * path. What differs from one instance to another, the theme too, comes from the server when
  * the page runs.
  *
+ * Several dev servers can run at once, each for an instance of its own: `ROLLCALL_DEV_PORT` is
+ * where this one listens, and `ROLLCALL_DEV_SERVER` the instance that it is for.
+ *
  * @module
  */
 
@@ -13,8 +16,11 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
-/** Where `node src/main.ts` listens when nothing else is said. */
-const SERVER = "http://127.0.0.1:21480";
+/** Where the instance listens: by default, where `node src/main.ts` does. */
+const SERVER = process.env.ROLLCALL_DEV_SERVER || "http://127.0.0.1:21480";
+
+/** Where this dev server listens. */
+const DEV_PORT = Number(process.env.ROLLCALL_DEV_PORT || 21481);
 
 /** What the server answers also in development. */
 const SERVER_PATHS = ["/api", "/health", "/id", "/theme.css"];
@@ -23,6 +29,8 @@ const here = (path: string): string => fileURLToPath(new URL(path, import.meta.u
 
 export default defineConfig({
 	base: "./",
+	// one for each dev server: Vite allows only one at a time in the same directory
+	cacheDir: here(`./node_modules/.vite/${DEV_PORT}`),
 	plugins: [svelte(), tailwindcss()],
 	build: {
 		outDir: here("../dist/client"),
@@ -30,7 +38,7 @@ export default defineConfig({
 		emptyOutDir: true,
 	},
 	server: {
-		port: 21481,
+		port: DEV_PORT,
 		// the server has to know this address (PUBLIC_URL), so another port would not do
 		strictPort: true,
 		proxy: Object.fromEntries(SERVER_PATHS.map((path) => [path, SERVER])),
