@@ -201,8 +201,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       '@marianmeres/idgate':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.6.0
+        version: 0.6.0
       '@marianmeres/ntfy':
         specifier: ^0.3.0
         version: 0.3.0
@@ -253,14 +253,14 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       '@marianmeres/idgate':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.6.0
+        version: 0.6.0
       '@marianmeres/simple-router':
         specifier: ^3.5.0
         version: 3.5.0
       '@marianmeres/stuic':
-        specifier: ^3.227.0
-        version: 3.227.0(@marianmeres/trend-chart@0.6.0)(svelte@5.63.0)
+        specifier: ^3.228.0
+        version: 3.228.0(@marianmeres/trend-chart@0.6.0)(svelte@5.63.0)
       '@marianmeres/trend-chart':
         specifier: ^0.6.0
         version: 0.6.0
@@ -433,8 +433,8 @@ packages:
   '@marianmeres/icons-fns@6.0.0':
     resolution: {integrity: sha512-JjoKbTeRrIMA3U2JGWOOvOjX2zlnEK/aTevyrSnE4+ABeODFssoBJW5Tds2cZ2BJcEp7qd/rlyV9ojnWSjgyvQ==}
 
-  '@marianmeres/idgate@0.5.0':
-    resolution: {integrity: sha512-VGdJW/dFM2yNU8tmdPc7m1iXrGaYHMt7eSarFI1j92lTh2oYNsxVpluckufaCV8gWxj8C6GoQK+C+1dJO9PupA==}
+  '@marianmeres/idgate@0.6.0':
+    resolution: {integrity: sha512-t/7GWA7u0q/Q+VWP2t/BGoO85OJ8hUDpVYP3MXS3J6RFLyYLNHADemar6jriJuhVDsVSM5REWrDJyUssVSSn6w==}
     engines: {node: '>=24.12'}
     hasBin: true
 
@@ -497,8 +497,8 @@ packages:
   '@marianmeres/store@3.1.1':
     resolution: {integrity: sha512-oaUNTmTOjLIaa9An/zYyPkZFqwUj6ajdhv3v9069rH+o/d7PBb9a+V9Lvxxe9pjeKdYwnvpiR1j0NXk7MypVJg==}
 
-  '@marianmeres/stuic@3.227.0':
-    resolution: {integrity: sha512-L0/K0v79cZD0y7VLr784K9LbN/jq64z0eTHh6B/23hQ5CXKyjtU3zAqajFyTShSZk/SBppc2a6ndf6gj1MOydg==}
+  '@marianmeres/stuic@3.228.0':
+    resolution: {integrity: sha512-9Rn6lCLtqrSWrl1KWCylakb/btrdyBDGHqGemuxBc7JItegg2KsPJKNnOhc8Io2aK9dmXwLbj1XMp3s7jPpkLg==}
     peerDependencies:
       '@codemirror/commands': ^6.0.0
       '@codemirror/lang-markdown': ^6.0.0
@@ -1457,7 +1457,7 @@ snapshots:
 
   '@marianmeres/icons-fns@6.0.0': {}
 
-  '@marianmeres/idgate@0.5.0':
+  '@marianmeres/idgate@0.6.0':
     dependencies:
       '@marianmeres/clog': 3.23.1
       '@marianmeres/demino': 2.2.0
@@ -1531,7 +1531,7 @@ snapshots:
     dependencies:
       '@marianmeres/pubsub': 3.1.0
 
-  '@marianmeres/stuic@3.227.0(@marianmeres/trend-chart@0.6.0)(svelte@5.63.0)':
+  '@marianmeres/stuic@3.228.0(@marianmeres/trend-chart@0.6.0)(svelte@5.63.0)':
     dependencies:
       '@marianmeres/calendar-utils': 2.1.0
       '@marianmeres/clog': 3.23.1
