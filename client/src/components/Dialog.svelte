@@ -22,7 +22,6 @@
 	const uid = $props.id();
 
 	let modal: Modal | undefined = $state();
-	let box: HTMLDivElement | undefined = $state();
 	let isOpen = $state(false);
 
 	/** @param opener gets the focus back. */
@@ -34,7 +33,7 @@
 		modal?.close();
 	}
 
-	/** Escape is easily pressed by mistake. A button is not. */
+	/** Escape is easily pressed by mistake, and so is the way back on a phone. A button is not. */
 	async function mayClose(): Promise<boolean> {
 		if (isBusy) return false;
 		const lost = loss();
@@ -48,30 +47,10 @@
 		}
 		return isSure;
 	}
-
-	// The library hears Escape only when the focus is in the dialog. What else closes one, such
-	// as the way back on a phone, is between it and the browser.
-	$effect(() => {
-		const dialog = box?.closest("dialog");
-		if (!dialog) return;
-		const oncancel = async (event: Event) => {
-			event.preventDefault();
-			if (await mayClose()) modal?.close();
-		};
-		// the browser does not let itself be stopped twice in a row
-		const onnativeclose = () => modal?.close();
-		dialog.addEventListener("cancel", oncancel);
-		dialog.addEventListener("close", onnativeclose);
-		return () => {
-			dialog.removeEventListener("cancel", oncancel);
-			dialog.removeEventListener("close", onnativeclose);
-		};
-	});
 </script>
 
 <Modal
 	bind:this={modal}
-	bind:el={box}
 	bind:visible={
 		() => isOpen,
 		(visible) => {

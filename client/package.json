@@ -17,7 +17,7 @@
     "@marianmeres/http-utils": "^3.0.0",
     "@marianmeres/idgate": "^0.6.0",
     "@marianmeres/simple-router": "^3.5.0",
-    "@marianmeres/stuic": "^3.228.0",
+    "@marianmeres/stuic": "^3.228.1",
     "@marianmeres/trend-chart": "^0.6.0",
     "@playwright/test": "^1.66.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
