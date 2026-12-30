@@ -9,6 +9,7 @@ For a service that reports on itself, and for its health endpoint, read
 
 - [Create an agent](#create-an-agent)
 - [What to tell an AI agent](#what-to-tell-an-ai-agent)
+- [A skill for your AI agent](#a-skill-for-your-ai-agent)
 - [Add the endpoint](#add-the-endpoint)
 - [Ask before you touch it](#ask-before-you-touch-it)
 - [A deploy script](#a-deploy-script)
@@ -66,6 +67,71 @@ read its guide:
 - Never override a freeze unless I tell you to, for this one deploy.
 - Write what you learn about the deployment into the agents' metadata. Never write a secret there.
 ```
+
+## A skill for your AI agent
+
+The text above is for one project. With a skill, your AI agent can work in rollcall from every project:
+"add this project to rollcall", "is anything frozen?", "freeze the demo until Friday, 6 pm". Here is one to
+copy, in the format of [Agent Skills](https://agentskills.io), which Claude Code and others read:
+
+- [`SKILL.md`](./skills/rollcall/SKILL.md) tells the agent how to work in rollcall, what to ask you
+  before it does it, and to stop on `423`. What the routes are it reads from your rollcall, in
+  `/api/guide.md`.
+- [`rollcall.sh`](./skills/rollcall/rollcall.sh) sends its requests, so that the token gets into no
+  command and no conversation. It needs `sh` and `curl` 7.76 or newer.
+
+Everyone who wants one goes through these steps:
+
+1. Create an agent of your own on the screen **Agents**, and name it so that the log says whose it is, such
+   as `claude-jana`. A name is never free again. With `read` access it can only look things up, and with
+   `write` it can do all that the skill is about.
+
+2. Copy the skill. Claude Code reads it from `~/.claude/skills/`, and Codex from `~/.agents/skills/`:
+
+    ```sh
+    dir=~/.claude/skills/rollcall
+    from=https://raw.githubusercontent.com/marianmeres/rollcall/master/docs/skills/rollcall
+    mkdir -p "$dir"
+    curl -fsSL -o "$dir/SKILL.md" "$from/SKILL.md"
+    curl -fsSL -o "$dir/rollcall.sh" "$from/rollcall.sh"
+    ```
+
+3. Make a file for the address and the token that only you can read:
+
+    ```sh
+    mkdir -p ~/.config/rollcall
+    touch ~/.config/rollcall/env
+    chmod 600 ~/.config/rollcall/env
+    ```
+
+    Write these two lines into it, in your editor and without quotes. Never paste the token into the
+    conversation with the agent:
+
+    ```sh
+    ROLLCALL_URL=https://rollcall.acme.example
+    ROLLCALL_TOKEN=<the token>
+    ```
+
+4. Try it. The answer has the name of your agent under `actor`:
+
+    ```sh
+    sh ~/.claude/skills/rollcall/rollcall.sh GET /api/boot
+    ```
+
+Then start a new session, and ask it what is in rollcall.
+
+**For the whole team**, commit the directory to a project, as `.claude/skills/rollcall/`. It has no token
+in it, so then everybody needs only the steps 1 and 3. It is also the place for what your team has agreed on.
+Add it at the end of `SKILL.md`: how an id is made, which tags and folders you use, who has to agree to a
+freeze.
+
+**For a second rollcall**, copy the directory under another name. In the copy, change `name` and
+`description` in `SKILL.md`, so that the agent can tell the two apart, and the line with `env_file` in
+`rollcall.sh`.
+
+The skill asks the agent to be careful, and cannot make it. What rollcall itself refuses is in
+[what an agent may not do](#what-an-agent-may-not-do). All else an agent with `write` access can do, also by
+mistake, and every program that runs as you can read the token.
 
 ## Add the endpoint
 

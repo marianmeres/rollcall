@@ -212,6 +212,10 @@ dist/            `tsc -p tsconfig.build.json` output, and the client's build in 
                  gitignored; published
 docs/            the documents for those who use it; published as well, so nothing of a plan or
                  of a single deployment belongs there
+docs/skills/rollcall/
+                 a skill to copy, for an AI agent that works in somebody's rollcall. It leaves the
+                 routes to `/api/guide.md`, and `docs/agents.md` says how to set it up.
+                 `tests/skill.test.ts` runs its script, a POSIX `sh`, against a real server
 tmp/             scratch, gitignored
 ```
 
@@ -388,6 +392,8 @@ into the header, its link, with a look at `collapseThreshold`. The address goes 
   config module, people and groups, messages, themes
 - [docs/deploy.md](./docs/deploy.md) — the image, compose, the reverse proxy, backups, upgrades
 - [docs/agents.md](./docs/agents.md) — for who wires a deploy script or an AI agent
+- [docs/skills/rollcall/SKILL.md](./docs/skills/rollcall/SKILL.md) — a skill that people copy for their own
+  AI agent, with the script that sends its requests; not instructions for working on this repository
 - [docs/contract.md](./docs/contract.md) — how a service takes part: its health endpoint, the
   reports, a deploy script that stops on a freeze, the kit
 - [docs/api.md](./docs/api.md) — every route, the errors, the rights, the log actions
