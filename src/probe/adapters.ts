@@ -1,6 +1,6 @@
 /**
- * What a check can be (PRODUCT 5.1): the built-in adapters `http`, `json` and `html`, the
- * custom ones next to them, and the one way any of them is run.
+ * What a check can be (PRODUCT 5.1): the built-in adapters `http`, `json`, `html` and
+ * `grpc`, the custom ones next to them, and the one way any of them is run.
  *
  * @module
  */
@@ -11,6 +11,7 @@ import { MAX_VALUE_LENGTH, KEY as METADATA_KEY } from "../db/metadata.ts";
 import type { ResolvedOptions } from "../options.ts";
 import { realTimers, type TimerHandle, type Timers } from "../time.ts";
 import { parseUrl } from "../url.ts";
+import { parseTarget, targetOf } from "./grpc.ts";
 import { valueAt } from "./path.ts";
 import type { AdapterField, CheckAdapter, CheckContext, CheckResult } from "./types.ts";
 
@@ -46,6 +47,11 @@ interface JsonSettings {
 interface HtmlSettings {
 	selector?: string;
 	contains?: string;
+}
+
+interface GrpcSettings {
+	target?: string;
+	service?: string;
 }
 
 const URL_FIELD: AdapterField = {
@@ -229,7 +235,52 @@ const html: CheckAdapter = {
 	},
 };
 
-const BUILT_IN = { http, json, html };
+const GRPC_FIELDS: AdapterField[] = [
+	{
+		key: "target",
+		label: "Host and port",
+		type: "text",
+		placeholder: "grpc.example.com:50051",
+		help: "The ones in the endpoint's own URL when empty.",
+	},
+	{
+		key: "service",
+		label: "Service",
+		type: "text",
+		help: "The name of one service on that server. The whole server when empty.",
+	},
+];
+
+const grpc: CheckAdapter = {
+	label: "gRPC health",
+	description:
+		"Passes when the server answers SERVING to the standard gRPC health check " +
+		"(grpc.health.v1). Without TLS.",
+	fields: GRPC_FIELDS,
+	validate(settings) {
+		const refusal = checkSettings(GRPC_FIELDS, settings);
+		if (refusal) return refusal;
+		const { target } = settings as GrpcSettings;
+		return target === undefined || parseTarget(target)
+			? null
+			: "Host and port (target) must be like grpc.example.com:50051";
+	},
+	async run(ctx) {
+		const { target: own, service } = ctx.settings as GrpcSettings;
+		const { timeoutMs } = ctx;
+		// whatever the scheme of the URL is: an address that was added without one got https
+		const target = own ?? targetOf(ctx.endpoint.url);
+		if (target === null) {
+			return failed("Host and port is needed: the endpoint has no URL with a port");
+		}
+		const answer = await ctx.grpcHealth(target, { service, timeoutMs });
+		const { status, elapsedMs, error } = answer;
+		const message = error?.message ?? status ?? undefined;
+		return { ok: status === "SERVING", elapsedMs, message };
+	},
+};
+
+const BUILT_IN = { http, json, html, grpc };
 
 // --- all of them ----------------------------------------------------------------------
 

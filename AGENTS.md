@@ -98,7 +98,9 @@ src/people.ts    the names behind the ids, for whatever shows a person; from `pe
                  the table `person`, which has everyone who was here (db/people.ts)
 src/db/          the tables: every write checks its input and logs itself in one transaction
 src/probe/       health checks: a request goes out only through `createProbe` (fetch.ts), which
-                 applies the address rule (target-guard.ts), the time limit and the size limit;
+                 applies the address rule (target-guard.ts), the time limit and the size limit.
+                 What `fetch` cannot ask, which is the health of a gRPC server, is in grpc.ts,
+                 under the same rule and limits and on a connection of its own;
                  an adapter (adapters.ts) decides what passes, and runs only through `runCheck`;
                  scheduler.ts runs what is due, and never holds a transaction open for a request
 src/health.ts    what the checks found: each endpoint's own state, every result and every change
@@ -142,13 +144,15 @@ client/src/lib/  what the screens share: the API, the session, the address, the 
                  needs no browser is in plain modules (`routes.ts`, `poll.ts`, `format.ts`, `filter.ts`,
                  `markdown.ts`, `entries.ts`, `endpoint-fields.ts`, `metadata-rows.ts`,
                  `check-fields.ts`, `freeze-fields.ts`, `log-details.ts`, `search-options.ts`,
-                 `graph.ts`, `dependency-tree.ts`, `layout.ts`, `themes.ts`, `roll.ts`), which the suites in
-                 `tests/` run.
+                 `graph.ts`, `dependency-tree.ts`, `layout.ts`, `themes.ts`, `roll.ts`, `help.ts`),
+                 which the suites in `tests/` run.
                  `graph.ts` is the server's `src/graph.ts`, so both say the same of what a freeze
                  protects. `dependency-tree.ts` makes the rows of the tree from it, and `layout.ts`
                  the places of the boxes and lines in the drawing. `log-details.ts`
                  finds the values before and after in the data of a log row: an action that keeps
-                 them in a new way needs a case there
+                 them in a new way needs a case there. `help.ts` has every explanation of the UI,
+                 each a topic, and `GUIDES`, the topics of each screen. The states of a lifecycle
+                 and the kinds are the instance's own, so a text about them is made from its options
 client/src/components/, client/src/screens/
                  what screens are made of, and one file per screen. A screen starts with a
                  `PageHead`, and its parts are `Section`s, which have no frame of their own: one
@@ -163,6 +167,11 @@ client/src/components/, client/src/screens/
                  and rows of a key and a value are typed into a `MapInput`. The settings of a check have no
                  form of their own: `SettingField` draws each from what `GET /api/adapters` says of
                  it, so a new adapter needs nothing in the client.
+                 A topic of `help.ts` is shown by a `Help`, the "?" beside a title or a label, which
+                 opens a popover (`help` of a `Section`, `withHelp` for a field of the library), by a
+                 tooltip (`explain`, `explainTopic`, `columnHead`), and by the `Guide` beside the
+                 title of a screen, a dialog with all of the screen's topics. There are no tooltips on
+                 a touch screen, so what one says is in the screen's guide too, as a whole
                  A freeze is made and changed in a `FreezeForm`, on its screen or in a `FreezeDialog`
                  `SearchBox` is in the header of every screen. Its shortcut is the only key that the
                  app adds, and does nothing while a dialog is open. What else goes into the header
@@ -223,7 +232,8 @@ tmp/             scratch, gitignored
    `expectReadable`, `expectNoSidewaysScroll` and `shot`. All specs share one instance and
    nothing is put back between them: change an entry of your own, or undo the change. A
    spec that says where the focus is waits for a dialog with `expectOpen` before it types
-   into it, because a dialog takes the focus when it opens.
+   into it, because a dialog takes the focus when it opens. A field with a "?" is looked up with
+   `getByLabel("Lifecycle", { exact: true })`, because the "?" is named `Help: Lifecycle`.
 5. **Publishing** — `dist` and `docs` only (`files`), `exports` with `types` first, and
    `tests/package.test.ts` lists every name that the two entries export. After a change to any
    of these or to the dependencies run `pnpm run smoke:npm`, which needs the registry, and
@@ -324,7 +334,8 @@ command above, its own name and `--size 3000`, and look at it: a text that is to
 broken where nobody wanted it.
 
 **An adapter** — a file or a constant in `src/probe/adapters.ts`, added to `BUILT_IN`, and its name to
-`RESERVED_ADAPTER_NAMES` in `src/options.ts`. It makes requests only with the `probe` it is given.
+`RESERVED_ADAPTER_NAMES` in `src/options.ts`. It makes requests only with what it is given, `probe` and
+`grpcHealth`. Another protocol is another of those in `CheckContext`, made in `createProbe`.
 `fields` is enough for its form in the UI. Tests go into `tests/adapters.test.ts`, and a row into the
 table of `docs/api.md`.
 
@@ -334,7 +345,8 @@ table of `docs/api.md`.
 `client/src/lib/log-details.ts` needs a case. Then a row in `docs/api.md`.
 
 **A screen** — its name in `Screen` and its address in the router, both in `client/src/lib/routes.ts`;
-a file in `client/src/screens/`, with a `PageHead` and its parts as `Section`s in a `panel`; in
+a file in `client/src/screens/`, with a `PageHead` and its parts as `Section`s in a `panel`; when it
+has something to explain, its topics in `client/src/lib/help.ts` and its guide in `GUIDES` there; in
 `client/src/App.svelte` its title, its branch and, when it belongs
 into the header, its link, with a look at `collapseThreshold`. The address goes into
 `tests/client-routes.test.ts`, and the screen gets a spec in `client/e2e/`.

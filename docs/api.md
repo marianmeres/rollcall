@@ -602,8 +602,15 @@ is left out follows [the options of the instance](./configuration.md#options).
 | `http`  | on a 2xx status                                                               | `expectStatus`: other statuses that pass, such as `[401]`                                                                                                                                                                                         |
 | `json`  | on a 2xx status with a JSON body                                              | `path` and `equals`: the text that has to be at a path such as `db.status`. `read`: what goes into the agents' metadata, as an object of keys and paths. `contract`: whether the answer follows [the contract](./contract.md#the-health-endpoint) |
 | `html`  | on a 2xx status, when the page that the server sends has an element or a text | `selector`: a CSS selector that has to match. `contains`: a text that has to be in what it matches, or in the page. One of the two is needed                                                                                                      |
+| `grpc`  | when a gRPC server says that it is `SERVING`                                  | `target`: its host and port, such as `grpc.example.com:50051`. `service`: the name of one service on it, instead of the whole server                                                                                                              |
 
-All three take `url`, for a check of another address than the endpoint's own.
+The first three take `url`, for a check of another address than the endpoint's own. Without a `target`,
+`grpc` takes the host and port of the endpoint's URL, `http` or `https`, which then has to name the port.
+
+`grpc` uses the [standard protocol](https://grpc.io/docs/guides/health-checking/),
+`grpc.health.v1.Health/Check`, always without TLS, and `message` has what came back: the status, such as
+`SERVING`, or the error of gRPC, such as `UNIMPLEMENTED` from a server that has no health service. Some
+servers do not look at `service`, and answer the same to a name that they do not have.
 
 #### `GET /api/adapters`
 

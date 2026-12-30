@@ -4,6 +4,7 @@ import {
 	type AddressClass,
 	assertTargetAllowed,
 	classifyAddress,
+	resolveAllowed,
 	TargetRefusedError,
 	type TargetRule,
 } from "../src/probe/target-guard.ts";
@@ -231,6 +232,21 @@ describe("assertTargetAllowed", () => {
 					return true;
 				},
 			);
+		}
+	});
+});
+
+describe("resolveAllowed", () => {
+	test("gives every address of a name, or the address itself", async () => {
+		const both = ["93.184.216.34", "2606:2800:220:1::1"];
+		const lookup = async () => both;
+		assert.deepEqual(
+			await resolveAllowed("shop.example", { targets: "public", lookup }),
+			both,
+		);
+		for (const ip of both) {
+			const rule = { targets: "public", lookup: noLookup } as const;
+			assert.deepEqual(await resolveAllowed(ip, rule), [ip]);
 		}
 	});
 });

@@ -8,9 +8,10 @@ import type {
 	CheckAdapter,
 	CheckContext,
 	CheckResult,
+	GrpcHealthResponse,
 	ProbeResponse,
 } from "../src/probe/types.ts";
-import type { Timers } from "../src/time.ts";
+import { handTimers } from "./helpers.ts";
 
 const URL_A = "https://shop.example/health";
 const TIMEOUT_MS = 7_000;
@@ -64,6 +65,7 @@ function context(
 			calls.push(args);
 			return response;
 		},
+		grpcHealth: async () => assert.fail("no gRPC server is asked"),
 		now: () => 0,
 		...overrides,
 	};
@@ -80,7 +82,7 @@ function assertFails(result: CheckResult, message: string): void {
 	assert.deepEqual({ ok: result.ok, message: result.message }, { ok: false, message });
 }
 
-describe("every built-in adapter", () => {
+describe("every built-in adapter that asks a URL", () => {
 	// settings with which each passes on `PASSING`
 	const PASSING = answer(200, { status: "ok" });
 	const cases: [name: string, settings: Settings][] = [
@@ -470,21 +472,101 @@ describe("html", () => {
 	});
 });
 
-describe("runCheck", () => {
-	/** Timers that fire by hand. */
-	function handTimers() {
-		const waiting = new Map<number, { fn: () => void; ms: number }>();
-		let last = 0;
-		const timers: Timers = {
-			setTimeout(fn, ms) {
-				waiting.set(++last, { fn, ms });
-				return last;
+describe("grpc", () => {
+	const TARGET = "grpc.acme.example:50051";
+
+	/** Runs the adapter against one answer, and tells what it asked for. */
+	async function ask(
+		settings: Settings,
+		answer: Omit<GrpcHealthResponse, "elapsedMs">,
+		url: string | null = URL_A,
+	) {
+		assert.equal(refusal("grpc", settings), null);
+		const calls: Parameters<CheckContext["grpcHealth"]>[] = [];
+		const { ctx, calls: requests } = context({
+			settings,
+			endpoint: { id: "shop", url },
+			grpcHealth: async (...args) => {
+				calls.push(args);
+				return { elapsedMs: 42, ...answer };
 			},
-			clearTimeout: (handle) => void waiting.delete(handle as number),
-		};
-		return { timers, waiting };
+		});
+		const result = await runCheck(builtIn("grpc"), ctx);
+		assert.equal(requests.length, 0);
+		return { result, calls };
 	}
 
+	test("passes on SERVING, and on no other status", async () => {
+		for (const status of ["SERVING", "NOT_SERVING", "UNKNOWN", "SERVICE_UNKNOWN"]) {
+			const { result } = await ask({ target: TARGET }, { ok: true, status });
+			assert.deepEqual(result, {
+				ok: status === "SERVING",
+				elapsedMs: 42,
+				message: status,
+			});
+		}
+	});
+
+	test("fails with the reason when there is no status", async () => {
+		const message = "UNIMPLEMENTED: unknown service";
+		const error = { kind: "other", message } as const;
+		const { result } = await ask(
+			{ target: TARGET },
+			{ ok: false, status: null, error },
+		);
+		assertFails(result, message);
+	});
+
+	test("asks its target, for a service if it has one, within the time limit", async () => {
+		for (const service of [undefined, "acme.Shop"]) {
+			const settings = { target: TARGET, ...(service && { service }) };
+			const { calls } = await ask(settings, { ok: true, status: "SERVING" });
+			assert.deepEqual(calls, [[TARGET, { service, timeoutMs: TIMEOUT_MS }]]);
+		}
+	});
+
+	test("asks the host and port of the endpoint's URL without a target", async () => {
+		const serving = { ok: true, status: "SERVING" };
+		const { result, calls } = await ask({}, serving, `https://${TARGET}/`);
+		assert.equal(result.ok, true);
+		assert.equal(calls[0]?.[0], TARGET);
+		// its own comes first
+		const other = await ask({ target: TARGET }, serving, "https://acme.example:1/");
+		assert.equal(other.calls[0]?.[0], TARGET);
+	});
+
+	test("fails when neither has a host and a port", async () => {
+		for (const url of [null, URL_A]) {
+			const { result, calls } = await ask({}, { ok: true, status: "SERVING" }, url);
+			assertFails(
+				result,
+				"Host and port is needed: the endpoint has no URL with a port",
+			);
+			assert.equal(calls.length, 0);
+		}
+	});
+
+	test("refuses a target that is no host and port", () => {
+		for (const target of ["grpc.acme.example", `http://${TARGET}`]) {
+			assert.equal(
+				refusal("grpc", { target }),
+				"Host and port (target) must be like grpc.example.com:50051",
+			);
+		}
+	});
+
+	test("refuses a setting it does not know, and one of another type", () => {
+		for (const [settings, message] of [
+			[{ url: URL_A }, '"url" is not a setting of this adapter'],
+			[{ target: 50051 }, "target must be a text that is not empty"],
+			[{ target: TARGET, service: "" }, "service must be a text that is not empty"],
+		] as const) {
+			assert.equal(refusal("grpc", settings), message);
+		}
+	});
+});
+
+describe("runCheck", () => {
 	test("turns what a custom adapter throws into a failed result", async () => {
 		const runs: CheckAdapter["run"][] = [
 			() => {
@@ -588,10 +670,10 @@ describe("the list of adapters", () => {
 		resolveAdapters(resolveOptions({ adapters: custom }));
 
 	test("has the built-in ones and then the custom ones", () => {
-		assert.deepEqual([...adapters.keys()], ["http", "json", "html"]);
+		assert.deepEqual([...adapters.keys()], ["http", "json", "html", "grpc"]);
 		const queue = { run };
 		const all = withCustom({ queue });
-		assert.deepEqual([...all.keys()], ["http", "json", "html", "queue"]);
+		assert.deepEqual([...all.keys()], ["http", "json", "html", "grpc", "queue"]);
 		assert.equal(all.get("queue"), queue);
 		// a name comes from a request, so it must not find what every object has
 		assert.equal(all.get("constructor"), undefined);
@@ -605,18 +687,19 @@ describe("the list of adapters", () => {
 				queue: { run, label: "Queue", description: "Is it short?", fields },
 			}),
 		);
-		assert.deepEqual(described.slice(3), [
+		assert.deepEqual(described.slice(4), [
 			{ name: "plain", label: "plain", description: null, fields: [] },
 			{ name: "queue", label: "Queue", description: "Is it short?", fields },
 		]);
 		assert.deepEqual(
 			described
-				.slice(0, 3)
+				.slice(0, 4)
 				.map(({ name, fields }) => [name, fields.map((field) => field.key)]),
 			[
 				["http", ["url", "expectStatus"]],
 				["json", ["url", "contract", "path", "equals", "read"]],
 				["html", ["url", "selector", "contains"]],
+				["grpc", ["target", "service"]],
 			],
 		);
 		assert.deepEqual(JSON.parse(JSON.stringify(described)), described);

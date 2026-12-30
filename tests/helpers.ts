@@ -7,7 +7,7 @@ import type { Demino } from "@marianmeres/demino";
 import type { Actor } from "../src/actor.ts";
 import type { AppContext } from "../src/context.ts";
 import { type Agent, createAgent } from "../src/db/agents.ts";
-import type { RollcallOptions } from "../src/options.ts";
+import type { RollcallOptions, Timers } from "../src/options.ts";
 import { buildRollcall, type Rollcall } from "../src/rollcall.ts";
 import type { RouteDef } from "../src/routes/registry.ts";
 
@@ -215,4 +215,18 @@ export function sampleOf({ method, path, sample }: RouteDef): {
 		path: sample?.query ? `${filled}?${sample.query}` : filled,
 		body: sample?.body,
 	};
+}
+
+/** Timers that fire by hand. */
+export function handTimers() {
+	const waiting = new Map<number, { fn: () => void; ms: number }>();
+	let last = 0;
+	const timers: Timers = {
+		setTimeout(fn, ms) {
+			waiting.set(++last, { fn, ms });
+			return last;
+		},
+		clearTimeout: (handle) => void waiting.delete(handle as number),
+	};
+	return { timers, waiting };
 }

@@ -35,7 +35,7 @@ const SAMPLE = {
 
 export function registerCheckRoutes(app: Demino, ctx: AppContext): void {
 	const { db, now, options, scheduler } = ctx;
-	const { probe, dispose } = createProbe(options);
+	const { probe, grpcHealth, dispose } = createProbe(options);
 	ctx.onClose(dispose);
 
 	register(
@@ -120,6 +120,7 @@ export function registerCheckRoutes(app: Demino, ctx: AppContext): void {
 					settings: check.settings,
 					timeoutMs: applyDefaults(check, options.probe).timeoutSec * 1000,
 					probe,
+					grpcHealth,
 					now,
 				},
 				options.timers,

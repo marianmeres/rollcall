@@ -231,6 +231,7 @@ describe("the example of a config directory", () => {
 				settings: { maxMs: 200 },
 				timeoutMs: 1000,
 				now: () => 0,
+				grpcHealth: async () => assert.fail("no gRPC server is asked"),
 				probe: async () => ({
 					ok: true,
 					status: 200,

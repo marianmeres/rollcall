@@ -3,6 +3,7 @@ export type {
 	CheckAdapter,
 	CheckContext,
 	CheckResult,
+	GrpcHealthResponse,
 	LifecycleState,
 	OwnIdgateOptions,
 	ProbeResponse,

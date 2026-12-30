@@ -56,7 +56,7 @@ flowchart LR
 	bus ==>|"health.changed"| alerts
 	bus ==>|"freeze.changed<br/>freeze.override<br/>freeze.violation"| watch
 
-	scheduler -->|"GET"| endpoints
+	scheduler -->|"asks for their health"| endpoints
 	scheduler -->|"results and states"| db
 	alerts -->|"incidents"| db
 	alerts --> dispatch

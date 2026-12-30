@@ -2,8 +2,8 @@
  * Which addresses a check may reach (PRODUCT 5.1). The request module asks before the first
  * request and again before every redirect.
  *
- * One gap stays: a name can resolve differently between the lookup made here and the
- * connection, and the built-in `fetch` cannot be told which address to connect to.
+ * One gap stays for what goes through `fetch`: a name can resolve differently between the
+ * lookup made here and the connection, and `fetch` cannot be told which address to connect to.
  *
  * @module
  */
@@ -86,8 +86,17 @@ export async function assertTargetAllowed(url: string, rule: TargetRule): Promis
 	const parsed = parseUrl(url, ["http:", "https:"]);
 	if (!parsed) throw new TargetRefusedError("only http and https can be checked");
 
-	// the parser has turned every notation of an IPv4 address into the dotted one
-	const host = parsed.hostname.replace(/^\[|\]$/g, "");
+	await resolveAllowed(parsed.hostname.replace(/^\[|\]$/g, ""), rule);
+}
+
+/**
+ * The addresses of a host that a check may connect to: all it has, because every one has to
+ * pass. The host is one that the URL parser wrote, without brackets: the parser turns every
+ * notation of an IPv4 address into the dotted one.
+ *
+ * @throws as `assertTargetAllowed` does.
+ */
+export async function resolveAllowed(host: string, rule: TargetRule): Promise<string[]> {
 	const addresses = isIP(host) ? [host] : await rule.lookup(host);
 	if (addresses.length === 0) {
 		throw Object.assign(new Error("the name has no address"), { code: "ENOTFOUND" });
@@ -100,6 +109,7 @@ export async function assertTargetAllowed(url: string, rule: TargetRule): Promis
 			throw new TargetRefusedError(`address not allowed (${found})`);
 		}
 	}
+	return addresses;
 }
 
 function rangeList(...ranges: string[]): BlockList {

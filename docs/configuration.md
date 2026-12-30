@@ -286,8 +286,8 @@ Every message is in the log, with what became of it.
 
 ## A check of your own
 
-`http`, `json` and `html` are built in. More of them are functions in `adapters`, by the name that
-a check then uses. This one passes when the answer comes in time:
+`http`, `json`, `html` and `grpc` are [built in](./api.md#checks). More of them are functions in
+`adapters`, by the name that a check then uses. This one passes when the answer comes in time:
 
 ```js
 export default {
@@ -312,7 +312,7 @@ export default {
 
 | Part          | Needed | What it is                                                                                                                                                        |
 | ------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `run(ctx)`    | yes    | Makes the check. `ctx` has `endpoint` (`id` and `url`), `settings`, `timeoutMs`, `probe` and `now`                                                                |
+| `run(ctx)`    | yes    | Makes the check. `ctx` has `endpoint` (`id` and `url`), `settings`, `timeoutMs`, `probe`, `grpcHealth` and `now`                                                  |
 | `label`       | no     | What the UI calls it. The name, when there is none                                                                                                                |
 | `description` | no     | One or two sentences for the UI                                                                                                                                   |
 | `fields`      | no     | The settings, from which the UI makes the form: `{ key, label, type, required, placeholder, help }`, where `type` is `text`, `number`, `boolean`, `list` or `map` |
@@ -322,11 +322,15 @@ export default {
 `finalUrl`, `redirects`, `elapsedMs`, `text()` and, when no answer came, `error`. It keeps to the
 rule for addresses, to the time limit and to the size limit. A `fetch` of your own does not.
 
+`grpcHealth(target, { service })` asks the gRPC server at a `host:port` for its health, under the same
+rule and limits, and never throws either. It answers with `ok`, `status` such as `SERVING`, `elapsedMs`
+and, when no status came, `error`.
+
 `run` returns `{ ok }`, and may add `status`, `elapsedMs`, a short `message`, `declared` (keys and
 texts for the agents' metadata) and `flags`. One that throws, or takes longer than the time limit,
 has failed.
 
-The names `http`, `json`, `html` and `none` are taken. When an adapter is removed from the
+The names `http`, `json`, `html`, `grpc` and `none` are taken. When an adapter is removed from the
 options, the checks that use it fail from then on.
 
 ## Themes, light and dark

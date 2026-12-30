@@ -253,7 +253,7 @@ const endpoint = (await send("GET", path, { cookie })).json();
 assert.partialDeepStrictEqual(endpoint, { id: "acme-demo-api", ...fields });
 
 const { items } = (await send("GET", "/api/adapters", { cookie })).json();
-assert.deepEqual(items.map((a) => a.name), ["http", "json", "html", "fast"]);
+assert.deepEqual(items.map((a) => a.name), ["http", "json", "html", "grpc", "fast"]);
 JS
 
 [ -s "$work/data/rollcall.sqlite" ] || fail "there is no database in the mounted directory"

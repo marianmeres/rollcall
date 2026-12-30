@@ -251,7 +251,7 @@ describe("setting a check", () => {
 			const answer = await put({ adapter });
 			assert.deepEqual(refused(answer), [400, "unknown_adapter", "adapter"]);
 			const { allowed } = answer.json.error.details;
-			assert.deepEqual(allowed, ["http", "json", "html", "echo"]);
+			assert.deepEqual(allowed, ["http", "json", "html", "grpc", "echo"]);
 		}
 		assert.equal(await stored(), null);
 	});
@@ -442,6 +442,17 @@ describe("testing a check", () => {
 		assert.deepEqual(requested, []);
 	});
 
+	test("a gRPC server is asked under it too, here and in a run", async () => {
+		await create("shop");
+		const check = { adapter: "grpc", settings: { target: "169.254.169.254:80" } };
+		assert.equal((await put(check)).status, 200);
+		const run = await t.call("POST", "/api/endpoints/shop/check-now", agent);
+		for (const { json } of [await tryOut(check), run]) {
+			assert.equal(json.result.ok, false);
+			assert.equal(json.result.message, "address not allowed (link-local)");
+		}
+	});
+
 	test("without a URL of its own it follows the endpoint's", async () => {
 		await create("shop", { url: URL_A });
 		await create("shop", { url: `${URL_A}/v2` });
@@ -491,9 +502,9 @@ describe("a custom adapter", () => {
 		assert.deepEqual(Object.keys(json), ["items", "defaults", "targets"]);
 		assert.deepEqual(
 			json.items.map(({ name }: { name: string }) => name),
-			["http", "json", "html", "echo"],
+			["http", "json", "html", "grpc", "echo"],
 		);
-		assert.deepEqual(json.items[3], {
+		assert.deepEqual(json.items[4], {
 			name: "echo",
 			label: "Echo",
 			description: null,

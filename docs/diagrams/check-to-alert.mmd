@@ -18,7 +18,7 @@ sequenceDiagram
 
 	loop every second, for the checks that are due, up to 8 at once
 		S->>D: Which checks are due?
-		S->>E: GET, if the address is allowed
+		S->>E: A request, if the address is allowed
 		E-->>S: An answer, or none within 10 s
 		Note over E,S: The adapter says whether it passed
 		S->>D: In one transaction: the result, the state,<br/>and what it read for the agents' metadata

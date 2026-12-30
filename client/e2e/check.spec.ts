@@ -174,6 +174,7 @@ test("another adapter has another form", async ({ page }) => {
 		"http",
 		"json",
 		"html",
+		"grpc",
 		"acme-heartbeat",
 	]);
 	await expect(field(check, "Other statuses that pass")).toBeVisible();
@@ -194,7 +195,7 @@ test("another adapter has another form", async ({ page }) => {
 	await expect(result(check)).toContainText('"all systems stop" is not in #status');
 
 	// with the keyboard, to one that rollcall does not have by itself
-	await adapter(check, "html").focus();
+	await adapter(check, "grpc").focus();
 	await page.keyboard.press("ArrowRight");
 	await expect(adapter(check, "acme-heartbeat")).toBeChecked();
 	await expect(field(check, "CSS selector")).toHaveCount(0);
@@ -208,6 +209,48 @@ test("another adapter has another form", async ({ page }) => {
 	expect((await read(page, id)).check).toMatchObject({
 		adapter: "acme-heartbeat",
 		settings: { url: targetUrl("/ok") },
+	});
+});
+
+test("a gRPC server is checked by its host and port", async ({ page, pageErrors }) => {
+	pageErrors.allow(/status of 400/);
+	const id = await openOwn(page, "grpc");
+	const check = section(page, "Check");
+	await button(check, "Add a check").click();
+	await adapter(check, "grpc").click();
+	await expect(check).toContainText("Passes when the server answers SERVING");
+	await expect(field(check, "URL")).toHaveCount(0);
+	await expect(field(check, "Service")).toHaveAccessibleDescription(
+		/The whole server when empty/,
+	);
+	const hostAndPort = field(check, "Host and port");
+	await button(check, "Test").click();
+	await expect(result(check)).toContainText(
+		"Host and port is needed: the endpoint has no URL with a port",
+	);
+	await hostAndPort.fill(targetUrl("/"));
+	await button(check, "Test").click();
+	await expect(check.getByRole("alert")).toHaveText(
+		"Host and port (target) must be like grpc.example.com:50051",
+	);
+
+	// something listens there, and it speaks no gRPC
+	const noAnswer = /^\s*✕ failed\s*\d+ ms · no gRPC answer\s*$/;
+	await send(page, "PUT", `endpoints/${id}`, { url: targetUrl("/grpc") });
+	await hostAndPort.fill("");
+	await button(check, "Test").click();
+	await expect(result(check)).toHaveText(noAnswer);
+	const target = new URL(targetUrl("/")).host;
+	await hostAndPort.fill(target);
+	await button(check, "Test").click();
+	await expect(result(check)).toHaveText(noAnswer);
+	await expectWellShown(page, "check-grpc");
+	await button(check, "Save").click();
+	await expect(button(check, "Edit check")).toBeFocused();
+	await expect(check).toContainText(target);
+	expect((await read(page, id)).check).toMatchObject({
+		adapter: "grpc",
+		settings: { target },
 	});
 });
 

@@ -20,7 +20,7 @@ export default {
 		{ name: "retired", label: "Retired", alertWhenDown: false, zombieWhenUp: true },
 	],
 
-	// Checks of your own, next to `http`, `json` and `html`.
+	// Checks of your own, next to `http`, `json`, `html` and `grpc`.
 	adapters: {
 		fast: {
 			label: "Fast enough",

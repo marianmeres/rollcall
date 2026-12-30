@@ -370,7 +370,7 @@ describe("resolveOptions refusals", () => {
 		refuses({ lifecycleStates: [state, { ...state }] }, "lifecycleStates[1].name");
 	});
 
-	for (const name of ["http", "json", "html", "none"]) {
+	for (const name of ["http", "json", "html", "grpc", "none"]) {
 		test(`an adapter named "${name}"`, () => {
 			refuses(
 				{ adapters: { [name]: { run: async () => ({ ok: true }) } } },

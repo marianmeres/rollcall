@@ -28,6 +28,7 @@ export type {
 	CheckAdapter,
 	CheckContext,
 	CheckResult,
+	GrpcHealthResponse,
 	ProbeResponse,
 } from "./probe/types.ts";
 export type { Timers } from "./time.ts";
@@ -96,7 +97,7 @@ export interface RollcallOptions {
 	lifecycleStates?: LifecycleState[];
 	/** The headings a new endpoint's notes start from. */
 	notesTemplate?: string[];
-	/** Custom check adapters by name, next to the built-in `http`, `json` and `html`. */
+	/** Custom check adapters by name, next to the built-in `http`, `json`, `html` and `grpc`. */
 	adapters?: Record<string, CheckAdapter>;
 	probe?: {
 		intervalSec?: number;
@@ -252,6 +253,7 @@ export const RESERVED_ADAPTER_NAMES: readonly string[] = Object.freeze([
 	"http",
 	"json",
 	"html",
+	"grpc",
 	"none",
 ]);
 

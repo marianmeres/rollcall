@@ -76,7 +76,7 @@ export function createScheduler(ctx: Omit<AppContext, "scheduler">): Scheduler {
 	const { db, now, options, logger, bus } = ctx;
 	const { timers } = options;
 	const adapters = resolveAdapters(options);
-	const { probe, dispose } = createProbe(options);
+	const { probe, grpcHealth, dispose } = createProbe(options);
 
 	/** The run of each endpoint that has one out. `null` is one without a result. */
 	const running = new Map<string, Promise<RunOutcome | null>>();
@@ -169,7 +169,7 @@ export function createScheduler(ctx: Omit<AppContext, "scheduler">): Scheduler {
 		const timeoutMs = timeoutSec * 1000;
 		return await runCheck(
 			adapter,
-			{ endpoint, settings, timeoutMs, probe, now },
+			{ endpoint, settings, timeoutMs, probe, grpcHealth, now },
 			timers,
 		);
 	}

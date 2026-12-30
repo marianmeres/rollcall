@@ -47,9 +47,9 @@ A check makes requests from inside your network, so it has a rule for addresses:
 | Link-local: `169.254.0.0/16`, `fe80::/10`, where cloud hosts serve their credentials  | no                 | no       |
 | Unspecified, multicast and broadcast                                                  | no                 | no       |
 
-`ROLLCALL_PROBE_TARGETS` chooses the column. Only `http` and `https` are allowed. When a name has
-several addresses, all of them have to pass. The rule is applied again to each redirect. Every request
-has a time limit, and no more than 1 MB of an answer is read.
+`ROLLCALL_PROBE_TARGETS` chooses the column. A check asks by `http` and `https`, and a gRPC server only
+for its health. When a name has several addresses, all of them have to pass. The rule is applied again to
+each redirect. Every request has a time limit, and no more than 1 MB of an answer is read.
 
 ## 5. What somebody wrote is shown as text
 
@@ -99,7 +99,8 @@ the API are not to be stored.
 - **The address of a check can change after it was looked at.** rollcall looks up the name, applies the
   rule, and then connects, which looks the name up again. Somebody who controls that name can answer
   differently the second time. Where this matters, let the network refuse it: run rollcall where it
-  cannot reach what no check may see.
+  cannot reach what no check may see. A `grpc` check does not have this gap: it connects to the address
+  that was looked at.
 - **Who may write chooses what is checked.** Every person and every agent with `write` access can point a
   check at any address that the rule allows, and learns from the result whether something answers there.
   The `json` check can also copy values of the answer into the metadata. With the default `any` this

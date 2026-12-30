@@ -1,6 +1,6 @@
 /**
  * The one way a check makes a request: under the address rule, with a time limit and a size
- * limit, and never twice.
+ * limit, and never twice. What `fetch` can ask is asked here, and gRPC in `grpc.ts`.
  *
  * @module
  */
@@ -9,8 +9,10 @@ import { createFetcher, PageFetchError } from "@marianmeres/page-fetcher";
 import { createHttpAdapter } from "@marianmeres/page-fetcher/adapters";
 import type { ResolvedOptions } from "../options.ts";
 import { VERSION } from "../version.ts";
+import { createGrpcHealth } from "./grpc.ts";
+import { networkMessage, type ProbeError, untilAborted } from "./network.ts";
 import { assertTargetAllowed, TargetRefusedError } from "./target-guard.ts";
-import type { CheckContext, ProbeResponse } from "./types.ts";
+import type { CheckContext } from "./types.ts";
 
 export interface Probe {
 	/**
@@ -18,18 +20,19 @@ export interface Probe {
 	 * `ok: true`. Whatever goes wrong comes back as `error`; it never throws.
 	 */
 	probe: CheckContext["probe"];
-	/** After this every `probe()` ends as an error. */
+	/** Asks a gRPC server for its health. It never throws either. */
+	grpcHealth: CheckContext["grpcHealth"];
+	/** After this every request ends as an error. */
 	dispose(): Promise<void>;
 }
 
-type ProbeError = NonNullable<ProbeResponse["error"]>;
-
 export function createProbe(
-	options: Pick<ResolvedOptions, "probe" | "now" | "fetch" | "lookup">,
+	options: Pick<ResolvedOptions, "probe" | "now" | "timers" | "fetch" | "lookup">,
 ): Probe {
 	const { now, lookup } = options;
 	const { targets, maxBodyBytes } = options.probe;
 	const defaultTimeoutMs = options.probe.timeoutSec * 1000;
+	const grpc = createGrpcHealth(options);
 
 	// The library follows redirects itself, one call for each, so this sees every hop.
 	const guarded: typeof fetch = (input, init) => {
@@ -110,37 +113,9 @@ export function createProbe(
 				};
 			}
 		},
-		dispose: () => fetcher.dispose(),
+		grpcHealth: grpc.grpcHealth,
+		async dispose() {
+			await Promise.all([fetcher.dispose(), grpc.dispose()]);
+		},
 	};
-}
-
-/** Settles like `work`, or rejects with the signal's reason when that comes first. */
-function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-	return new Promise((resolve, reject) => {
-		const abort = () => reject(signal.reason);
-		if (signal.aborted) abort();
-		signal.addEventListener("abort", abort, { once: true });
-		work.then(resolve, reject).finally(() =>
-			signal.removeEventListener("abort", abort),
-		);
-	});
-}
-
-/**
- * Names the reason by its code, such as `ECONNREFUSED`: the text next to a code holds the
- * address that a name resolved to.
- */
-function networkMessage(cause: unknown): string {
-	// `fetch` throws "fetch failed" and puts the reason below it
-	const reason = cause instanceof Error ? cause.cause : undefined;
-	const text =
-		codeOf(cause) ??
-		codeOf(reason) ??
-		(reason instanceof Error ? reason.message : null);
-	return text ? `network error (${text})` : "network error";
-}
-
-function codeOf(error: unknown): string | null {
-	const code = error instanceof Error && "code" in error ? error.code : null;
-	return typeof code === "string" ? code : null;
 }

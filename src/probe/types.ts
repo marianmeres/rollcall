@@ -28,6 +28,17 @@ export interface ProbeResponse {
 	};
 }
 
+/** What a gRPC server answered about its health. `grpcHealth()` resolves with it, never throws. */
+export interface GrpcHealthResponse {
+	/** The health service answered, with any status. */
+	ok: boolean;
+	/** Its status, such as `"SERVING"` or `"NOT_SERVING"`. */
+	status: string | null;
+	elapsedMs: number;
+	/** When the call failed on the server, the message starts with the code: `UNIMPLEMENTED`. */
+	error?: ProbeResponse["error"];
+}
+
 /** What an adapter's `run` receives. */
 export interface CheckContext {
 	endpoint: { id: string; url: string | null };
@@ -35,6 +46,14 @@ export interface CheckContext {
 	timeoutMs: number;
 	/** Makes one request under the address rule and the limits. Never throws. */
 	probe(url: string, init?: { timeoutMs?: number }): Promise<ProbeResponse>;
+	/**
+	 * Asks the gRPC server at `host:port` for its health (`grpc.health.v1`), without TLS, under
+	 * the same rule and limits. Without a service it is about the whole server. Never throws.
+	 */
+	grpcHealth(
+		target: string,
+		init?: { service?: string; timeoutMs?: number },
+	): Promise<GrpcHealthResponse>;
 	now(): number;
 }
 
@@ -61,7 +80,7 @@ export interface AdapterField {
 	help?: string;
 }
 
-/** A check adapter: built in (`http`, `json`, `html`) or passed in the `adapters` option. */
+/** A check adapter: built in (`http`, `json`, `html`, `grpc`) or passed in the `adapters` option. */
 export interface CheckAdapter {
 	label?: string;
 	description?: string;
