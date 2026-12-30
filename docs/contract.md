@@ -45,8 +45,12 @@ It answers a `GET` with status `200` and a JSON object:
 
 The rules:
 
-1. **It reports on the service itself and never calls its dependencies.** rollcall knows the
-   dependencies, and finds out by itself which one is the cause.
+1. **It reports on the service itself, and not on other services.** It never calls another API or
+   app: rollcall knows the dependencies, and finds out by itself which one is the cause.
+   The service's own database is the exception. Ask it one cheap query, such as `select 1`, with a
+   short time limit. A service that cannot reach its database does not work, and nothing else would
+   show a wrong password or a used-up connection pool. Give the database an entry with a check too,
+   and say that the service requires it. When both are down, the alert is about the database.
 2. **It is public, so it holds no secrets.** rollcall sends no credentials with the request.
 3. **When the service is not healthy, answer `503`** with `"status": "error"`. The check passes
    only on a 2xx status with `"status": "ok"`.
