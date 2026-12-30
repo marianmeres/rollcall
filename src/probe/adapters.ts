@@ -94,7 +94,9 @@ const JSON_FIELDS: AdapterField[] = [
 		key: "contract",
 		label: "Follows the rollcall contract",
 		type: "boolean",
-		help: 'Expects "ok" at status, and reads version, commit and bootTime.',
+		help:
+			'Expects "ok" at status, and reads version, commit and bootTime. ' +
+			"Path and expected value below can stay empty: they add one more condition.",
 	},
 	{
 		key: "path",
