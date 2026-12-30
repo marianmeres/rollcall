@@ -17,19 +17,19 @@
     "@marianmeres/http-utils": "^3.0.0",
     "@marianmeres/idgate": "^0.6.0",
     "@marianmeres/simple-router": "^3.5.0",
-    "@marianmeres/stuic": "^3.228.1",
+    "@marianmeres/stuic": "^3.228.2",
     "@marianmeres/trend-chart": "^0.6.0",
-    "@playwright/test": "^1.66.0",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@playwright/test": "^1.66.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^26.6.5",
-    "marked": "^18.4.0",
+    "@types/node": "^26.6.12",
+    "marked": "^18.4.5",
     "prettier": "^3.10.3",
     "prettier-plugin-svelte": "^4.2.0",
-    "svelte": "^5.61.1",
-    "svelte-check": "^4.8.1",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
-    "vite": "^8.4.4"
+    "vite": "^8.4.6"
   }
 }

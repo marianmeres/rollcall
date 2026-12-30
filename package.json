@@ -60,10 +60,10 @@
     "rpm": "npm whoami >/dev/null && pnpm run release minor -y --before-push \"pnpm run publish:npm\""
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.3",
+    "@biomejs/biome": "^2.6.12",
     "@marianmeres/sync-versions": "^0.2.0",
-    "@types/node": "^26.6.5",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "@marianmeres/clog": "^3.23.1",
