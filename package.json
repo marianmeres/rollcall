@@ -1,6 +1,6 @@
 {
   "name": "@marianmeres/rollcall",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Internal catalog of deployed endpoints with health checks, deploy freezes and a change log",
   "license": "MIT",
   "author": "Marian Meres",
