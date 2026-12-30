@@ -210,6 +210,9 @@ rollcall is away for a few seconds. When the new version cannot be pulled, the o
 Look into the release whether `docker-compose.yaml`, `scripts/deploy.sh` or `.env.example` have changed,
 and take the new ones.
 
+A page that is open meanwhile keeps running the old version. Within a minute, or when somebody looks at it
+again, it says that there is a new one, with a button to reload. It never reloads by itself.
+
 A new version upgrades the database when it starts, and an older rollcall refuses to start with it
 from then on. So going back means the old version in `.env`, and a backup from before the upgrade. To
 have a fresh one, stop rollcall and copy the database first:

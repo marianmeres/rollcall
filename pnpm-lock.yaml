@@ -264,6 +264,9 @@ importers:
       '@marianmeres/trend-chart':
         specifier: ^0.6.0
         version: 0.6.0
+      '@marianmeres/version-monitor':
+        specifier: ^1.1.1
+        version: 1.1.1
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
@@ -572,6 +575,9 @@ packages:
     peerDependenciesMeta:
       '@marianmeres/random-human-readable':
         optional: true
+
+  '@marianmeres/version-monitor@1.1.1':
+    resolution: {integrity: sha512-QnwpkzYjotMw39NQOpAx19V1praDq8Syc6XxgtngVRJIuhYzFq+vr7xgC5lMGSlqtv9yzCwPppP1PG8XxHXKBw==}
 
   '@oxc-project/types@0.164.0':
     resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
@@ -1563,6 +1569,15 @@ snapshots:
   '@marianmeres/trend-chart@0.6.0': {}
 
   '@marianmeres/uid@1.3.0': {}
+
+  '@marianmeres/version-monitor@1.1.1':
+    dependencies:
+      '@marianmeres/clog': 3.23.1
+      '@marianmeres/semver': 1.0.1
+      '@marianmeres/store': 3.1.1
+      '@marianmeres/ticker': 1.17.1
+    transitivePeerDependencies:
+      - '@marianmeres/batch'
 
   '@oxc-project/types@0.164.0': {}
 

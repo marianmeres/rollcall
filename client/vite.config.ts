@@ -14,7 +14,8 @@
 import { fileURLToPath } from "node:url";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import manifest from "./package.json" with { type: "json" };
 
 /** Where the instance listens: by default, where `node src/main.ts` does. */
 const SERVER = process.env.ROLLCALL_DEV_SERVER || "http://127.0.0.1:21480";
@@ -27,11 +28,21 @@ const SERVER_PATHS = ["/api", "/health", "/id", "/theme.css", "/manifest.json"];
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
+/** Puts the version next to the page, for those that are open: `src/lib/version.svelte.ts`. */
+const versionFile: Plugin = {
+	name: "rollcall:version",
+	apply: "build",
+	generateBundle() {
+		const source = JSON.stringify({ version: manifest.version });
+		this.emitFile({ type: "asset", fileName: "version.json", source });
+	},
+};
+
 export default defineConfig({
 	base: "./",
 	// one for each dev server: Vite allows only one at a time in the same directory
 	cacheDir: here(`./node_modules/.vite/${DEV_PORT}`),
-	plugins: [svelte(), tailwindcss()],
+	plugins: [svelte(), tailwindcss(), versionFile],
 	build: {
 		outDir: here("../dist/client"),
 		// it is outside this package, where Vite would leave old files alone

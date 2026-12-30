@@ -19,6 +19,7 @@
 	import { route } from "./lib/route.svelte.ts";
 	import type { Screen } from "./lib/routes.ts";
 	import { session } from "./lib/session.svelte.ts";
+	import { version } from "./lib/version.svelte.ts";
 	import AddEndpoints from "./screens/AddEndpoints.svelte";
 	import Agents from "./screens/Agents.svelte";
 	import Dependencies from "./screens/Dependencies.svelte";
@@ -157,6 +158,16 @@
 	</main>
 {/snippet}
 
+{#snippet update()}
+	<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+		<p>
+			There is a new version of rollcall. Reload the page to get it. Anything you
+			have not saved will be lost.
+		</p>
+		<Button size="sm" onclick={() => location.reload()}>Reload</Button>
+	</div>
+{/snippet}
+
 {#if session.actor}
 	<!-- The backdrop is as wide as the window, and behind all that the screen holds. -->
 	<AppShellSimple
@@ -165,6 +176,10 @@
 		mainClass="mx-auto w-full max-w-7xl min-w-0 p-4 pb-12 md:p-6 md:pb-16"
 	>
 		<Backdrop />
+		{#if version.isOld}
+			<!-- It asks and does not reload by itself: somebody may be typing. -->
+			<DismissibleMessage message={update} intent="info" onDismiss={false} />
+		{/if}
 		{#if catalog.error}
 			<DismissibleMessage
 				message={`What you see may be out of date. ${catalog.error}`}

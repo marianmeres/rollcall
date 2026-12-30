@@ -142,6 +142,10 @@ client/index.html, client/public/scheme.js
                  bundled stylesheet
 client/src/App.svelte
                  the frame of every screen, and which screen is in it
+client/src/lib/version.svelte.ts
+                 whether an open page is older than the client that the server has. It compares the
+                 version it was built with to `version.json`, which the build writes next to the
+                 page (`client/vite.config.ts`). The dev server has no such file, so nothing asks
 client/src/lib/  what the screens share: the API, the session, the address, the polled catalog,
                  endpoint, freezes and agents, notices and questions, times, markdown. The logic that
                  needs no browser is in plain modules (`routes.ts`, `poll.ts`, `format.ts`, `filter.ts`,

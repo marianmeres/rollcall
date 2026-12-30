@@ -59,6 +59,7 @@ const REQUIRED = [
 	"dist/main.js",
 	"dist/healthcheck.js",
 	"dist/client/index.html",
+	"dist/client/version.json",
 ];
 
 const COMMAND_TIMEOUT_MS = 5 * 60_000;

@@ -53,6 +53,7 @@ const PUBLIC = new Set([
 	"ticker",
 	"tree",
 	"trend-chart",
+	"version-monitor",
 	// tooling named in package.json
 	"release",
 	"sync-versions",
