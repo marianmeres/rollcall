@@ -176,7 +176,7 @@
 	</ul>
 {/snippet}
 
-<PageHead title="Freezes" bind:el={heading} />
+<PageHead title="Freezes" guide="freezes" bind:el={heading} />
 
 <!-- When nothing at all is answered, the frame says so. -->
 {#if freezes.error && !catalog.error}
@@ -190,10 +190,10 @@
 {#if freezes.current}
 	<div class="flex flex-col gap-4 md:gap-6">
 		<div class="panel divide-y divide-border">
-			<Section title="Frozen now">
+			<Section title="Frozen now" help="frozenNow">
 				{@render open(freezes.current.running, false)}
 			</Section>
-			<Section title="Upcoming">
+			<Section title="Upcoming" help="upcoming">
 				{@render open(freezes.current.upcoming, true)}
 			</Section>
 		</div>
@@ -231,7 +231,7 @@
 		</div>
 		<!-- At the end, because there can be fifty of them. -->
 		<div class="panel">
-			<Section title="Past">
+			<Section title="Past" help="pastFreezes">
 				<ul class="flex flex-col divide-y divide-border">
 					{#each freezes.current.past as freeze (freeze.id)}
 						<li class="py-3 first:pt-0 last:pb-0">

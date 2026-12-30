@@ -192,7 +192,7 @@
 	</button>
 {/snippet}
 
-<PageHead title="Log" />
+<PageHead title="Log" guide="log" />
 
 <div class="mb-4 grid grid-cols-2 gap-x-3 gap-y-2 lg:grid-cols-4" role="search">
 	{@render field("actor", "Actor", `${uid}-actors`)}

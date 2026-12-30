@@ -137,7 +137,7 @@
 	</span>
 {/snippet}
 
-<PageHead title="Dependencies" />
+<PageHead title="Dependencies" guide="dependencies" />
 
 {#if catalog.counts === null}
 	{#if !catalog.error}

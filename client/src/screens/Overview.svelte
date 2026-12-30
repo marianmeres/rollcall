@@ -13,6 +13,7 @@
 		Stat,
 	} from "@marianmeres/stuic";
 	import FrozenBadge from "../components/FrozenBadge.svelte";
+	import Help from "../components/Help.svelte";
 	import HealthBadge from "../components/HealthBadge.svelte";
 	import LifecycleBadge from "../components/LifecycleBadge.svelte";
 	import Mark from "../components/Mark.svelte";
@@ -20,6 +21,7 @@
 	import PageHead from "../components/PageHead.svelte";
 	import TagList from "../components/TagList.svelte";
 	import { catalog } from "../lib/catalog.svelte.ts";
+	import { explainTopic } from "../lib/explain.ts";
 	import {
 		addToFilter,
 		ATTENTION,
@@ -33,16 +35,22 @@
 	import { route } from "../lib/route.svelte.ts";
 	import { session } from "../lib/session.svelte.ts";
 	import type { CatalogItem } from "../lib/types.ts";
+	import { columnHead } from "../lib/with-help.ts";
 
 	/** Those that hold a badge need so much, and the others get a share of the rest. */
 	const COLUMNS: DataTableColumn<CatalogItem>[] = [
-		{ key: "health", label: "Health", width: "10.5rem" },
+		{ key: "health", label: columnHead("Health", "health"), width: "10.5rem" },
 		{ key: "endpoint", label: "Endpoint", class: "whitespace-normal" },
-		{ key: "kind", label: "Kind", width: "8%" },
-		{ key: "lifecycle", label: "Lifecycle", width: "8rem" },
-		{ key: "owners", label: "Owners", width: "16%", class: "whitespace-normal" },
-		{ key: "tags", label: "Tags", width: "14%" },
-		{ key: "version", label: "Version", width: "10%" },
+		{ key: "kind", label: columnHead("Kind", "kind"), width: "8%" },
+		{ key: "lifecycle", label: columnHead("Lifecycle", "lifecycle"), width: "8rem" },
+		{
+			key: "owners",
+			label: columnHead("Owners", "owners"),
+			width: "16%",
+			class: "whitespace-normal",
+		},
+		{ key: "tags", label: columnHead("Tags", "tags"), width: "14%" },
+		{ key: "version", label: columnHead("Version", "version"), width: "10%" },
 	];
 
 	/** The colours of a tile's mark while there is something to count. */
@@ -93,7 +101,14 @@
 	<span class="inline-flex flex-wrap gap-1">
 		<HealthBadge state={health.state} />
 		{#if flags.zombie}
-			<Pill intent="warning" variant="outline" data-zombie>ZOMBIE</Pill>
+			<Pill
+				intent="warning"
+				variant="outline"
+				data-zombie
+				{@attach explainTopic("zombie")}
+			>
+				ZOMBIE
+			</Pill>
 		{/if}
 	</span>
 {/snippet}
@@ -123,7 +138,7 @@
 	{#if value}{value}{:else}<span class="text-muted-foreground">—</span>{/if}
 {/snippet}
 
-<PageHead title="Overview" lead={rollOf(catalog.items)}>
+<PageHead title="Overview" lead={rollOf(catalog.items)} guide="overview">
 	{#snippet actions()}
 		<!-- an empty catalog has the button in its middle -->
 		{#if catalog.counts && catalog.counts.total > 0}
@@ -151,6 +166,7 @@
 				class="gap-2 p-3 aria-pressed:border-primary aria-pressed:bg-surface-primary aria-pressed:ring-2 aria-pressed:ring-primary"
 				aria-pressed={isShown(tile)}
 				onclick={() => setFilter(isShown(tile) ? "" : tile.filter)}
+				{@attach explainTopic(tile.count)}
 			>
 				<span class="flex items-start justify-between gap-2">
 					<span
@@ -190,7 +206,11 @@
 			autocapitalize="none"
 			spellcheck={false}
 			useTrim={false}
-		/>
+		>
+			{#snippet inputAfter()}
+				<Help topic="filter" class="mr-3 self-center" />
+			{/snippet}
+		</FieldInput>
 		<FieldSelect
 			bind:value={
 				() => sort, (value) => route.setQuery({ sort: String(value ?? "") })

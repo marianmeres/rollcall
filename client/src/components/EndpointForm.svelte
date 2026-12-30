@@ -14,8 +14,10 @@
 	} from "../lib/endpoint-fields.ts";
 	import { notices } from "../lib/notices.ts";
 	import type { CatalogItem } from "../lib/types.ts";
+	import { withHelp } from "../lib/with-help.ts";
 	import ClassifyFields from "./ClassifyFields.svelte";
 	import FormDialog from "./FormDialog.svelte";
+	import Help from "./Help.svelte";
 	import OwnersInput from "./OwnersInput.svelte";
 
 	interface Props {
@@ -23,6 +25,8 @@
 	}
 
 	let { item }: Props = $props();
+
+	const linksId = $props.id();
 
 	let dialog: FormDialog | undefined = $state();
 	let linkList: HTMLElement | undefined = $state();
@@ -130,11 +134,19 @@
 		</div>
 		<ClassifyFields bind:fields {problemOf} />
 		<div>
-			<OwnersInput label="App owners" bind:value={fields.appOwners} />
+			<OwnersInput
+				label="App owners"
+				help="appOwners"
+				bind:value={fields.appOwners}
+			/>
 			{@render problemOf("appOwners")}
 		</div>
 		<div>
-			<OwnersInput label="Deploy owners" bind:value={fields.deployOwners} />
+			<OwnersInput
+				label="Deploy owners"
+				help="deployOwners"
+				bind:value={fields.deployOwners}
+			/>
 			{@render problemOf("deployOwners")}
 		</div>
 		<div class="md:col-span-2">
@@ -142,12 +154,16 @@
 				bind:value={fields.hosting}
 				class="mb-0"
 				label="Hosting"
+				{...withHelp("hosting")}
 				labelLeftBreakpoint={0}
 			/>
 			{@render problemOf("hosting")}
 		</div>
-		<fieldset class="min-w-0 md:col-span-2">
-			<legend class="mb-1 px-2">Links</legend>
+		<fieldset class="min-w-0 md:col-span-2" aria-labelledby={linksId}>
+			<legend class="mb-1 flex items-center gap-1 px-2">
+				<span id={linksId}>Links</span>
+				<Help topic="links" />
+			</legend>
 			<ul bind:this={linkList} class="flex flex-col gap-2">
 				{#each fields.links as link, i}
 					<li>

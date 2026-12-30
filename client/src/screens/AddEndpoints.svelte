@@ -9,6 +9,7 @@
 		H,
 	} from "@marianmeres/stuic";
 	import ClassifyFields from "../components/ClassifyFields.svelte";
+	import Help from "../components/Help.svelte";
 	import OwnersInput from "../components/OwnersInput.svelte";
 	import PageHead from "../components/PageHead.svelte";
 	import { api, errorText } from "../lib/api.ts";
@@ -28,6 +29,8 @@
 		{ key: "id", label: "Id", width: "30%", class: "whitespace-normal" },
 		{ key: "result", label: "Result", class: "whitespace-normal" },
 	];
+
+	const defaultsId = $props.id();
 
 	let text = $state("");
 	let fields = $state(emptyFields());
@@ -202,7 +205,7 @@
 	</DataTable>
 {/snippet}
 
-<PageHead title="Add endpoints" />
+<PageHead title="Add endpoints" guide="add" />
 
 {#if done}
 	<p role="status" class="mb-4 text-lg font-semibold">
@@ -230,12 +233,19 @@
 			useAutogrow={{ max: 480 }}
 			useTrim={false}
 		/>
-		<fieldset class="min-w-0">
-			<legend class="mb-1">Applied to all (optional)</legend>
+		<fieldset class="min-w-0" aria-labelledby={defaultsId}>
+			<legend class="mb-1 flex items-center gap-1">
+				<span id={defaultsId}>Applied to all (optional)</span>
+				<Help topic="addDefaults" />
+			</legend>
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<ClassifyFields bind:fields />
 				<div class="sm:col-span-2">
-					<OwnersInput label="Deploy owners" bind:value={fields.deployOwners} />
+					<OwnersInput
+						label="Deploy owners"
+						help="deployOwners"
+						bind:value={fields.deployOwners}
+					/>
 				</div>
 			</div>
 		</fieldset>

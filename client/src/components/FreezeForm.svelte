@@ -26,6 +26,7 @@
 	} from "../lib/freeze-fields.ts";
 	import { graphOf } from "../lib/graph.ts";
 	import { notices } from "../lib/notices.ts";
+	import { withHelp } from "../lib/with-help.ts";
 	import TagsInput from "./TagsInput.svelte";
 	import Time from "./Time.svelte";
 
@@ -211,6 +212,7 @@
 				bind:value={fields.forWhom}
 				class="mb-0"
 				label="For whom"
+				{...withHelp("forWhom")}
 				labelLeftBreakpoint={0}
 				placeholder="Jana (sales)"
 				autocomplete="off"
@@ -222,6 +224,7 @@
 				bind:value={fields.reason}
 				class="mb-0"
 				label="Reason"
+				{...withHelp("freezeReason")}
 				labelLeftBreakpoint={0}
 				placeholder="client demo"
 			/>

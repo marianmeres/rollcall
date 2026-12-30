@@ -16,6 +16,7 @@
 
 <script lang="ts">
 	import { Pill } from "@marianmeres/stuic";
+	import { explainTopic } from "../lib/explain.ts";
 
 	interface Props {
 		state: Health;
@@ -26,7 +27,7 @@
 	const { mark, word, intent } = $derived(STATES[state]);
 </script>
 
-<Pill {intent} data-health={state}>
+<Pill {intent} data-health={state} {@attach explainTopic(state)}>
 	<span aria-hidden="true">{mark}</span>
 	{word}
 </Pill>

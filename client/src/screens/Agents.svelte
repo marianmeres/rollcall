@@ -22,14 +22,15 @@
 	import { confirm, noticeError, notices } from "../lib/notices.ts";
 	import { session } from "../lib/session.svelte.ts";
 	import type { Agent, NewAgentAnswer } from "../lib/types.ts";
+	import { columnHead } from "../lib/with-help.ts";
 
 	/** The cells say themselves that they wrap, because on a phone they are not in a column. */
 	const COLUMNS: DataTableColumn<Agent>[] = [
 		{ key: "name", label: "Name" },
-		{ key: "access", label: "Access", width: "10%" },
+		{ key: "access", label: columnHead("Access", "access"), width: "10%" },
 		{ key: "created", label: "Created", width: "25%" },
-		{ key: "seen", label: "Last seen", width: "12%" },
-		{ key: "token", label: "Token", width: "28%" },
+		{ key: "seen", label: columnHead("Last seen", "lastSeen"), width: "12%" },
+		{ key: "token", label: columnHead("Token", "token"), width: "28%" },
 	];
 
 	const ACCESS = {
@@ -124,7 +125,7 @@
 	{/if}
 {/snippet}
 
-<PageHead title="Agents" bind:el={heading} />
+<PageHead title="Agents" guide="agents" bind:el={heading} />
 
 <!-- When nothing at all is answered, the frame says so. -->
 {#if agents.error && !catalog.error}

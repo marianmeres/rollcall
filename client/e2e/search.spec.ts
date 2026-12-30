@@ -234,7 +234,7 @@ test("it does not open over a dialog", async ({ page }) => {
 	await signIn(page, "#/endpoints/acme-db");
 	await page.getByRole("button", { name: "Freeze…" }).click();
 	const dialog = page.getByRole("dialog");
-	const reason = dialog.getByLabel("Reason");
+	const reason = dialog.getByLabel("Reason", { exact: true });
 	await reason.fill("a demo");
 	await page.keyboard.press("Control+k");
 	await page.waitForTimeout(200);

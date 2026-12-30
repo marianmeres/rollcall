@@ -1,6 +1,7 @@
 <!-- Says that an endpoint must not be touched: until when, or through which other endpoints. -->
 <script lang="ts">
 	import { Pill } from "@marianmeres/stuic";
+	import { explainTopic } from "../lib/explain.ts";
 	import type { Frozen } from "../lib/types.ts";
 	import Time from "./Time.svelte";
 
@@ -24,6 +25,7 @@
 	roundedFull={false}
 	class="max-w-full text-left leading-snug wrap-anywhere whitespace-normal"
 	data-frozen
+	{@attach explainTopic("frozen")}
 >
 	<span>
 		FROZEN

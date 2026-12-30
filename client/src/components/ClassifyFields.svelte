@@ -8,6 +8,7 @@
 	import { catalog } from "../lib/catalog.svelte.ts";
 	import type { FormFields } from "../lib/endpoint-fields.ts";
 	import { session } from "../lib/session.svelte.ts";
+	import { withHelp } from "../lib/with-help.ts";
 	import OptionsInput from "./OptionsInput.svelte";
 	import Suggestions from "./Suggestions.svelte";
 
@@ -51,6 +52,7 @@
 		bind:value={fields.kind}
 		class="mb-0"
 		label="Kind"
+		{...withHelp("kind")}
 		labelLeftBreakpoint={0}
 		autocomplete="off"
 		autocapitalize="none"
@@ -70,6 +72,7 @@
 		bind:value={fields.lifecycle}
 		class="mb-0"
 		label="Lifecycle"
+		{...withHelp("lifecycle")}
 		labelLeftBreakpoint={0}
 		options={lifecycles}
 	/>
@@ -78,6 +81,7 @@
 <div>
 	<OptionsInput
 		label="Folder"
+		help="folder"
 		bind:value={
 			() => (fields.folder ? [fields.folder] : []),
 			([folder = ""]) => (fields.folder = folder)
@@ -91,6 +95,7 @@
 <div>
 	<OptionsInput
 		label="Tags"
+		help="tags"
 		bind:value={fields.tags}
 		options={tags}
 		openLabel="Choose tags"

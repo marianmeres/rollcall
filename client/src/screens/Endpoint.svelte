@@ -17,6 +17,7 @@
 	import EndpointLink from "../components/EndpointLink.svelte";
 	import FreezeBanner from "../components/FreezeBanner.svelte";
 	import FreezeDialog from "../components/FreezeDialog.svelte";
+	import Guide from "../components/Guide.svelte";
 	import HealthBadge from "../components/HealthBadge.svelte";
 	import LifecycleBadge from "../components/LifecycleBadge.svelte";
 	import MetadataEditor from "../components/MetadataEditor.svelte";
@@ -30,6 +31,7 @@
 	import { catalog } from "../lib/catalog.svelte.ts";
 	import { endFreeze } from "../lib/end-freeze.ts";
 	import { endpoint } from "../lib/endpoint.svelte.ts";
+	import { explainTopic } from "../lib/explain.ts";
 	import { percentage } from "../lib/format.ts";
 	import { confirm, noticeError, notices } from "../lib/notices.ts";
 	import { session } from "../lib/session.svelte.ts";
@@ -149,11 +151,19 @@
 				{#if item.name !== null}
 					<span class="text-muted-foreground wrap-anywhere">{item.id}</span>
 				{/if}
+				<div class="self-center"><Guide name="endpoint" /></div>
 			</div>
 			<div class="flex flex-wrap items-center gap-2" data-status>
 				<HealthBadge state={item.health.state} />
 				{#if item.flags.zombie}
-					<Pill intent="warning" variant="outline" data-zombie>ZOMBIE</Pill>
+					<Pill
+						intent="warning"
+						variant="outline"
+						data-zombie
+						{@attach explainTopic("zombie")}
+					>
+						ZOMBIE
+					</Pill>
 				{/if}
 				{#if otherCauses(item).length > 0}
 					<span>
@@ -253,6 +263,7 @@
 
 {#snippet check({ check, health }: EndpointAnswer)}
 	{#if check}
+		{const asked = $derived(check.settings.url ?? check.settings.target)}
 		<DescriptionList divide="none">
 			<div>
 				<dt>Adapter</dt>
@@ -260,10 +271,10 @@
 					{check.adapter}{check.settings.contract === true ? ", contract" : ""}
 				</dd>
 			</div>
-			{#if typeof check.settings.url === "string"}
+			{#if typeof asked === "string"}
 				<div>
 					<dt>Asks</dt>
-					<dd>{check.settings.url}</dd>
+					<dd>{asked}</dd>
 				</div>
 			{/if}
 			<div>
@@ -378,38 +389,50 @@
 		class="grid items-start gap-4 md:gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
 	>
 		<div class="panel divide-y divide-border">
-			<Section stacked title="Catalog">{@render catalogFields(item)}</Section>
-			<Section stacked title="Owners">{@render owners(item)}</Section>
-			<Section stacked title="Metadata">
+			<Section stacked title="Catalog" help="catalogFields">
+				{@render catalogFields(item)}
+			</Section>
+			<Section stacked title="Owners" help="owners">{@render owners(item)}</Section>
+			<Section stacked title="Metadata" help="metadata">
 				<MetadataEditor {item} whose="people" />
 			</Section>
-			<Section stacked title="Agent metadata">
+			<Section stacked title="Agent metadata" help="agentMetadata">
 				<MetadataEditor {item} whose="agents" />
 			</Section>
 		</div>
 		<div class="flex min-w-0 flex-col gap-4 md:gap-6">
 			<div class="panel">
-				<Section stacked title="Notes"><NotesEditor {item} /></Section>
+				<Section stacked title="Notes" help="notes">
+					<NotesEditor {item} />
+				</Section>
 			</div>
 			<div class="panel divide-y divide-border">
-				<Section stacked title="Check">
+				<Section stacked title="Check" help="check">
 					<CheckEditor {item}>
 						{#snippet view()}{@render check(item)}{/snippet}
 					</CheckEditor>
 				</Section>
-				<Section stacked title="Uptime">{@render uptime(item)}</Section>
+				<Section stacked title="Uptime" help="uptime">
+					{@render uptime(item)}
+				</Section>
 			</div>
 			<div class="panel divide-y divide-border">
-				<Section stacked title="Depends on"><DependencyEditor {item} /></Section>
-				<Section stacked title="Needed by">{@render neededBy(item)}</Section>
-				<Section stacked title="Breaks without it">
+				<Section stacked title="Depends on" help="dependsOn">
+					<DependencyEditor {item} />
+				</Section>
+				<Section stacked title="Needed by" help="neededBy">
+					{@render neededBy(item)}
+				</Section>
+				<Section stacked title="Breaks without it" help="breaks">
 					{@render breaks(item)}
 				</Section>
 			</div>
 		</div>
 		<!-- as wide as both, because its lines are long -->
 		<div class="panel lg:col-span-2">
-			<Section title="Recent log">{@render recentLog(item)}</Section>
+			<Section title="Recent log" help="recentLog">
+				{@render recentLog(item)}
+			</Section>
 		</div>
 	</div>
 	<EndpointForm bind:this={form} {item} />

@@ -2,10 +2,14 @@
 <script lang="ts">
 	import { FieldInput, Pill } from "@marianmeres/stuic";
 	import { addEntries, splitTyped, type Suggestion } from "../lib/entries.ts";
+	import type { TopicName } from "../lib/help.ts";
+	import { withHelp } from "../lib/with-help.ts";
 	import Suggestions from "./Suggestions.svelte";
 
 	interface Props {
 		label: string;
+		/** What the "?" beside the label explains. */
+		help?: TopicName;
 		/**
 		 * The pills, and at the end what is typed and is no pill yet. So nothing is lost when
 		 * a form is sent before Enter was pressed.
@@ -20,6 +24,7 @@
 
 	let {
 		label,
+		help,
 		value = $bindable(),
 		suggestions = [],
 		placeholder = "",
@@ -72,6 +77,7 @@
 		classInputBoxWrap="[&>.flex]:flex-wrap"
 		classInput="min-w-32"
 		label={labelText}
+		{...help ? withHelp(help) : {}}
 		labelLeftBreakpoint={0}
 		aria-describedby={describedby}
 		placeholder={pills.length > 0 ? "" : placeholder}

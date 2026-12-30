@@ -117,7 +117,7 @@ test("pasted lines are shown first, and then created", async ({ page }) => {
 	await idOf(page, "Invoice worker").fill(own("invoices"));
 	await page.getByRole("button", { name: "app", exact: true }).click();
 	await expect(page.getByLabel("Kind", { exact: true })).toHaveValue("app");
-	await page.getByLabel("Lifecycle").selectOption("live");
+	await page.getByLabel("Lifecycle", { exact: true }).selectOption("live");
 	const folder = optionsOf(page, "Folder");
 	// one is all there can be, so it closes the dialog
 	await (await openPicker(folder)).getByRole("radio", { name: "acme" }).click();
@@ -404,7 +404,7 @@ test("the edit form changes what was changed, and nothing else", async ({ page }
 		links: [{ label: "repo", url: "https://git.acme.example/edit" }],
 	});
 	await expect(form.getByLabel("Name")).toHaveValue("Before");
-	await expect(form.getByLabel("Lifecycle")).toHaveValue("live");
+	await expect(form.getByLabel("Lifecycle", { exact: true })).toHaveValue("live");
 	const tags = optionsOf(form, "Tags");
 	await expect(pickedIn(tags)).toHaveText(["old", "kept"]);
 	await expect(form.getByLabel("Address of link 1")).toHaveValue(
@@ -415,7 +415,7 @@ test("the edit form changes what was changed, and nothing else", async ({ page }
 	await shot(page, "edit");
 
 	await form.getByLabel("Name").fill("After");
-	await form.getByLabel("Lifecycle").selectOption("not set");
+	await form.getByLabel("Lifecycle", { exact: true }).selectOption("not set");
 	await form.getByRole("button", { name: "Remove old" }).click();
 	const picker = await openPicker(tags);
 	await addNew(picker, "fresh");

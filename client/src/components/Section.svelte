@@ -6,15 +6,19 @@
 <script lang="ts">
 	import { H } from "@marianmeres/stuic";
 	import type { Snippet } from "svelte";
+	import type { TopicName } from "../lib/help.ts";
+	import Help from "./Help.svelte";
 
 	interface Props {
 		title: string;
+		/** What the "?" beside the title explains. */
+		help?: TopicName;
 		/** The title stays above, for a column that is narrower than the window. */
 		stacked?: boolean;
 		children: Snippet;
 	}
 
-	let { title, stacked = false, children }: Props = $props();
+	let { title, help, stacked = false, children }: Props = $props();
 
 	const id = $props.id();
 </script>
@@ -26,6 +30,9 @@
 		!stacked && "md:grid-cols-[10rem_minmax(0,1fr)]",
 	]}
 >
-	<H level={2} renderLevel={6} {id} class="mb-0">{title}</H>
+	<div class="flex items-start gap-1">
+		<H level={2} renderLevel={6} {id} class="mb-0">{title}</H>
+		{#if help}<Help topic={help} />{/if}
+	</div>
 	<div class="min-w-0">{@render children()}</div>
 </section>

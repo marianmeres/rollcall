@@ -5,10 +5,14 @@
 <script lang="ts">
 	import { createFieldOptionsT, FieldOptions } from "@marianmeres/stuic";
 	import { fromPicked, optionsFor, toPicked } from "../lib/entries.ts";
+	import type { TopicName } from "../lib/help.ts";
 	import { notices } from "../lib/notices.ts";
+	import { withHelp } from "../lib/with-help.ts";
 
 	interface Props {
 		label: string;
+		/** What the "?" beside the label explains. */
+		help?: TopicName;
 		value: string[];
 		/** What can be picked. */
 		options: string[];
@@ -20,6 +24,7 @@
 
 	let {
 		label,
+		help,
 		value = $bindable(),
 		options,
 		isSingle = false,
@@ -59,6 +64,7 @@
 		class="mb-0"
 		classModalField="[&_.stuic-field-options-muted]:text-sm"
 		label={labelText}
+		{...help ? withHelp(help) : {}}
 		labelLeftBreakpoint={0}
 		aria-label={label}
 		getOptions={async (text, picked) => ({

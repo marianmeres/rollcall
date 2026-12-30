@@ -31,6 +31,7 @@
 		CheckTest,
 		CheckTestAnswer,
 	} from "../lib/types.ts";
+	import { withHelp } from "../lib/with-help.ts";
 	import EditInPlace from "./EditInPlace.svelte";
 	import SettingField from "./SettingField.svelte";
 
@@ -259,6 +260,7 @@
 							bind:value={form.timings[timing]}
 							class="mb-0"
 							{label}
+							{...timing === "downAfter" ? withHelp(timing) : {}}
 							labelLeftBreakpoint={0}
 							placeholder={String(known.defaults[timing])}
 							inputmode="numeric"
