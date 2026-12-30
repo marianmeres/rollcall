@@ -60,6 +60,8 @@ describe("rollcall.sh", () => {
 			});
 			child.on("error", reject);
 			child.on("close", (code) => resolve({ ...ran, code }));
+			// one that refuses its arguments may be gone before this, which is no failure
+			child.stdin.on("error", () => {});
 			child.stdin.end(stdin);
 		});
 	}
