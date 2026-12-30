@@ -185,3 +185,27 @@ test("in a dialog, only the explanation is closed", async ({ page }) => {
 	await expect(dialog).toBeVisible();
 	await expect(dialog.getByLabel("Name", { exact: true })).toHaveValue("Not saved");
 });
+
+test("an explanation that is put elsewhere stays open", async ({ page }) => {
+	await signIn(page, "#/endpoints/acme-demo-api");
+	// The library shows it in the middle of the page when it finds no room beside the "?". It
+	// decides that a frame after it opened, so a screenshot at that moment can cause it too.
+	await page.evaluate(() =>
+		Object.defineProperty(window, "innerWidth", {
+			configurable: true,
+			get: () => 300,
+		}),
+	);
+	const help = helpOf(page, "Depends on");
+	const popover = popoverOf(page, "Depends on");
+	await help.click();
+	await expect(page.locator(".stuic-popover-fallback")).toBeVisible();
+	// longer than one that closes takes to go
+	await page.waitForTimeout(400);
+	await expect(popover.getByRole("document")).toBeFocused();
+	await expect(help).toHaveAttribute("aria-expanded", "true");
+
+	await page.keyboard.press("Escape");
+	await expect(popover).toHaveCount(0);
+	await expect(help).toBeFocused();
+});
