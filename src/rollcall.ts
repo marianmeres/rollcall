@@ -46,6 +46,7 @@ import { registerTransferRoutes } from "./routes/transfer.ts";
 import { createSearch } from "./search.ts";
 import { buildThemes, registerThemeRoute } from "./theme.ts";
 import { createUpkeep } from "./upkeep.ts";
+import { registerWebManifestRoute } from "./web-manifest.ts";
 
 export interface Rollcall {
 	/**
@@ -148,6 +149,7 @@ export async function buildRollcall(input?: RollcallOptions): Promise<{
 	registerSearchRoute(api, ctx);
 	registerTransferRoutes(api, ctx);
 	registerThemeRoute(api, ctx, themes);
+	registerWebManifestRoute(api, ctx);
 	registerClientRoutes(api, ctx);
 
 	// idgate answers its paths alone: nothing that is before or after a route of rollcall is

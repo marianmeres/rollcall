@@ -37,7 +37,7 @@ flowchart TB
 	origin -->|"yes"| needs
 	needs -->|"yes"| body
 	body -->|"yes, or the route takes none"| handler
-	wants -->|"no: /health, /theme.css and the files of the web UI"| handler
+	wants -->|"no: /health, /theme.css, /manifest.json and the files of the web UI"| handler
 	handler -->|"yes, to read"| read
 	read --> answer
 	handler -->|"yes, to change something"| row

@@ -91,6 +91,9 @@ src/client-assets.ts
                  client in `tests/fixtures/client/`, never a build
 src/theme.ts     `/theme.css`: the bundled theme that `ui.theme` names, then `ui.themeCss`; or the one of
                  `ui.themes` that the person chose, which a cookie tells, and without `ui.themeCss`
+src/web-manifest.ts
+                 `/manifest.json`, with which the web UI can be installed as an app: the instance's
+                 name, and the icons in `client/public/`. There is no service worker, on purpose
 src/auth/        how people sign in: sign-in.ts makes rollcall's own idgate, which is served at `/id`
                  beside the app, or the kit that asks the one of a site; guard.ts has what runs
                  before a route: who calls, from which site, and whether they may
@@ -343,6 +346,18 @@ table of `docs/api.md`.
 `action:` as a literal and as the first key, in the transaction of the change.
 `tests/log-actions.test.ts` compares the two. When it keeps the values before and after in a new way,
 `client/src/lib/log-details.ts` needs a case. Then a row in `docs/api.md`.
+
+**An icon** — `client/public/favicon.svg` is the drawing, and the PNGs beside it are made from it. A phone
+cuts two of them into a shape of its own, so these have no round corners. The colour of the ground is also
+in `src/web-manifest.ts`. After a change make all four again, and look at them:
+
+```sh
+cd client/public
+rsvg-convert -w 192 favicon.svg -o icon-192.png
+rsvg-convert -w 512 favicon.svg -o icon-512.png
+sed 's/ rx="7"//' favicon.svg | rsvg-convert -w 512 -o icon-maskable-512.png
+sed 's/ rx="7"//' favicon.svg | rsvg-convert -w 180 -o apple-touch-icon.png
+```
 
 **A screen** — its name in `Screen` and its address in the router, both in `client/src/lib/routes.ts`;
 a file in `client/src/screens/`, with a `PageHead` and its parts as `Section`s in a `panel`; when it

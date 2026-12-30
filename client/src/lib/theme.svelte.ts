@@ -7,6 +7,7 @@
 
 import { session } from "./session.svelte.ts";
 import { cookieValue, themeCookie } from "./themes.ts";
+import { matchWindow } from "./window-color.ts";
 
 class Theme {
 	/** What was chosen since the page was loaded. Before that the cookie tells. */
@@ -67,6 +68,7 @@ function loadStylesheet(): Promise<void> {
 	return new Promise((resolve, reject) => {
 		link.onload = () => {
 			for (const one of old) one.remove();
+			matchWindow();
 			resolve();
 		};
 		link.onerror = () => {

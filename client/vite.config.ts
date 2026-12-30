@@ -23,7 +23,7 @@ const SERVER = process.env.ROLLCALL_DEV_SERVER || "http://127.0.0.1:21480";
 const DEV_PORT = Number(process.env.ROLLCALL_DEV_PORT || 21481);
 
 /** What the server answers also in development. */
-const SERVER_PATHS = ["/api", "/health", "/id", "/theme.css"];
+const SERVER_PATHS = ["/api", "/health", "/id", "/theme.css", "/manifest.json"];
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 

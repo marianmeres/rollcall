@@ -157,6 +157,17 @@ browser has in the cookie `options.themeCookie` of [`GET /api/boot`](#get-apiboo
 GET /theme.css
 ```
 
+#### `GET /manifest.json`
+
+Needs nothing. What a browser needs to
+[install the web UI as an app](./configuration.md#on-the-home-screen), as a
+[web app manifest](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest): the
+instance's name, the icons, and that it opens in a window of its own.
+
+```http
+GET /manifest.json
+```
+
 #### `GET /api/boot`
 
 Needs nothing. Who you are, and what this instance has: its kinds, its lifecycle states and the

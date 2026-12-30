@@ -13,6 +13,7 @@ machine, with the catalog in memory. Everything else is an option.
 - [Messages through ntfy and by mail](#messages-through-ntfy-and-by-mail)
 - [A check of your own](#a-check-of-your-own)
 - [Themes, light and dark](#themes-light-and-dark)
+- [On the home screen](#on-the-home-screen)
 - [From your own code](#from-your-own-code)
 
 ## Where the settings come from
@@ -403,6 +404,26 @@ anything into it that the page needs whatever its colours are.
 **Light and dark** are for each person to choose, and not an option of the instance. Every theme has
 both. The screen **Settings**, in the menu of the account, has light, dark and what the system says,
 which is what counts until somebody chooses. The browser remembers the choice.
+
+## On the home screen
+
+rollcall can be installed as an app, on a phone and on a computer. It then has an icon of its own, and opens
+in a window without the address bar. Open it, sign in, and then:
+
+| Where               | How                                                              |
+| ------------------- | ---------------------------------------------------------------- |
+| iPhone and iPad     | in Safari, **Share**, then **Add to Home Screen**                |
+| Android             | in Chrome, the menu, then **Add to Home screen**                 |
+| Chrome on a desktop | the button for it in the address bar, or **Install** in the menu |
+
+Sign in first: before that the browser is on the sign-in page, which is no app. An iPhone may ask you to sign
+in once more in the app, because the app does not share the session of Safari.
+
+The app is called what `instanceName` says, so give two instances different names. A phone shows only
+about the first 12 letters of it below the icon. It has to be reached by `https`, or on `localhost`.
+
+It needs the server, as the page in a browser does. Nothing is kept for the time without a connection,
+because an old answer to what is down would be a wrong one.
 
 ## From your own code
 

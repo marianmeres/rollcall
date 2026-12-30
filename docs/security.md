@@ -16,9 +16,9 @@ can recognize it.
 
 ## 2. Every route needs somebody who is known
 
-The exceptions are `/health`, `/theme.css`, the files of the web UI, the page to sign in at, and
-`/api/boot`, which tells somebody unknown only the name of the instance and where to sign in. A route can
-only be added together with what it needs, and a test walks through all of them.
+The exceptions are `/health`, `/theme.css`, the files of the web UI, the page to sign in at, and two that
+tell somebody unknown the name of the instance: `/manifest.json`, and `/api/boot`, which also tells where to
+sign in. A route can only be added together with what it needs, and a test walks through all of them.
 
 Who a person is, [idgate](https://github.com/marianmeres/idgate) says, and rollcall asks it on every
 request. So somebody who is taken out of the people, or out of the groups that may use rollcall, is out at

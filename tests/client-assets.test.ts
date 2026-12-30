@@ -304,7 +304,7 @@ describe("a session", () => {
 			return headers.has("set-cookie");
 		};
 		assert.equal(await renews("/api/boot"), true);
-		for (const path of ["/", "/index.html", ASSET, "/theme.css"]) {
+		for (const path of ["/", "/index.html", ASSET, "/theme.css", "/manifest.json"]) {
 			assert.equal(await renews(path), false, path);
 		}
 	});
